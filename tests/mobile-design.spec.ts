@@ -197,7 +197,7 @@ test('mobile workspace has its own home, floating navigation and retained diary 
       },
     }),
   )
-  await nav.getByRole('link', { name: 'Diary', exact: true }).click()
+  await nav.getByRole('tab', { name: 'Diary', exact: true }).click()
   await page
     .getByRole('link', { name: 'George Whitfield', exact: true })
     .click()
@@ -224,7 +224,7 @@ test('mobile workspace has its own home, floating navigation and retained diary 
   await page.getByRole('button', { name: 'calendar view', exact: true }).click()
   await expect(page.locator('.mh-timeline')).toBeVisible()
   await page.getByRole('button', { name: 'list view', exact: true }).click()
-  await nav.getByRole('link', { name: 'More workspaces' }).click()
+  await nav.getByRole('tab', { name: 'More workspaces' }).click()
   await expect(
     page.getByRole('heading', { name: 'More', exact: true }),
   ).toBeVisible()
