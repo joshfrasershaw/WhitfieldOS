@@ -14,12 +14,21 @@ async function read(env: ServiceM8Env, resource: Resource, filter: string): Prom
   let cursor = '-1'
   for (let page = 0; page < 5; page++) {
     const params = new URLSearchParams({ $filter: filter, cursor })
-    const response = await fetch('https://api.servicem8.com/api_1.0/' + resource + '.json?' + params, {
+    const started = Date.now()
+    let response: Response
+    try { response = await fetch('https://api.servicem8.com/api_1.0/' + resource + '.json?' + params, {
       method: 'GET', redirect: 'error', signal: AbortSignal.timeout(8000),
       headers: { 'X-API-Key': env.SERVICEM8_API_KEY, Accept: 'application/json' },
     })
+    } catch (e) {
+      const kind = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'timeout' : 'network'
+      console.warn('dispatch upstream failure', { resource, kind, elapsed: Date.now() - started })
+      throw new Error('servicem8_' + resource + '_' + kind)
+    }
+    console.info('dispatch upstream response', {resource, status:response.status, elapsed:Date.now()-started})
     if (!response.ok) throw new Error('servicem8_' + resource + '_' + response.status)
-    const data: unknown = await response.json()
+    let data: unknown
+    try { data = await response.json() } catch { throw new Error('servicem8_' + resource + '_invalid_json') }
     if (!Array.isArray(data) || data.some(item => !item || typeof item !== 'object' || Array.isArray(item))) throw new Error('invalid_response')
     rows.push(...data)
     const next = response.headers.get('x-next-cursor')
@@ -54,7 +63,7 @@ export async function dispatchData(env: ServiceM8Env, start: string, end: string
   try {
     const [staff, activities] = await Promise.all([
       read(env,'staff','active eq 1'),
-      read(env,'jobactivity',"active eq 1 and start_date lt '" + shift(end,1) + " 00:00:00' and end_date gt '" + start + " 00:00:00'"),
+      read(env,'jobactivity',"active eq 1 and start_date lt '" + shift(end,1) + " 00:00:00' and end_date gt '" + start + " 00:00:00' and activity_was_scheduled eq 1"),
     ])
     const selected = activities.filter(a => validId(a.uuid) && validId(a.job_uuid) && validId(a.staff_uuid) && str(a.start_date) && str(a.end_date))
     const ids = [...new Set(selected.map(a => str(a.job_uuid)))]
@@ -91,6 +100,6 @@ export async function dispatchData(env: ServiceM8Env, start: string, end: string
     }}
   } catch (error) {
     const message = error instanceof Error ? error.message : ''
-    return {ok:false as const,status:502,code:/^(servicem8_[a-z]+_[0-9]+|api_key_not_configured|pagination_limit|invalid_cursor|invalid_response)$/.test(message)?message:'servicem8_unavailable'}
+    return {ok:false as const,status:502,code:/^(servicem8_[a-z]+_(?:[0-9]+|timeout|network|invalid_json)|api_key_not_configured|pagination_limit|invalid_cursor|invalid_response)$/.test(message)?message:'servicem8_unavailable'}
   }
 }
