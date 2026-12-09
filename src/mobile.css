@@ -1539,3 +1539,12 @@
     color: #b96b1b;
   }
 }
+
+@media (max-width: 800px) {
+  .app-daily-home .app-home-yoy { justify-content: flex-start; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+  .app-home-yoy b { font-size: inherit; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 750; }
+  .app-home-yoy .is-up { color: #b6f5c2; }
+  .app-home-yoy .is-down { color: #ffcdce; }
+  .app-home-yoy .is-neutral { color: #deecf7; }
+  .app-home-yoy > svg { margin-left: auto; flex-shrink: 0; }
+}
