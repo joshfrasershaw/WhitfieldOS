@@ -388,7 +388,11 @@ export default function Layout() {
           </div>
         </header>
         <LatestCommit />
-        {!online && <div className="offline-banner" role="status">Offline · reconnect to refresh live business data.</div>
+        {!online && (
+          <div className="offline-banner" role="status">
+            Offline · reconnect to refresh live business data.
+          </div>
+        )}
         <main id="main" tabIndex={-1}>
           <Outlet />
         </main>
