@@ -116,7 +116,7 @@ export default function Dashboard() {
     const controller = new AbortController()
     const update = (patch: Partial<typeof commercial>) => {
       if (!controller.signal.aborted)
-        setCommercial((previous) => ({ ...previous, ...patch, day: date }))
+        setCommercial((previous) => ({ ...(previous.day===date?previous:{quotes:null,quoteStatus:'Loading',month:null,monthStatus:'Loading'}), ...patch, day: date }))
     }
     async function counts() {
       try {
@@ -192,7 +192,7 @@ export default function Dashboard() {
   const connected = !!data && !data.scheduleError
   const average = summary.complete && !loading && !enriching && summary.total !== null && summary.count > 0 ? Math.round(summary.total / summary.count) : null
   const engineers = visibleStaff(data?.staff || [], loadDiaryPreferences())
-  const remainingFor = (id:string) => resolved && !data?.staffError ? new Set(work.filter(a=>a.staffId===id && jobs.get(a.jobId) && isJob(jobs.get(a.jobId)) && (jobs.get(a.jobId) as {status:string}).status==='Work Order').map(a=>a.jobId)).size : null
+  const remainingFor = (id:string) => resolved && !data?.staffError ? new Set(work.filter(a=>{const job=jobs.get(a.jobId);return a.staffId===id && isJob(job) && job.status==='Work Order'}).map(a=>a.jobId)).size : null
   const current =
     commercial.day === date
       ? commercial
@@ -258,11 +258,11 @@ export default function Dashboard() {
           </Link>
           <div className="app-today-stats">
             <Link to={diaryLink}><span>Scheduled jobs</span><strong>{liveValue('Jobs Scheduled Today')}</strong><small>Distinct jobs</small></Link>
-            <Link to={revenueLink}><span>Average job value</span><strong>{money(average)}</strong><small>{summary.complete && summary.count!==activeCount ? summary.count+' completion-day jobs' : 'Ex VAT · per job'}</small></Link>
+            <Link to={revenueLink}><span>Average job value</span><strong>{money(average)}</strong><small>{average!==null && summary.count!==activeCount ? summary.count+' completion-day jobs' : 'Ex VAT · per job'}</small></Link>
           </div>
-          <div className="app-home-remaining-heading"><span>Jobs remaining</span><small>{date<today?'Current job status':remainingCount===null?'Unavailable':remainingCount===0?'All work orders complete':remainingCount+' outstanding'}</small></div>
+          <div className="app-home-remaining-heading"><span>Jobs remaining</span><small>{remainingCount===null?'Unavailable':date<today?'Current job status':remainingCount===0?'All work orders complete':remainingCount+' outstanding'}</small></div>
           <div className="app-home-engineers">
-          {engineers.map(s=>{const n=remainingFor(s.id);return <Link key={s.id} to={'/diary/'+s.id+dateQuery} state={{mhFrom:true}}><span>{engineerName(s.name).split(' ')[0]||s.name}</span><strong className={n===null?'':n===0?'is-complete':'is-outstanding'}>{n===null?'—':n}</strong><small>{n===null?'Unavailable':n===0?'All clear':'Remaining'}</small></Link>})}
+          {engineers.map(s=>{const n=remainingFor(s.id);return <Link key={s.id} to={'/diary/'+s.id+dateQuery} state={{mhFrom:true}}><span>{engineerName(s.name).split(' ')[0]||s.name}</span><strong className={n===null?'':n===0?'is-complete':'is-outstanding'}>{n===null?'—':n}</strong><small>{n===null?'Unavailable':n===0?'None remaining':'Remaining'}</small></Link>})}
           {!engineers.length&&<p className="app-list-empty">{loading?'Loading engineers…':'Engineer data unavailable or hidden'}</p>}
           </div>
         </section>
@@ -300,7 +300,7 @@ export default function Dashboard() {
               )
               .map((k) => (
                 <Link
-                  className="app-list-row"
+                  className={'app-list-row '+(k.title==='Outstanding Quotations'?'app-home-quote':'')}
                   key={k.title}
                   to={
                     k.title === 'Revenue — Month to Date'
