@@ -9,6 +9,9 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  MapPin,
+  HardHat,
+  CalendarDays,
 } from 'lucide-react'
 import {
   useDispatchData,
@@ -302,7 +305,7 @@ export default function DailyRoutePlanner() {
     <section className="wos-geographic-planner">
       <div className="wos-route-toolbar">
         <label>
-          <span>Engineer</span>
+          <span><HardHat size={17}/> Engineer</span>
           <select
             aria-label="Route engineer"
             value={engineer?.id || ''}
@@ -320,7 +323,7 @@ export default function DailyRoutePlanner() {
           </select>
         </label>
         <label>
-          <span>Date</span>
+          <span><CalendarDays size={17}/> Date</span>
           <input
             type="date"
             aria-label="Planning date"
@@ -365,7 +368,7 @@ export default function DailyRoutePlanner() {
           void locate()
         }}
       >
-        <label htmlFor="route-customer-postcode">Where is the new job?</label>
+        <label htmlFor="route-customer-postcode"><MapPin size={20}/> Check a postcode</label>
         <div>
           <input
             id="route-customer-postcode"
@@ -402,8 +405,7 @@ export default function DailyRoutePlanner() {
           )}
         </div>
         <small>
-          Postcode lookup via Postcodes.io. When road routing is enabled,
-          coordinates only are sent to Geoapify.
+          See where the new job fits into this engineer’s day.
         </small>
         {searchError && (
           <p role="status" className="wos-warning">
@@ -417,13 +419,13 @@ export default function DailyRoutePlanner() {
             aria-pressed={mode === 'suggested'}
             onClick={() => setMode('suggested')}
           >
-            Suggested order
+            Suggested
           </button>
           <button
             aria-pressed={mode === 'booked'}
             onClick={() => setMode('booked')}
           >
-            Booked order
+            Booked
           </button>
         </div>
         <small role="status">
@@ -443,7 +445,16 @@ export default function DailyRoutePlanner() {
           {error || data?.scheduleError}
         </p>
       )}
-      <div className="wos-route-quick-summary" role="status">
+      <div className="wos-geographic-map">
+        <DispatchMap
+          key={mapKey}
+          markers={[]}
+          routePlan={plan}
+          onSelect={setSelected}
+          selectedId={selected}
+        />
+      </div>
+      <details className="app-route-metrics"><summary>Route estimates</summary><div className="wos-route-quick-summary" role="status">
         <strong>
           {road
             ? minutes(road.seconds) +
@@ -458,9 +469,9 @@ export default function DailyRoutePlanner() {
           {roadPending
             ? 'Calculating road estimates…'
             : road
-              ? 'Estimated traffic · no live traffic'
+              ? 'Estimated driving time · excludes live traffic'
               : roadState.error === 'road_routing_not_configured'
-                ? 'Road routing not configured'
+                ? 'Road distances unavailable'
                 : 'Road estimates unavailable'}
         </span>
         {road?.insertion && (
@@ -470,15 +481,7 @@ export default function DailyRoutePlanner() {
           </strong>
         )}
       </div>
-      <div className="wos-geographic-map">
-        <DispatchMap
-          key={mapKey}
-          markers={[]}
-          routePlan={plan}
-          onSelect={setSelected}
-          selectedId={selected}
-        />
-      </div>
+      </details>
       {selectedStop && (
         <div className="wos-route-selected">
           <strong>{selectedStop.label}</strong>
