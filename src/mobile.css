@@ -405,3 +405,39 @@
     overscroll-behavior-y: contain;
   }
 }
+
+@media (max-width:800px) {
+  .workspace { padding-bottom: calc(90px + env(safe-area-inset-bottom,0px)); }
+  .mobile-tabbar {
+    left: max(12px, env(safe-area-inset-left,0px));
+    right: max(12px, env(safe-area-inset-right,0px));
+    bottom: calc(10px + env(safe-area-inset-bottom,0px));
+    width: auto;
+    max-width: 480px;
+    margin-inline: auto;
+    min-height: 62px;
+    padding: 5px;
+    border: 1px solid #ffffff36;
+    border-radius: 36px;
+    background: #23353bed;
+    color: #fff;
+    box-shadow: 0 6px 24px #182b3940, inset 0 1px 0 #ffffff15;
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    gap: 2px;
+  }
+  .mobile-tabbar a,.mobile-tabbar button {
+    border-radius: 30px; color: #e1e9ea; min-height: 52px; gap:3px;
+    font-size: 10px; transition: background .16s ease, transform .12s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mobile-tabbar a.active,.mobile-tabbar button[aria-current='page'] { background:#ffffff25;color:white; }
+  .mobile-tabbar a:active,.mobile-tabbar button:active { transform:scale(.94); }
+  .mobile-tabbar a:focus-visible,.mobile-tabbar button:focus-visible { outline:2px solid #abd6ff;outline-offset:-2px; }
+  .topbar { background:#ffffffee; -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px); }
+  .workspace:has(input:focus,textarea:focus) .mobile-tabbar { display:none; }
+  .workspace:has(input:focus,textarea:focus) { padding-bottom: 20px; }
+  @media (prefers-reduced-motion:reduce) {
+    .mobile-tabbar a,.mobile-tabbar button { transition:none; }
+  }
+}
