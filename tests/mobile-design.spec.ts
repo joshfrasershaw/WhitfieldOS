@@ -89,6 +89,22 @@ test('mobile workspace has its own home, floating navigation and retained diary 
   await expect(page.locator('.desktop-build')).toBeHidden()
   await expect(page.locator('.app-revenue-hero strong')).toHaveText('£199.00')
   await expect(page.locator('.topbar')).toBeHidden()
+  await expect(page.locator('.app-revenue-panel')).toHaveCSS(
+    'background-color',
+    'rgb(255, 255, 255)',
+  )
+  await expect(page.locator('.app-home-date')).toHaveCSS(
+    'background-color',
+    'rgb(255, 255, 255)',
+  )
+  await expect(page.locator('.app-home-postcode')).toHaveCSS(
+    'background-color',
+    'rgb(242, 247, 254)',
+  )
+  await expect(page.locator('.mobile-tabbar')).toHaveCSS(
+    'background-color',
+    'rgba(255, 255, 255, 0.88)',
+  )
   const refreshed = page.waitForRequest(
     (req) =>
       req.url().includes('/api/servicem8/dispatch?') &&

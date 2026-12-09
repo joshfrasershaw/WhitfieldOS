@@ -268,42 +268,42 @@
     background: var(--w-danger-soft);
     border-color: var(--w-danger);
   }
-  /* Revenue stays a full blue surface, including the upper rounded edge. */
+  /* Neutral revenue surfaces; brand colour is reserved for controls. */
   .app-daily-home .app-revenue-panel {
     display: flow-root;
-    background: var(--w-brand-blue);
-    color: var(--w-info-on);
+    background: var(--w-surface);
+    color: var(--w-ink);
   }
   .app-daily-home .app-revenue-hero {
-    background: var(--w-brand-blue);
-    color: var(--w-info-on);
+    background: var(--w-surface);
+    color: var(--w-ink);
   }
   .app-daily-home .app-revenue-hero:active {
-    background: var(--w-action-pressed);
+    background: var(--w-neutral-soft);
   }
   .app-daily-home .app-revenue-hero > small,
   .app-daily-home .app-revenue-hero > span small,
   .app-home-yoy .is-neutral {
-    color: var(--w-info-secondary);
+    color: var(--w-muted);
   }
   .app-home-yoy .is-up {
-    color: var(--w-success-on-blue);
+    color: var(--w-success);
   }
   .app-home-yoy .is-down {
-    color: var(--w-danger-on-blue);
+    color: var(--w-danger);
   }
   .app-home-periods {
-    background: var(--w-info-soft);
+    background: var(--w-neutral-soft);
   }
   .app-home-periods button {
-    color: var(--w-info-secondary);
+    color: var(--w-ink);
   }
   .app-home-periods button[aria-pressed='true'] {
-    background: var(--w-brand-blue);
-    color: var(--w-action-on);
+    background: var(--w-surface);
+    color: var(--w-action);
   }
   .app-daily-home .app-today-stats strong {
-    color: var(--w-info);
+    color: var(--w-ink);
   }
   .app-daily-home .app-today-stats a:nth-child(2) strong,
   .app-home-engineers strong.is-complete {
@@ -319,11 +319,15 @@
     color: var(--w-ink);
   }
   .app-home-postcode,
-  .app-routes .wos-route-find,
-  .app-routes .wos-route-fit {
-    background: var(--w-info-soft);
+  .app-routes .wos-route-find {
+    background: var(--w-brand-tint);
     color: var(--w-action-ink);
-    border-color: var(--w-brand-blue);
+    border-color: var(--w-line);
+  }
+  .app-routes .wos-route-fit {
+    background: var(--w-surface);
+    color: var(--w-ink);
+    border-color: var(--w-line);
   }
   .app-home-postcode small,
   .app-routes .wos-route-find label,
@@ -487,21 +491,22 @@
     color: var(--w-surface);
     border-radius: var(--w-radius-pill);
   }
-  /* Shared brand surfaces for dates, route modes and customer shortcuts. */
-  .app-home-date,
-  .app-home-date .app-home-today,
-  .app-home-sync button,
-  .app-home-postcode {
-    background: var(--w-brand-blue);
-    color: var(--w-action-ink);
+  /* White date bar, subtle control fills and unfilled customer icons. */
+  .app-home-date {
+    background: var(--w-surface);
+    color: var(--w-ink);
   }
-  .app-home-date .app-home-today {
-    background: var(--w-info-soft);
+  .app-home-date .app-home-today,
+  .app-home-sync button {
+    background: var(--w-action-soft);
+    color: var(--w-action);
+  }
+  .app-home-date-picker {
+    color: var(--w-ink);
   }
   .app-home-date button,
-  .app-home-date-picker,
   .app-home-date-picker svg {
-    color: var(--w-action-ink);
+    color: var(--w-action);
   }
   .app-home-date-picker:focus-within {
     outline-color: var(--w-action);
@@ -511,25 +516,25 @@
   .mh-segments,
   .mh-conversation-tabs,
   .app-period-tabs {
-    background: var(--w-info-soft);
+    background: var(--w-neutral-soft);
   }
   .app-routes .app-route-modes button[aria-pressed='true'],
   .app-routes .wos-route-view .wos-tabs button[aria-pressed='true'],
   .mh-segments button[aria-pressed='true'],
   .mh-conversation-tabs button[aria-pressed='true'],
   .app-period-tabs button[aria-pressed='true'] {
-    background: var(--w-brand-blue);
-    color: var(--w-action-on);
+    background: var(--w-surface);
+    color: var(--w-action);
   }
   .mh-screen .mh-customer-hub .mh-row-icon,
   .mh-customer-hub .mh-row-icon:has(svg),
   .mh-screen .mh-contact-actions a:has(svg) svg {
-    background: var(--w-brand-blue);
-    color: var(--w-action-ink);
+    background: transparent;
+    color: var(--w-action);
   }
   .mh-screen .mh-customer-hub .mh-row-icon:has(.lucide-wallet),
   .mh-customer-hub .mh-row-icon:has(.lucide-wallet) {
-    background: var(--w-success-soft);
+    background: transparent;
     color: var(--w-success);
   }
   .app-home-periods button:focus-visible {
@@ -645,13 +650,13 @@
   }
   @media (prefers-reduced-transparency: reduce) {
     .workspace .mobile-tabbar {
-      background: var(--w-brand-blue);
+      background: var(--w-surface);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
     .w-glass-track .w-glass-lens,
     .w-glass-track.is-pressed .w-glass-lens {
-      background: var(--w-action-soft);
+      background: var(--w-neutral-soft);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }

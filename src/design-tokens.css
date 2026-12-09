@@ -4,15 +4,17 @@
 :root {
   --w-brand-orange: #f26b1d;
   --w-brand-blue: #7eaef8;
-  --w-action-fill: var(--w-brand-blue);
-  --w-action-on: #14181f;
-  --w-action: #142f50;
-  --w-action-pressed: #9fc2fa;
-  --w-action-soft: #e6efff;
-  --w-action-ink: #142f50;
-  --w-info: #234b7b;
+  --w-brand-tint: #f2f7fe;
+  --w-brand-deep: #285a9b;
+  --w-action-fill: var(--w-brand-deep);
+  --w-action-on: #ffffff;
+  --w-action: var(--w-brand-deep);
+  --w-action-pressed: #214b82;
+  --w-action-soft: var(--w-brand-tint);
+  --w-action-ink: var(--w-brand-deep);
+  --w-info: var(--w-brand-deep);
   --w-info-deep: #17375d;
-  --w-info-soft: #e6efff;
+  --w-info-soft: var(--w-brand-tint);
   --w-info-on: #14181f;
   --w-info-secondary: #17375d;
   --w-ink: #14181f;
@@ -44,9 +46,9 @@
   --w-radius-md: 12px;
   --w-radius-card: 17px;
   --w-radius-pill: 999px;
-  --w-glass-bar: rgba(126, 174, 248, 0.92);
-  --w-glass-lens: rgba(255, 255, 255, 0.65);
-  --w-glass-lens-pressed: rgba(255, 255, 255, 0.82);
+  --w-glass-bar: rgba(255, 255, 255, 0.88);
+  --w-glass-lens: rgba(231, 232, 235, 0.65);
+  --w-glass-lens-pressed: rgba(255, 255, 255, 0.9);
   --w-glass-edge: rgba(255, 255, 255, 0.98);
   --w-glass-shadow: 0 2px 9px rgba(20, 24, 31, 0.13);
   --w-glass-lift: 0 8px 24px rgba(20, 24, 31, 0.19);
