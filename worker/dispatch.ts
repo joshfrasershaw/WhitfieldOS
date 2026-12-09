@@ -149,8 +149,9 @@ async function jobSummary(env: ServiceM8Env, id: string) {
   const rows = await read(env, 'job', "active eq 1 and uuid eq '" + id + "'")
   const job = rows.find((j) => j.uuid === id)
   if (!job) throw new Error('invalid_response')
-  if (!allowedStatus(job)) return { id, excluded: true as const }
-  const bill = await settled(
+  const quote = str(job.status) === 'Quote'
+  if (!allowedStatus(job) && !quote) return { id, excluded: true as const }
+  const bill = quote ? { value: null, error: null } : await settled(
     read(env, 'jobmaterial', "active eq 1 and job_uuid eq '" + id + "'"),
   )
   const value = bill.value
@@ -306,7 +307,7 @@ export async function dispatchData(
       billingIncomplete:
         ids.length > 8 ||
         errors.length > 0 ||
-        jobs.some((j) => !j.excluded && j.valuePence === null),
+        jobs.some((j) => !j.excluded && j.status !== 'Quote' && j.valuePence === null),
     },
   }
 }
