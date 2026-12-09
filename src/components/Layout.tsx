@@ -90,7 +90,12 @@ function LatestCommit() {
       <span style={{ flexShrink: 0, fontWeight: 600 }}>
         Running build {runningCommit ? runningCommit.slice(0, 7) : 'unknown'}
       </span>
-      <span className="build-main-label" style={{ flexShrink: 0, color: '#657478' }}>· Latest main</span>
+      <span
+        className="build-main-label"
+        style={{ flexShrink: 0, color: '#657478' }}
+      >
+        · Latest main
+      </span>
       {commit ? (
         <a
           href={
@@ -106,12 +111,16 @@ function LatestCommit() {
             color: '#315879',
           }}
         >
-          {commit.sha.slice(0, 7)}<span className="build-message"> · {commit.message}</span>
+          {commit.sha.slice(0, 7)}
+          <span className="build-message"> · {commit.message}</span>
         </a>
       ) : (
         <span>{unavailable ? 'Unavailable' : 'Checking…'}</span>
       )}
-      <span className="build-status" style={{ flexShrink: 0, marginLeft: 'auto' }}>
+      <span
+        className="build-status"
+        style={{ flexShrink: 0, marginLeft: 'auto' }}
+      >
         {unavailable
           ? 'GitHub check failed'
           : commit && runningCommit
@@ -119,7 +128,9 @@ function LatestCommit() {
               ? 'Up to date'
               : 'Newer code on main · reload after deployment'
             : 'Build not verified'}
-        <span className="build-checked">{checkedAt ? ' · Checked ' + checkedAt : ''}</span>
+        <span className="build-checked">
+          {checkedAt ? ' · Checked ' + checkedAt : ''}
+        </span>
       </span>
     </div>
   )
@@ -143,7 +154,10 @@ export default function Layout() {
     const update = () => setOnline(navigator.onLine)
     window.addEventListener('online', update)
     window.addEventListener('offline', update)
-    return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update) }
+    return () => {
+      window.removeEventListener('online', update)
+      window.removeEventListener('offline', update)
+    }
   }, [])
   useEffect(() => {
     const media = window.matchMedia('(max-width: 800px)')
@@ -347,7 +361,10 @@ export default function Layout() {
               aria-label="Open navigation"
               aria-expanded={mobile}
               aria-controls="sidebar"
-              onClick={(event) => { mobileTriggerRef.current = event.currentTarget; setMobile(true) }}
+              onClick={(event) => {
+                mobileTriggerRef.current = event.currentTarget
+                setMobile(true)
+              }}
             >
               <Menu size={21} />
             </button>
@@ -398,12 +415,44 @@ export default function Layout() {
         </main>
         <nav className="mobile-tabbar" aria-label="Quick navigation">
           {[
-            {to:'/',label:'Home',icon:LayoutDashboard},
-            {to:'/dispatch',label:'Diary',icon:CalendarDays},
-            {to:'/route-planner',label:'Routes',icon:Route},
-            {to:'/revenue-performance',label:'Revenue',icon:TrendingUp},
-          ].map(tab=><NavLink key={tab.to} to={tab.to} end={tab.to==='/'} className={({isActive})=>isActive?'active':''}><tab.icon size={22} strokeWidth={1.8}/><span>{tab.label}</span></NavLink>)}
-          <button type="button" aria-label="More workspaces" aria-expanded={mobile} aria-controls="sidebar" aria-current={!['/','/dispatch','/route-planner','/revenue-performance'].includes(location.pathname)?'page':undefined} onClick={event=>{mobileTriggerRef.current=event.currentTarget;setMobile(true)}}><MoreHorizontal size={23}/><span>More</span></button>
+            { to: '/', label: 'Home', icon: LayoutDashboard },
+            { to: '/dispatch', label: 'Diary', icon: CalendarDays },
+            { to: '/route-planner', label: 'Routes', icon: Route },
+            { to: '/revenue-performance', label: 'Revenue', icon: TrendingUp },
+          ].map((tab) => (
+            <NavLink
+              key={tab.to}
+              to={tab.to}
+              end={tab.to === '/'}
+              className={({ isActive }) => (isActive ? 'active' : '')}
+            >
+              <tab.icon size={22} strokeWidth={1.8} />
+              <span>{tab.label}</span>
+            </NavLink>
+          ))}
+          <button
+            type="button"
+            aria-label="More workspaces"
+            aria-expanded={mobile}
+            aria-controls="sidebar"
+            aria-current={
+              ![
+                '/',
+                '/dispatch',
+                '/route-planner',
+                '/revenue-performance',
+              ].includes(location.pathname)
+                ? 'page'
+                : undefined
+            }
+            onClick={(event) => {
+              mobileTriggerRef.current = event.currentTarget
+              setMobile(true)
+            }}
+          >
+            <MoreHorizontal size={23} />
+            <span>More</span>
+          </button>
         </nav>
         <footer className="app-footer">
           <span>
@@ -494,9 +543,14 @@ export default function Layout() {
             <span className="profile-avatar large">W</span>
             <h3>Whitfield Plumbing, Heating & Cooling</h3>
             <p>
-              Staff access is protected by Cloudflare Access. Individual workspace permissions are not yet configured.
+              Staff access is protected by Cloudflare Access. Individual
+              workspace permissions are not yet configured.
             </p>
-            <p>Install WhitfieldOS on iPhone or iPad: open the website in Safari, tap Share, then Add to Home Screen. Enable Open as Web App if offered.</p>
+            <p>
+              Install WhitfieldOS on iPhone or iPad: open the website in Safari,
+              tap Share, then Add to Home Screen. Enable Open as Web App if
+              offered.
+            </p>
             <Link
               className="button secondary"
               to="/settings"
