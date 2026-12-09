@@ -80,7 +80,7 @@ export default function Dashboard() {
   const summary = bookedSummary(data, date, date)
   const jobs = new Map(data?.jobs.map((j) => [j.id, j]))
   const activities = (data?.activities || []).filter(
-    (a) => !jobs.get(a.jobId)?.excluded,
+    (a) => { const j = jobs.get(a.jobId); return !j?.excluded && (!isJob(j) || j.status !== 'Quote') },
   )
   const activeCount =
     data && !data.scheduleError
