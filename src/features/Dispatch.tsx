@@ -8,7 +8,8 @@ import {
   List,
   X,
 } from 'lucide-react'
-import DispatchMap, { engineerName } from './DispatchMap'
+import DispatchMap from './DispatchMap'
+import { engineerName } from '../lib/dispatchMap'
 import type { MapMarker } from './DispatchMap'
 import {
   bookedSummary,
