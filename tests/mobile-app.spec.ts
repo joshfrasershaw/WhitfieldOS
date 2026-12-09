@@ -148,6 +148,6 @@ test('mobile glass navigation tracks drag and supports keyboard and reduced moti
   )
   await expect(nav.getByRole('tab', { name: 'More workspaces' })).toHaveCSS(
     'color',
-    'rgb(179, 69, 11)',
+    'rgb(20, 47, 80)',
   )
 })
