@@ -47,11 +47,11 @@ test('mobile shortcuts and navigation drawer work without horizontal overflow', 
   await expect(
     page.getByRole('heading', { name: 'Route Planner', exact: true }),
   ).toBeVisible()
-  await navigation.getByRole('button', { name: 'More workspaces' }).click()
+  await navigation.getByRole('link', { name: 'More workspaces' }).click()
   await expect(
-    page.getByRole('complementary', { name: 'Main navigation' }),
+    page.getByRole('heading', { name: 'More',exact:true }),
   ).toBeVisible()
-  await page.getByRole('button', { name: 'Close menu' }).click()
+  await expect(page.getByRole('link',{name:'Customers',exact:true})).toBeVisible()
   await expect(navigation).toBeVisible()
   expect(
     await page.evaluate(
