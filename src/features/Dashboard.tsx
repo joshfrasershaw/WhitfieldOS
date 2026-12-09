@@ -250,12 +250,12 @@ export default function Dashboard() {
             </small>
           </Link>
           <div className="app-today-stats">
-            <Link to="/dispatch">
+            <Link to="/diary">
               <span>Scheduled jobs</span>
               <strong>{liveValue('Jobs Scheduled Today')}</strong>
               <small>{liveStatus('Jobs Scheduled Today')}</small>
             </Link>
-            <Link to="/dispatch">
+            <Link to="/diary">
               <span>Jobs remaining</span>
               <strong>{liveValue('Jobs Remaining Today')}</strong>
               <small>{liveStatus('Jobs Remaining Today')}</small>
@@ -266,8 +266,8 @@ export default function Dashboard() {
           <h2 className="app-section-label">Quick actions</h2>
           <div className="app-quick-actions">
             {[
-              { label: 'Diary', to: '/dispatch', icon: CalendarDays },
-              { label: 'Dispatch', to: '/dispatch?view=map', icon: MapPin },
+              { label: 'Diary', to: '/diary', icon: CalendarDays },
+              { label: 'Dispatch', to: '/diary/all?view=map', icon: MapPin },
               { label: 'Plan route', to: '/route-planner', icon: Route },
               { label: 'Call desk', to: '/call-desk', icon: PhoneIncoming },
             ].map((a) => (
@@ -316,7 +316,7 @@ export default function Dashboard() {
         <section aria-label="Today’s jobs">
           <div className="app-section-heading">
             <h2 className="app-section-label">Today’s jobs</h2>
-            <Link to="/dispatch">
+            <Link to="/diary">
               View diary <ChevronRight size={15} />
             </Link>
           </div>
@@ -329,7 +329,7 @@ export default function Dashboard() {
                 return (
                   <Link
                     className="app-list-row app-diary-preview"
-                    to="/dispatch"
+                    to="/diary"
                     key={a.id}
                   >
                     <b>{timeLabel(a.start)}</b>
