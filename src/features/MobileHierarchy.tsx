@@ -790,13 +790,14 @@ export function EngineerDiary() {
 }
 // Recently opened records are kept only in the current app session, not browser storage.
 const recentClients: Client[] = []
+let hubSearch = ''
 const serviceM8Login = 'https://www.servicem8.com/login-page'
 export function CustomerHub() {
-  const [query,setQuery] = useState('')
+  const [query,setQuery] = useViewState('mh.hub.query','')
   const navigate = useNavigate()
   return <section className="mh-screen mh-customer-hub">
     <header className="mh-hub-header"><h1>Customers</h1><Link className="mh-icon" aria-label="Add customer" to="/clients/new" state={{mhFrom:true}}><Plus size={27}/></Link></header>
-    <form className="mh-search" onSubmit={e=>{e.preventDefault();if(query.trim())navigate('/clients/directory',{state:{mhFrom:true,customerQuery:query.trim()}})}}>
+    <form className="mh-search" onSubmit={e=>{e.preventDefault();if(query.trim()){hubSearch=query.trim();navigate('/clients/directory',{state:{mhFrom:true,fromHubSearch:true}})}}}>
       <Search size={21}/><input aria-label="Search customers" type="search" maxLength={100} placeholder="Name, postcode or phone number" value={query} onChange={e=>setQuery(e.target.value)}/><button type="submit" className="mh-text-button">Find</button>
     </form>
     <Group>
@@ -812,11 +813,13 @@ export function CustomerHub() {
   </section>
 }
 export function CustomerAction({kind}:{kind:'new'|'booking'}) {
+  const location=useLocation()
+  const clientId=typeof location.state?.bookingClientId==='string' && /^[a-f0-9-]{36}$/i.test(location.state.bookingClientId)?location.state.bookingClientId:''
   const title=kind==='new'?'Add customer':'New booking'
   return <Screen title={title} back="/clients">
     <Group>
-      {kind==='booking'&&<RowLink to="/clients/directory" icon={<Users size={22}/>}>Find an existing customer</RowLink>}
-      <a className="mh-row" href={serviceM8Login} target="_blank" rel="noreferrer"><span className="mh-row-icon"><ExternalLink size={22}/></span><span className="mh-row-content"><strong>Continue in ServiceM8</strong><small>{kind==='new'?'Create a customer record':'Create and schedule a job'}</small></span><ChevronRight size={19}/></a>
+      {kind==='booking'&&!clientId&&<RowLink to="/clients/directory" icon={<Users size={22}/>}>Find an existing customer</RowLink>}
+      <a className="mh-row" href={clientId?'https://go.servicem8.com/OpenClient/'+clientId:serviceM8Login} target="_blank" rel="noreferrer"><span className="mh-row-icon"><ExternalLink size={22}/></span><span className="mh-row-content"><strong>Continue in ServiceM8</strong><small>{kind==='new'?'Create a customer record':'Create and schedule a job'}</small></span><ChevronRight size={19}/></a>
     </Group>
     <p className="mh-note">Creating records and bookings in WhitfieldOS requires write access. Until that is enabled, use ServiceM8 to save changes.</p>
   </Screen>
@@ -845,7 +848,7 @@ export function CustomerMessages() {
 export function ClientDirectory() {
   const location=useLocation()
   const key='mh.clients.'+location.key
-  const initial=typeof location.state?.customerQuery==='string'?location.state.customerQuery:''
+  const initial=location.state?.fromHubSearch===true?hubSearch:''
   const [query, setQuery] = useViewState(key+'.query', initial)
   const [submitted, setSubmitted] = useViewState(key+'.submitted', initial)
   const [cursor, setCursor] = useViewState(key+'.cursor', '-1')
@@ -884,7 +887,7 @@ export function ClientRecord() {
             <Link to={'/clients/'+id+'/contacts'} state={{mhFrom:true,mhOrigin:'clients'}}><Phone size={23}/><span>Call</span></Link>
             <Link to={'/clients/'+id+'/messages'} state={{mhFrom:true,mhOrigin:'clients'}}><MessagesSquare size={23}/><span>Message</span></Link>
             <Link to={'/clients/'+id+'/contacts'} state={{mhFrom:true,mhOrigin:'clients'}}><Mail size={23}/><span>Email</span></Link>
-            <Link to="/clients/booking" state={{mhFrom:true,mhOrigin:'clients'}}><CalendarPlus size={23}/><span>Book</span></Link>
+            <Link to="/clients/booking" state={{mhFrom:true,mhOrigin:'clients',bookingClientId:id}}><CalendarPlus size={23}/><span>Book</span></Link>
           </div>
           <Group title="Customer information">
             <Field label="Client name">{c.name}</Field>
