@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useViewState } from '../lib/useViewState'
 import type { PeriodKey } from '../lib/periodComparison'
 import { comparisonPeriods, metricChange } from '../lib/periodComparison'
@@ -35,7 +36,11 @@ export default function PeriodComparison({
   revision: number
 }) {
   const [period, setPeriod] = useViewState<PeriodKey>('revenue.period', 'day')
-  const key = date + '|' + revision
+  const location = useLocation()
+  const requested = new URLSearchParams(location.search).get('period')
+  const [override,setOverride] = useState<PeriodKey|null>(null)
+  const selected = override || (requested==='month'?'month':period)
+  const key = date + '|' + revision + '|' + selected
   const [state, setState] = useState<{
     key: string
     data: ResponseData | null
@@ -57,10 +62,10 @@ export default function PeriodComparison({
     async function run() {
       try {
         const result = await readApi<ResponseData>(
-          '/api/servicem8/revenue-comparison?' + new URLSearchParams({ date }),
+          '/api/servicem8/revenue-comparison?' + new URLSearchParams({ date, period:selected }),
           controller.signal,
         )
-        if (!Array.isArray(result.periods) || result.periods.length !== 4)
+        if (!Array.isArray(result.periods) || result.periods.length !== 1 || result.periods[0].key !== selected)
           throw new Error('Invalid comparison response')
         if (active && !controller.signal.aborted)
           setState({ key, data: result, error: '' })
@@ -81,15 +86,10 @@ export default function PeriodComparison({
       controller.abort()
       window.clearTimeout(timeout)
     }
-  }, [date, key])
+  }, [date, key, selected])
   const current = state.key === key ? state : null
   const periods =
-    current?.data?.periods ??
-    comparisonPeriods(date).map((p) => ({
-      ...p,
-      currentMetrics: empty,
-      priorMetrics: empty,
-    }))
+    comparisonPeriods(date).map(p=>current?.data?.periods.find(result=>result.key===p.key) || {...p,currentMetrics:empty,priorMetrics:empty})
   return (
     <section
       className="wos-comparison"
@@ -115,32 +115,31 @@ export default function PeriodComparison({
       </div>
       {current?.error && (
         <p className="wos-warning" role="alert">
-          {current.error}
+          {current.error.includes('429') || current.error.includes('rate limit') ? 'ServiceM8 is temporarily limiting requests. Please leave the app open without refreshing for a minute.' : current.error}
         </p>
       )}
       {!!current?.data?.errors.length && (
         <p className="wos-warning" role="alert">
-          Some source records could not be retrieved (
-          {current.data.errors.join(', ')}). Incomplete totals are not shown.
+          {current.data.errors.some(e=>e.includes('_429')) ? 'ServiceM8 is temporarily limiting requests. Available figures are shown; please avoid repeated refreshes.' : 'Some source records could not be retrieved. Incomplete totals are not shown.'}
         </p>
       )}
       <div className="app-period-tabs" aria-label="Reporting period">
         {periods.map((p) => (
           <button
             key={p.key}
-            aria-pressed={period === p.key}
-            onClick={() => setPeriod(p.key)}
+            aria-pressed={selected === p.key}
+            onClick={() => {setPeriod(p.key);setOverride(p.key)}}
           >
             {{ day: 'Day', week: 'Week', month: 'Month', year: 'Year' }[p.key]}
           </button>
         ))}
       </div>
       <div className="wos-comparison-grid">
-        {periods.map((p) => (
+        {periods.filter(p=>p.key===selected).map((p) => (
           <article
             className={
               'wos-comparison-card' +
-              (period === p.key ? ' app-period-active' : '')
+              (selected === p.key ? ' app-period-active' : '')
             }
             key={p.key}
           >
