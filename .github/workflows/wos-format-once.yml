@@ -1,4 +1,4 @@
-name: Validate customer record write access
+name: Validate record edits and job conversation reads
 on:
   push:
     branches: [main, feat/customer-write]
