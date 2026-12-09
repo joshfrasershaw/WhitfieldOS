@@ -1,4 +1,4 @@
-name: Validate mobile hierarchy
+name: Validate mobile hierarchy release
 on:
   push:
     branches: [main, feat/mobile-hierarchy]
