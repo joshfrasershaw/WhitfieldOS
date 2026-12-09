@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, Link, useLocation } from 'react-router-dom'
+import { NavLink, Outlet, Link, useLocation, useNavigationType, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
   LayoutDashboard,
@@ -148,9 +148,17 @@ export default function Layout() {
   const sidebarRef = useRef<HTMLElement>(null)
   const menuRef = useRef<HTMLButtonElement>(null)
   const location = useLocation()
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [location.pathname])
+  const navigationType=useNavigationType()
+  const navigate=useNavigate()
+  const scrollPositions=useRef(new Map<string,number>())
+  useEffect(()=>{
+    const key=location.key
+    const target=navigationType==='POP'?(scrollPositions.current.get(key)||0):0
+    const frame=requestAnimationFrame(()=>window.scrollTo(0,target))
+    const save=()=>{scrollPositions.current.set(key,window.scrollY)}
+    window.addEventListener('scroll',save,{passive:true})
+    return()=>{cancelAnimationFrame(frame);window.removeEventListener('scroll',save)}
+  },[location.key,navigationType])
   const mobileTriggerRef = useRef<HTMLElement | null>(null)
   const [online, setOnline] = useState(() => navigator.onLine)
   useEffect(() => {
@@ -210,7 +218,7 @@ export default function Layout() {
     const title = modules.find(
       (m) => location.pathname === (m.id ? `/${m.id}` : '/'),
     )?.title
-    document.title = `WhitfieldOS · ${title === 'Overview' ? 'Dashboard' : title || 'Page not found'}`
+    document.title = `WhitfieldOS · ${title === 'Overview' ? 'Dashboard' : title || (location.pathname.startsWith('/diary')?'Diary':location.pathname.startsWith('/clients')?'Customers':location.pathname.startsWith('/records/job/')?'Job details':location.pathname==='/more'?'More':'Page not found')}`
   }, [location.pathname])
   useEffect(() => {
     if (dialog) {
@@ -375,7 +383,7 @@ export default function Layout() {
               aria-controls="sidebar"
               onClick={(event) => {
                 mobileTriggerRef.current = event.currentTarget
-                setMobile(true)
+                navigate('/more')
               }}
             >
               <Menu size={21} />
@@ -443,7 +451,7 @@ export default function Layout() {
         <nav className="mobile-tabbar" aria-label="Quick navigation">
           {[
             { to: '/', label: 'Home', icon: LayoutDashboard },
-            { to: '/dispatch', label: 'Diary', icon: CalendarDays },
+            { to: '/diary', label: 'Diary', icon: CalendarDays },
             { to: '/route-planner', label: 'Routes', icon: Route },
             { to: '/revenue-performance', label: 'Revenue', icon: TrendingUp },
           ].map((tab) => (
@@ -451,35 +459,13 @@ export default function Layout() {
               key={tab.to}
               to={tab.to}
               end={tab.to === '/'}
-              className={({ isActive }) => (isActive ? 'active' : '')}
+              className={({ isActive }) => (isActive || (tab.to==='/diary' && (location.pathname==='/dispatch'||(location.pathname.startsWith('/records/job/')&&location.state?.mhOrigin!=='clients'))) ? 'active' : '')}
             >
               <tab.icon size={22} strokeWidth={1.8} />
               <span>{tab.label}</span>
             </NavLink>
           ))}
-          <button
-            type="button"
-            aria-label="More workspaces"
-            aria-expanded={mobile}
-            aria-controls="sidebar"
-            aria-current={
-              ![
-                '/',
-                '/dispatch',
-                '/route-planner',
-                '/revenue-performance',
-              ].includes(location.pathname)
-                ? 'page'
-                : undefined
-            }
-            onClick={(event) => {
-              mobileTriggerRef.current = event.currentTarget
-              setMobile(true)
-            }}
-          >
-            <MoreHorizontal size={23} />
-            <span>More</span>
-          </button>
+          <NavLink to="/more" aria-label="More workspaces" className={({isActive})=>isActive||location.pathname.startsWith('/clients')||(location.pathname.startsWith('/records/job/')&&location.state?.mhOrigin==='clients')||(!['/','/dispatch','/route-planner','/revenue-performance'].includes(location.pathname)&&!location.pathname.startsWith('/diary')&&!location.pathname.startsWith('/records/job/'))?'active':''}><MoreHorizontal size={23}/><span>More</span></NavLink>
         </nav>
         <footer className="app-footer">
           <span>
