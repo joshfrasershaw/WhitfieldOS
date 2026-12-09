@@ -1,4 +1,4 @@
-name: Validate final accessible glass and brand colours
+name: Validate corrected glass release and complete revenue fixture
 on:
   push:
     branches: [main, feat/mobile-brand-glass]
