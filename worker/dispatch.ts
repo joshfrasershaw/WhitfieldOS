@@ -1,3 +1,4 @@
+import { guardedFetch } from './providerGuard'
 import type { ServiceM8Env } from './servicem8'
 import { comparisonPeriods, periodMetrics } from '../src/lib/periodComparison'
 import type { ComparisonJob, DateRange } from '../src/lib/periodComparison'
@@ -39,7 +40,7 @@ async function read(
     const started = Date.now()
     let response: Response
     try {
-      response = await fetch(
+      response = await guardedFetch(env,
         'https://api.servicem8.com/api_1.0/' + resource + '.json?' + params,
         {
           method: 'GET',
@@ -426,14 +427,15 @@ export async function dashboardCounts(env: ServiceM8Env) {
 
 /** One bounded bulk line-item scan, not thousands of per-job requests.
  * Only aggregate financial metrics are returned to authenticated staff. */
-export async function revenueComparison(env: ServiceM8Env, date: string) {
+export async function revenueComparison(env: ServiceM8Env, date: string, period = 'day') {
   if (
     !safeDate(date) ||
     date < '2001-01-01' ||
     date > new Date().toISOString().slice(0, 10)
   )
     return { ok: false as const, status: 400, code: 'invalid_reporting_date' }
-  const periods = comparisonPeriods(date)
+  const periods = comparisonPeriods(date).filter(p=>p.key===period)
+  if(!periods.length)return {ok:false as const,status:400,code:'invalid_reporting_period'}
   function envelope(ranges: DateRange[]): DateRange {
     return {
       start: ranges.map((r) => r.start).sort()[0],
@@ -482,7 +484,13 @@ export async function revenueComparison(env: ServiceM8Env, date: string) {
   const byJob = new Map<string, RecordRow[]>()
   const errors = [current.error, prior.error].filter((e): e is string => !!e)
   let billingComplete = true
-  if (jobs.size) {
+  if (jobs.size && jobs.size <= 20) {
+    for(const id of jobs.keys()) {
+      const result=await settled(read(env,'jobmaterial',"active eq 1 and job_uuid eq '"+id+"'"))
+      if(result.error){errors.push(result.error);if(result.error.endsWith('_429'))break;continue}
+      if(result.value)byJob.set(id,result.value)
+    }
+  } else if (jobs.size) {
     const scan = await settled(
       read(env, 'jobmaterial', 'active eq 1', {
         // At most 45 upstream requests across the two indexes and billing scan.
@@ -512,7 +520,7 @@ export async function revenueComparison(env: ServiceM8Env, date: string) {
     const lines = byJob.get(id) ?? []
     values.set(
       id,
-      !billingComplete
+      !billingComplete || (jobs.size<=20 && !byJob.has(id))
         ? null
         : lines.length
           ? netPence(lines)
