@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { invoiceTotal, loadInvoices } from '../lib/revenue'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -31,7 +30,6 @@ import {
   timeLabel,
   useDispatchData,
   readApi,
-  shiftDay,
 } from '../lib/dispatchData'
 const kpis = [
   {
@@ -117,26 +115,11 @@ export default function Dashboard() {
       }
     }
     async function month() {
-      let sum = 0
       try {
-        for (
-          let start = date.slice(0, 7) + '-01';
-          start <= date;
-          start = shiftDay(start, 7)
-        ) {
-          const end = shiftDay(start, 6) < date ? shiftDay(start, 6) : date
-          const result = await loadInvoices(start, end, controller.signal)
-          const total = invoiceTotal(result, start, end)
-          if (total === null) {
-            update({ month: null, monthStatus: 'Incomplete billing' })
-            return
-          }
-          sum += total
-        }
-        update({ month: sum, monthStatus: 'ServiceM8' })
-      } catch {
-        update({ month: null, monthStatus: 'Unavailable' })
-      }
+        const result=await readApi<{periods:{currentMetrics:{revenue:number|null}}[];checkedAt:string}>('/api/servicem8/revenue-comparison?'+new URLSearchParams({date,period:'month',cached:'1'}),controller.signal)
+        const value=result.periods[0]?.currentMetrics.revenue??null
+        update({month:value,monthStatus:value===null?'Open Revenue to load':'ServiceM8 · '+new Date(result.checkedAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'})})
+      } catch {update({month:null,monthStatus:'Open Revenue to load'})}
     }
     void counts()
     void month()
@@ -290,7 +273,7 @@ export default function Dashboard() {
                 ].includes(k.title),
               )
               .map((k) => (
-                <Link className="app-list-row" key={k.title} to={'/' + k.to}>
+                <Link className="app-list-row" key={k.title} to={k.title==='Revenue — Month to Date'?'/revenue-performance?period=month':'/' + k.to}>
                   <k.icon size={20} />
                   <span>
                     <strong>{k.title}</strong>
@@ -407,7 +390,7 @@ export default function Dashboard() {
         </div>
         <div className="kpi-grid">
           {kpis.map((k) => (
-            <Link to={`/${k.to}`} className="kpi" key={k.title}>
+            <Link to={k.title==='Revenue — Month to Date'?'/revenue-performance?period=month':`/${k.to}`} className="kpi" key={k.title}>
               <div className="kpi-top">
                 <span>{k.title}</span>
                 <k.icon size={16} strokeWidth={1.6} />
