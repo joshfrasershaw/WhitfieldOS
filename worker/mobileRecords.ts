@@ -17,7 +17,11 @@ const pence = (v: unknown) => {
   return n === null ? null : Math.round(n * 100)
 }
 const clean = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, '')
-const phoneDigits = (v: string) => v.replace(/\D/g, '').replace(/^0044/, '0').replace(/^44(?=\d{10}$)/, '0')
+const phoneDigits = (v: string) =>
+  v
+    .replace(/\D/g, '')
+    .replace(/^0044/, '0')
+    .replace(/^44(?=\d{10}$)/, '0')
 const client = (r: Row) => ({
   id: id(r.uuid),
   name: text(r.name, 200),
@@ -101,7 +105,7 @@ export async function mobileRecords(
   const recordId = url.searchParams.get('id') || ''
   const cursor = url.searchParams.get('cursor') || '-1'
   if (
-    (!['clients','messages'].includes(kind) && !uuid.test(recordId)) ||
+    (!['clients', 'messages'].includes(kind) && !uuid.test(recordId)) ||
     (kind === 'messages' && recordId !== '' && !uuid.test(recordId)) ||
     (cursor !== '-1' && !uuid.test(cursor))
   )
@@ -110,22 +114,62 @@ export async function mobileRecords(
     if (kind === 'messages') {
       const offset = Number(url.searchParams.get('offset') || '0')
       if (!Number.isInteger(offset) || offset < 0 || offset > 10000)
-        return {status:400,data:{error:'invalid_record_request'}}
-      const params = new URLSearchParams({limit:'50',offset:String(offset),filter:'all'})
-      const res = await guardedFetch(env,'https://api.servicem8.com/api_1.0/inboxmessage.json?'+params,{
-        method:'GET',redirect:'manual',headers:{'X-API-Key':env.SERVICEM8_API_KEY,Accept:'application/json'},signal:AbortSignal.timeout(8000)
+        return { status: 400, data: { error: 'invalid_record_request' } }
+      const params = new URLSearchParams({
+        limit: '50',
+        offset: String(offset),
+        filter: 'all',
       })
-      if (!res.ok) throw new Error('servicem8_inboxmessage_'+res.status)
-      const body = await res.json() as {messages?:Row[];pagination?:{has_more?:boolean}}
-      if (!Array.isArray(body.messages) || !body.pagination || typeof body.pagination.has_more !== 'boolean')
+      const res = await guardedFetch(
+        env,
+        'https://api.servicem8.com/api_1.0/inboxmessage.json?' + params,
+        {
+          method: 'GET',
+          redirect: 'manual',
+          headers: {
+            'X-API-Key': env.SERVICEM8_API_KEY,
+            Accept: 'application/json',
+          },
+          signal: AbortSignal.timeout(8000),
+        },
+      )
+      if (!res.ok) throw new Error('servicem8_inboxmessage_' + res.status)
+      const body = (await res.json()) as {
+        messages?: Row[]
+        pagination?: { has_more?: boolean }
+      }
+      if (
+        !Array.isArray(body.messages) ||
+        !body.pagination ||
+        typeof body.pagination.has_more !== 'boolean'
+      )
         throw new Error('invalid_response')
-      const messages = body.messages.filter(r=>r && r.active!==false && r.message_type==='sms' &&
-        (!recordId || id(r.regarding_company_uuid)===recordId)).map(r=>({
-          id:id(r.uuid),clientId:id(r.regarding_company_uuid),jobId:id(r.converted_to_job_uuid),
-          from:text(r.from_name,200),subject:text(r.subject,200),message:text(r.message_text,10000),
-          timestamp:text(r.timestamp,40),unread:!r.read_timestamp
-        })).filter(r=>r.id)
-      return {status:200,data:{messages,nextOffset:body.pagination.has_more?offset+50:null}}
+      const messages = body.messages
+        .filter(
+          (r) =>
+            r &&
+            r.active !== false &&
+            r.message_type === 'sms' &&
+            (!recordId || id(r.regarding_company_uuid) === recordId),
+        )
+        .map((r) => ({
+          id: id(r.uuid),
+          clientId: id(r.regarding_company_uuid),
+          jobId: id(r.converted_to_job_uuid),
+          from: text(r.from_name, 200),
+          subject: text(r.subject, 200),
+          message: text(r.message_text, 10000),
+          timestamp: text(r.timestamp, 40),
+          unread: !r.read_timestamp,
+        }))
+        .filter((r) => r.id)
+      return {
+        status: 200,
+        data: {
+          messages,
+          nextOffset: body.pagination.has_more ? offset + 50 : null,
+        },
+      }
     }
     if (kind === 'clients') {
       const query = (url.searchParams.get('q') || '').trim()
@@ -134,17 +178,31 @@ export async function mobileRecords(
       if (/^[+\d\s().-]+$/.test(query) && phoneDigits(query).length >= 7) {
         const digits = phoneDigits(query)
         const p = await page(env, 'companycontact', 'active eq 1', cursor)
-        const ids = [...new Set(p.rows.filter(r =>
-          [r.phone,r.mobile].some(v=>phoneDigits(str(v)).includes(digits))
-        ).map(r=>id(r.company_uuid)).filter(Boolean))]
-        if (ids.length > 10) return {status:400,data:{error:'phone_search_too_broad'}}
+        const ids = [
+          ...new Set(
+            p.rows
+              .filter((r) =>
+                [r.phone, r.mobile].some((v) =>
+                  phoneDigits(str(v)).includes(digits),
+                ),
+              )
+              .map((r) => id(r.company_uuid))
+              .filter(Boolean),
+          ),
+        ]
+        if (ids.length > 10)
+          return { status: 400, data: { error: 'phone_search_too_broad' } }
         const clients: ReturnType<typeof client>[] = []
         for (const companyId of ids) {
-          const record = await page(env,'company',"active eq 1 and uuid eq '"+companyId+"'")
-          const row = record.rows.find(r=>id(r.uuid)===companyId)
+          const record = await page(
+            env,
+            'company',
+            "active eq 1 and uuid eq '" + companyId + "'",
+          )
+          const row = record.rows.find((r) => id(r.uuid) === companyId)
           if (row) clients.push(client(row))
         }
-        return {status:200,data:{clients,next:p.next}}
+        return { status: 200, data: { clients, next: p.next } }
       }
       // Provider supports equality and ranges, not substring queries. Scan bounded pages only, with explicit continuation.
       let next = cursor

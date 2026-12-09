@@ -67,7 +67,10 @@ createRoot(document.getElementById('root')!).render(
             <Route path="clients/directory" element={<ClientDirectory />} />
             <Route path="clients/manage" element={<ClientDirectory />} />
             <Route path="clients/new" element={<CustomerAction kind="new" />} />
-            <Route path="clients/booking" element={<CustomerAction kind="booking" />} />
+            <Route
+              path="clients/booking"
+              element={<CustomerAction kind="booking" />}
+            />
             <Route path="clients/messages" element={<CustomerMessages />} />
             <Route path="clients/:id/messages" element={<CustomerMessages />} />
             <Route path="clients/:id" element={<ClientRecord />} />

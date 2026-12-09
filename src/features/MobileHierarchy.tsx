@@ -303,7 +303,9 @@ export function MoreScreen() {
         <RowLink to="/clients" icon={<Users size={22} />}>
           Customers
         </RowLink>
-        <RowLink to="/revenue-performance" icon={<Wallet size={22}/>}>Revenue performance</RowLink>
+        <RowLink to="/revenue-performance" icon={<Wallet size={22} />}>
+          Revenue performance
+        </RowLink>
         <RowLink to="/diary" icon={<CalendarDays size={22} />}>
           Engineers & diary
         </RowLink>
@@ -793,83 +795,306 @@ const recentClients: Client[] = []
 let hubSearch = ''
 const serviceM8Login = 'https://www.servicem8.com/login-page'
 export function CustomerHub() {
-  const [query,setQuery] = useViewState('mh.hub.query','')
+  const [query, setQuery] = useViewState('mh.hub.query', '')
   const navigate = useNavigate()
-  return <section className="mh-screen mh-customer-hub">
-    <header className="mh-hub-header"><h1>Customers</h1><Link className="mh-icon" aria-label="Add customer" to="/clients/new" state={{mhFrom:true}}><Plus size={27}/></Link></header>
-    <form className="mh-search" onSubmit={e=>{e.preventDefault();if(query.trim()){hubSearch=query.trim();navigate('/clients/directory',{state:{mhFrom:true,fromHubSearch:true}})}}}>
-      <Search size={21}/><input aria-label="Search customers" type="search" maxLength={100} placeholder="Name, postcode or phone number" value={query} onChange={e=>setQuery(e.target.value)}/><button type="submit" className="mh-text-button">Find</button>
-    </form>
-    <Group>
-      <RowLink to="/clients/messages" icon={<MessagesSquare size={24}/>}><strong>Messaging</strong><small>Customer conversations</small></RowLink>
-      <RowLink to="/clients/booking" icon={<CalendarPlus size={24}/>}><strong>New booking</strong><small>Arrange customer work</small></RowLink>
-      <RowLink to="/clients/directory" icon={<ContactRound size={24}/>}><strong>Customer directory</strong><small>Browse and search records</small></RowLink>
-      <RowLink to="/clients/manage" icon={<SlidersHorizontal size={24}/>}><strong>Manage records</strong><small>Contact and property details</small></RowLink>
-    </Group>
-    <Group title="Recently viewed">
-      {recentClients.map(c=><RowLink key={c.id} to={'/clients/'+c.id} icon={<UserRound size={22}/>}><strong>{c.name}</strong><small>{c.address}</small></RowLink>)}
-      {!recentClients.length&&<p className="mh-note">Customers you open during this session will appear here.</p>}
-    </Group>
-  </section>
+  return (
+    <section className="mh-screen mh-customer-hub">
+      <header className="mh-hub-header">
+        <h1>Customers</h1>
+        <Link
+          className="mh-icon"
+          aria-label="Add customer"
+          to="/clients/new"
+          state={{ mhFrom: true }}
+        >
+          <Plus size={27} />
+        </Link>
+      </header>
+      <form
+        className="mh-search"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (query.trim()) {
+            hubSearch = query.trim()
+            navigate('/clients/directory', {
+              state: { mhFrom: true, fromHubSearch: true },
+            })
+          }
+        }}
+      >
+        <Search size={21} />
+        <input
+          aria-label="Search customers"
+          type="search"
+          maxLength={100}
+          placeholder="Name, postcode or phone number"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <button type="submit" className="mh-text-button">
+          Find
+        </button>
+      </form>
+      <Group>
+        <RowLink to="/clients/messages" icon={<MessagesSquare size={24} />}>
+          <strong>Messaging</strong>
+          <small>Customer conversations</small>
+        </RowLink>
+        <RowLink to="/clients/booking" icon={<CalendarPlus size={24} />}>
+          <strong>New booking</strong>
+          <small>Arrange customer work</small>
+        </RowLink>
+        <RowLink to="/clients/directory" icon={<ContactRound size={24} />}>
+          <strong>Customer directory</strong>
+          <small>Browse and search records</small>
+        </RowLink>
+        <RowLink to="/clients/manage" icon={<SlidersHorizontal size={24} />}>
+          <strong>Manage records</strong>
+          <small>Contact and property details</small>
+        </RowLink>
+      </Group>
+      <Group title="Recently viewed">
+        {recentClients.map((c) => (
+          <RowLink
+            key={c.id}
+            to={'/clients/' + c.id}
+            icon={<UserRound size={22} />}
+          >
+            <strong>{c.name}</strong>
+            <small>{c.address}</small>
+          </RowLink>
+        ))}
+        {!recentClients.length && (
+          <p className="mh-note">
+            Customers you open during this session will appear here.
+          </p>
+        )}
+      </Group>
+    </section>
+  )
 }
-export function CustomerAction({kind}:{kind:'new'|'booking'}) {
-  const location=useLocation()
-  const clientId=typeof location.state?.bookingClientId==='string' && /^[a-f0-9-]{36}$/i.test(location.state.bookingClientId)?location.state.bookingClientId:''
-  const title=kind==='new'?'Add customer':'New booking'
-  return <Screen title={title} back="/clients">
-    <Group>
-      {kind==='booking'&&!clientId&&<RowLink to="/clients/directory" icon={<Users size={22}/>}>Find an existing customer</RowLink>}
-      <a className="mh-row" href={clientId?'https://go.servicem8.com/OpenClient/'+clientId:serviceM8Login} target="_blank" rel="noreferrer"><span className="mh-row-icon"><ExternalLink size={22}/></span><span className="mh-row-content"><strong>Continue in ServiceM8</strong><small>{kind==='new'?'Create a customer record':'Create and schedule a job'}</small></span><ChevronRight size={19}/></a>
-    </Group>
-    <p className="mh-note">Creating records and bookings in WhitfieldOS requires write access. Until that is enabled, use ServiceM8 to save changes.</p>
-  </Screen>
+export function CustomerAction({ kind }: { kind: 'new' | 'booking' }) {
+  const location = useLocation()
+  const clientId =
+    typeof location.state?.bookingClientId === 'string' &&
+    /^[a-f0-9-]{36}$/i.test(location.state.bookingClientId)
+      ? location.state.bookingClientId
+      : ''
+  const title = kind === 'new' ? 'Add customer' : 'New booking'
+  return (
+    <Screen title={title} back="/clients">
+      <Group>
+        {kind === 'booking' && !clientId && (
+          <RowLink to="/clients/directory" icon={<Users size={22} />}>
+            Find an existing customer
+          </RowLink>
+        )}
+        <a
+          className="mh-row"
+          href={
+            clientId
+              ? 'https://go.servicem8.com/OpenClient/' + clientId
+              : serviceM8Login
+          }
+          target="_blank"
+          rel="noreferrer"
+        >
+          <span className="mh-row-icon">
+            <ExternalLink size={22} />
+          </span>
+          <span className="mh-row-content">
+            <strong>Continue in ServiceM8</strong>
+            <small>
+              {kind === 'new'
+                ? 'Create a customer record'
+                : 'Create and schedule a job'}
+            </small>
+          </span>
+          <ChevronRight size={19} />
+        </a>
+      </Group>
+      <p className="mh-note">
+        Creating records and bookings in WhitfieldOS requires write access.
+        Until that is enabled, use ServiceM8 to save changes.
+      </p>
+    </Screen>
+  )
 }
 export function CustomerMessages() {
-  const {id=''}=useParams()
-  const [offset,setOffset]=useViewState('mh.messages.offset.'+id,0)
-  const r=useRead<{messages:{id:string;clientId:string;jobId:string;from:string;subject:string;message:string;timestamp:string;unread:boolean}[];nextOffset:number|null}>(endpoint('messages',id,{offset:String(offset)}))
-  return <Screen title="Messaging" back={id?'/clients/'+id:'/clients'} action={<button className="mh-icon" aria-label="Refresh messages" onClick={r.reload}><RefreshCw size={21}/></button>}>
-    <Notice loading={r.loading} error={r.error} retry={r.reload}/>
-    {r.data&&<Group title="Incoming SMS">
-      {r.data.messages.map(m=><div key={m.id} className="mh-field mh-message">
-        <small>{m.unread?'Unread · ':''}{m.timestamp}</small><strong>{m.from||m.subject||'Customer message'}</strong>
-        <div>{m.message||'Message text unavailable'}</div>
-        {m.clientId&&!id&&<Link className="mh-text-button" state={{mhFrom:true,mhOrigin:'clients'}} to={'/clients/'+m.clientId}>Customer record</Link>}
-        {m.jobId&&<Link className="mh-text-button" state={{mhFrom:true,mhOrigin:'clients'}} to={'/records/job/'+m.jobId}>Related job</Link>}
-      </div>)}
-      {!r.data.messages.length&&<p className="mh-note">{r.data.nextOffset!==null?'No matching SMS in this page. Check the next page.':'No matching SMS in this page.'}</p>}
-    </Group>}
-    {r.data&&r.data.nextOffset!==null&&<button className="mh-primary" onClick={()=>setOffset(r.data!.nextOffset!)}>Next messages</button>}
-    {offset>0&&<button className="mh-text-button" onClick={()=>setOffset(0)}>Back to latest messages</button>}
-    <a className="mh-external" href={id?'https://go.servicem8.com/OpenClient/'+id:serviceM8Login} target="_blank" rel="noreferrer">Open ServiceM8 to send or reply <ExternalLink size={16}/></a>
-    <p className="mh-note">Read-only inbox, subject to ServiceM8 permissions. Sending SMS requires OAuth authorization; full sent history and live notifications are not connected yet.</p>
-  </Screen>
+  const { id = '' } = useParams()
+  const [offset, setOffset] = useViewState('mh.messages.offset.' + id, 0)
+  const r = useRead<{
+    messages: {
+      id: string
+      clientId: string
+      jobId: string
+      from: string
+      subject: string
+      message: string
+      timestamp: string
+      unread: boolean
+    }[]
+    nextOffset: number | null
+  }>(endpoint('messages', id, { offset: String(offset) }))
+  return (
+    <Screen
+      title="Messaging"
+      back={id ? '/clients/' + id : '/clients'}
+      action={
+        <button
+          className="mh-icon"
+          aria-label="Refresh messages"
+          onClick={r.reload}
+        >
+          <RefreshCw size={21} />
+        </button>
+      }
+    >
+      <Notice loading={r.loading} error={r.error} retry={r.reload} />
+      {r.data && (
+        <Group title="Incoming SMS">
+          {r.data.messages.map((m) => (
+            <div key={m.id} className="mh-field mh-message">
+              <small>
+                {m.unread ? 'Unread · ' : ''}
+                {m.timestamp}
+              </small>
+              <strong>{m.from || m.subject || 'Customer message'}</strong>
+              <div>{m.message || 'Message text unavailable'}</div>
+              {m.clientId && !id && (
+                <Link
+                  className="mh-text-button"
+                  state={{ mhFrom: true, mhOrigin: 'clients' }}
+                  to={'/clients/' + m.clientId}
+                >
+                  Customer record
+                </Link>
+              )}
+              {m.jobId && (
+                <Link
+                  className="mh-text-button"
+                  state={{ mhFrom: true, mhOrigin: 'clients' }}
+                  to={'/records/job/' + m.jobId}
+                >
+                  Related job
+                </Link>
+              )}
+            </div>
+          ))}
+          {!r.data.messages.length && (
+            <p className="mh-note">
+              {r.data.nextOffset !== null
+                ? 'No matching SMS in this page. Check the next page.'
+                : 'No matching SMS in this page.'}
+            </p>
+          )}
+        </Group>
+      )}
+      {r.data && r.data.nextOffset !== null && (
+        <button
+          className="mh-primary"
+          onClick={() => setOffset(r.data!.nextOffset!)}
+        >
+          Next messages
+        </button>
+      )}
+      {offset > 0 && (
+        <button className="mh-text-button" onClick={() => setOffset(0)}>
+          Back to latest messages
+        </button>
+      )}
+      <a
+        className="mh-external"
+        href={id ? 'https://go.servicem8.com/OpenClient/' + id : serviceM8Login}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Open ServiceM8 to send or reply <ExternalLink size={16} />
+      </a>
+      <p className="mh-note">
+        Read-only inbox, subject to ServiceM8 permissions. Sending SMS requires
+        OAuth authorization; full sent history and live notifications are not
+        connected yet.
+      </p>
+    </Screen>
+  )
 }
 export function ClientDirectory() {
-  const location=useLocation()
-  const key='mh.clients.'+location.key
-  const initial=location.state?.fromHubSearch===true?hubSearch:''
-  const [query, setQuery] = useViewState(key+'.query', initial)
-  const [submitted, setSubmitted] = useViewState(key+'.submitted', initial)
-  const [cursor, setCursor] = useViewState(key+'.cursor', '-1')
-  const manage=location.pathname==='/clients/manage'
+  const location = useLocation()
+  const key = 'mh.clients.' + location.key
+  const initial = location.state?.fromHubSearch === true ? hubSearch : ''
+  const [query, setQuery] = useViewState(key + '.query', initial)
+  const [submitted, setSubmitted] = useViewState(key + '.submitted', initial)
+  const [cursor, setCursor] = useViewState(key + '.cursor', '-1')
+  const manage = location.pathname === '/clients/manage'
   const r = useRead<{ clients: Client[]; next: string }>(
     endpoint('clients', '', { q: submitted, cursor }),
   )
   return (
-    <Screen title={manage?'Manage records':'Customer directory'} back="/clients">
-      <form className="mh-search" onSubmit={e=>{e.preventDefault();setCursor('-1');setSubmitted(query.trim())}}>
-        <Search size={21}/><input type="search" aria-label="Search customers" maxLength={100} placeholder="Name, postcode or phone" value={query} onChange={e=>setQuery(e.target.value)}/>
-        <button className="mh-text-button" type="submit">Find</button>
+    <Screen
+      title={manage ? 'Manage records' : 'Customer directory'}
+      back="/clients"
+    >
+      <form
+        className="mh-search"
+        onSubmit={(e) => {
+          e.preventDefault()
+          setCursor('-1')
+          setSubmitted(query.trim())
+        }}
+      >
+        <Search size={21} />
+        <input
+          type="search"
+          aria-label="Search customers"
+          maxLength={100}
+          placeholder="Name, postcode or phone"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <button className="mh-text-button" type="submit">
+          Find
+        </button>
       </form>
-      <Notice loading={r.loading} error={r.error} retry={r.reload}/>
+      <Notice loading={r.loading} error={r.error} retry={r.reload} />
       <Group>
-        {[...(r.data?.clients||[])].sort((a,b)=>a.name.localeCompare(b.name)).map(c=><RowLink key={c.id} to={'/clients/'+c.id} icon={<UserRound size={21}/>}><strong>{c.name}</strong><small>{c.address}</small></RowLink>)}
-        {r.data&&!r.data.clients.length&&<p className="mh-note">{r.data.next?'No matches in this batch. Continue searching.':'No matches in this batch; end of directory.'}</p>}
+        {[...(r.data?.clients || [])]
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map((c) => (
+            <RowLink
+              key={c.id}
+              to={'/clients/' + c.id}
+              icon={<UserRound size={21} />}
+            >
+              <strong>{c.name}</strong>
+              <small>{c.address}</small>
+            </RowLink>
+          ))}
+        {r.data && !r.data.clients.length && (
+          <p className="mh-note">
+            {r.data.next
+              ? 'No matches in this batch. Continue searching.'
+              : 'No matches in this batch; end of directory.'}
+          </p>
+        )}
       </Group>
-      {r.data?.next&&<button className="mh-primary" onClick={()=>setCursor(r.data!.next)}>{submitted?'Continue search':'Next customers'}</button>}
-      {cursor!=='-1'&&<button className="mh-text-button" onClick={()=>setCursor('-1')}>Back to first batch</button>}
-      <p className="mh-note">{manage?'Open a record to review its details or edit it in ServiceM8. ':''}Search scans bounded batches. Continue to the end to check all customers. Phone searches need at least seven digits.</p>
+      {r.data?.next && (
+        <button className="mh-primary" onClick={() => setCursor(r.data!.next)}>
+          {submitted ? 'Continue search' : 'Next customers'}
+        </button>
+      )}
+      {cursor !== '-1' && (
+        <button className="mh-text-button" onClick={() => setCursor('-1')}>
+          Back to first batch
+        </button>
+      )}
+      <p className="mh-note">
+        {manage
+          ? 'Open a record to review its details or edit it in ServiceM8. '
+          : ''}
+        Search scans bounded batches. Continue to the end to check all
+        customers. Phone searches need at least seven digits.
+      </p>
     </Screen>
   )
 }
@@ -877,17 +1102,47 @@ export function ClientRecord() {
   const { id = '' } = useParams()
   const r = useRead<{ client: Client }>(endpoint('client', id))
   const c = r.data?.client
-  useEffect(()=>{if(!c)return;const i=recentClients.findIndex(item=>item.id===c.id);if(i>=0)recentClients.splice(i,1);recentClients.unshift(c);recentClients.splice(8)},[c])
+  useEffect(() => {
+    if (!c) return
+    const i = recentClients.findIndex((item) => item.id === c.id)
+    if (i >= 0) recentClients.splice(i, 1)
+    recentClients.unshift(c)
+    recentClients.splice(8)
+  }, [c])
   return (
     <Screen title={c?.name || 'Customer'} back="/clients">
       <Notice loading={r.loading} error={r.error} retry={r.reload} />
       {c && (
         <>
           <div className="mh-contact-actions">
-            <Link to={'/clients/'+id+'/contacts'} state={{mhFrom:true,mhOrigin:'clients'}}><Phone size={23}/><span>Call</span></Link>
-            <Link to={'/clients/'+id+'/messages'} state={{mhFrom:true,mhOrigin:'clients'}}><MessagesSquare size={23}/><span>Message</span></Link>
-            <Link to={'/clients/'+id+'/contacts'} state={{mhFrom:true,mhOrigin:'clients'}}><Mail size={23}/><span>Email</span></Link>
-            <Link to="/clients/booking" state={{mhFrom:true,mhOrigin:'clients',bookingClientId:id}}><CalendarPlus size={23}/><span>Book</span></Link>
+            <Link
+              to={'/clients/' + id + '/contacts'}
+              state={{ mhFrom: true, mhOrigin: 'clients' }}
+            >
+              <Phone size={23} />
+              <span>Call</span>
+            </Link>
+            <Link
+              to={'/clients/' + id + '/messages'}
+              state={{ mhFrom: true, mhOrigin: 'clients' }}
+            >
+              <MessagesSquare size={23} />
+              <span>Message</span>
+            </Link>
+            <Link
+              to={'/clients/' + id + '/contacts'}
+              state={{ mhFrom: true, mhOrigin: 'clients' }}
+            >
+              <Mail size={23} />
+              <span>Email</span>
+            </Link>
+            <Link
+              to="/clients/booking"
+              state={{ mhFrom: true, mhOrigin: 'clients', bookingClientId: id }}
+            >
+              <CalendarPlus size={23} />
+              <span>Book</span>
+            </Link>
           </div>
           <Group title="Customer information">
             <Field label="Client name">{c.name}</Field>
@@ -901,7 +1156,12 @@ export function ClientRecord() {
             >
               Contacts
             </RowLink>
-            <RowLink to={'/clients/'+id+'/messages'} icon={<MessagesSquare size={21}/>}>Message history</RowLink>
+            <RowLink
+              to={'/clients/' + id + '/messages'}
+              icon={<MessagesSquare size={21} />}
+            >
+              Message history
+            </RowLink>
             <RowLink
               to={'/clients/' + id + '/history'}
               icon={<Clock size={21} />}
@@ -931,9 +1191,19 @@ export function ClientContacts() {
       {r.data?.contacts.map((c, i) => (
         <Group title={c.type || 'Contact'} key={c.id || i}>
           <Field label="Name">{c.name}</Field>
-          <Field label="Email">{c.email?<a href={'mailto:'+c.email}>{c.email}</a>:null}</Field>
-          <Field label="Phone">{c.phone?<a href={'tel:'+c.phone.replace(/[^+\d]/g,'')}>{c.phone}</a>:null}</Field>
-          <Field label="Mobile">{c.mobile?<a href={'tel:'+c.mobile.replace(/[^+\d]/g,'')}>{c.mobile}</a>:null}</Field>
+          <Field label="Email">
+            {c.email ? <a href={'mailto:' + c.email}>{c.email}</a> : null}
+          </Field>
+          <Field label="Phone">
+            {c.phone ? (
+              <a href={'tel:' + c.phone.replace(/[^+\d]/g, '')}>{c.phone}</a>
+            ) : null}
+          </Field>
+          <Field label="Mobile">
+            {c.mobile ? (
+              <a href={'tel:' + c.mobile.replace(/[^+\d]/g, '')}>{c.mobile}</a>
+            ) : null}
+          </Field>
         </Group>
       ))}
       {r.data && !r.data.contacts.length && (

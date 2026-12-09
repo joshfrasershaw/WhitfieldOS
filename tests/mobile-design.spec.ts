@@ -207,7 +207,10 @@ test('mobile workspace has its own home, floating navigation and retained diary 
   await expect(
     page.getByRole('heading', { name: 'More', exact: true }),
   ).toBeVisible()
-  await page.getByRole('link', { name: 'Revenue performance', exact: true }).first().click()
+  await page
+    .getByRole('link', { name: 'Revenue performance', exact: true })
+    .first()
+    .click()
   await page
     .locator('.app-period-tabs')
     .getByRole('button', { name: 'Month', exact: true })

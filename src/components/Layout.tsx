@@ -489,8 +489,11 @@ export default function Layout() {
               end={tab.to === '/'}
               className={({ isActive }) =>
                 isActive ||
-                (tab.to === '/clients' && (location.pathname.startsWith('/records/job/') && location.state?.mhOrigin === 'clients')) ||
-                (tab.to === '/' && location.pathname === '/revenue-performance') ||
+                (tab.to === '/clients' &&
+                  location.pathname.startsWith('/records/job/') &&
+                  location.state?.mhOrigin === 'clients') ||
+                (tab.to === '/' &&
+                  location.pathname === '/revenue-performance') ||
                 (tab.to === '/diary' &&
                   (location.pathname === '/dispatch' ||
                     (location.pathname.startsWith('/records/job/') &&
