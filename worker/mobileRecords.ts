@@ -1,0 +1,87 @@
+import { guardedFetch } from './providerGuard'
+import { netPence } from './dispatch'
+import type { ServiceM8Env } from './servicem8'
+
+type Row = Record<string, unknown>
+type Resource = 'company' | 'companycontact' | 'job' | 'jobmaterial' | 'jobactivity'
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const str = (v: unknown) => typeof v === 'string' || typeof v === 'number' ? String(v) : ''
+const id = (v: unknown) => uuid.test(str(v)) ? str(v) : ''
+const text = (v: unknown, limit=500) => str(v).slice(0,limit)
+const numeric = (v: unknown) => str(v).trim() && Number.isFinite(Number(v)) ? Number(v) : null
+const pence = (v: unknown) => { const n=numeric(v); return n===null ? null : Math.round(n*100) }
+const clean = (v:string) => v.toLowerCase().replace(/[^a-z0-9]/g,'')
+const client = (r:Row) => ({id:id(r.uuid),name:text(r.name,200),address:text(r.address),billingAddress:text(r.billing_address)})
+const job = (r:Row) => ({id:id(r.uuid),clientId:id(r.company_uuid),number:text(r.generated_job_id,30),status:text(r.status,30),address:text(r.job_address),area:text(r.geo_city,100),description:text(r.job_description,10000),workDone:text(r.work_done_description,10000),grossPence:pence(r.total_invoice_amount),completionDate:text(r.completion_date,30),invoiceDate:text(r.invoice_date,30),paid:Number(r.payment_received)===1})
+async function page(env:ServiceM8Env,resource:Resource,filter:string,cursor='-1') {
+  const params=new URLSearchParams({$filter:filter,cursor})
+  const res=await guardedFetch(env,'https://api.servicem8.com/api_1.0/'+resource+'.json?'+params,{method:'GET',redirect:'manual',headers:{'X-API-Key':env.SERVICEM8_API_KEY||'',Accept:'application/json'},signal:AbortSignal.timeout(8000)})
+  if(!res.ok)throw new Error('servicem8_'+resource+'_'+res.status)
+  const rows:unknown=await res.json()
+  if(!Array.isArray(rows)||rows.some(r=>!r||typeof r!=='object'||Array.isArray(r)))throw new Error('invalid_response')
+  const next=res.headers.get('x-next-cursor')||''
+  if(next&&(!uuid.test(next)||next===cursor))throw new Error('invalid_cursor')
+  return {rows:rows as Row[],next}
+}
+async function one(env:ServiceM8Env,resource:Resource,recordId:string) {
+  const result=await page(env,resource,"active eq 1 and uuid eq '"+recordId+"'")
+  const row=result.rows.find(r=>id(r.uuid)===recordId)
+  if(!row)throw new Error('record_not_found')
+  return row
+}
+async function all(env:ServiceM8Env,resource:Resource,filter:string) {
+  const rows:Row[]=[]
+  let cursor='-1'
+  for(let n=0;n<5;n++){const p=await page(env,resource,filter,cursor);rows.push(...p.rows);if(!p.next)return rows;cursor=p.next}
+  throw new Error('pagination_limit')
+}
+export async function mobileRecords(env:ServiceM8Env,url:URL):Promise<{status:number;data:Record<string,unknown>}> {
+  if(!env.SERVICEM8_API_KEY)return {status:503,data:{error:'api_key_not_configured'}}
+  const kind=url.searchParams.get('kind')||''
+  const recordId=url.searchParams.get('id')||''
+  const cursor=url.searchParams.get('cursor')||'-1'
+  if((kind!=='clients'&&!uuid.test(recordId))||(cursor!=='-1'&&!uuid.test(cursor)))return {status:400,data:{error:'invalid_record_request'}}
+  try {
+    if(kind==='clients'){
+      const query=(url.searchParams.get('q')||'').trim()
+      if(query.length>100)return {status:400,data:{error:'invalid_search'}}
+      // Provider supports equality and ranges, not substring queries. Scan bounded pages only, with explicit continuation.
+      let next=cursor
+      const matches:ReturnType<typeof client>[]=[]
+      for(let n=0;n<(query?3:1);n++){
+        const p=await page(env,'company','active eq 1',next)
+        matches.push(...p.rows.map(client).filter(c=>c.id&&(!query||clean(c.name+' '+c.address).includes(clean(query)))))
+        next=p.next
+        if(!next||matches.length>=30)break
+      }
+      return {status:200,data:{clients:matches,next}}
+    }
+    if(kind==='client')return {status:200,data:{client:client(await one(env,'company',recordId))}}
+    if(kind==='contacts'){
+      const rows=await all(env,'companycontact',"active eq 1 and company_uuid eq '"+recordId+"'")
+      return {status:200,data:{contacts:rows.map(r=>({id:id(r.uuid),name:[text(r.first,100),text(r.last,100)].filter(Boolean).join(' '),email:text(r.email,200),phone:text(r.phone,40),mobile:text(r.mobile,40),type:text(r.type,30)}))}}
+    }
+    if(kind==='history'){
+      const p=await page(env,'job',"active eq 1 and company_uuid eq '"+recordId+"'",cursor)
+      return {status:200,data:{jobs:p.rows.map(job).filter(j=>j.id&&j.clientId===recordId),next:p.next}}
+    }
+    if(kind==='job')return {status:200,data:{job:job(await one(env,'job',recordId))}}
+    if(kind==='billing'){
+      const rows=await all(env,'jobmaterial',"active eq 1 and job_uuid eq '"+recordId+"'")
+      const valid=rows.filter(r=>id(r.job_uuid)===recordId)
+      if(valid.length!==rows.length)throw new Error('invalid_response')
+      const unique=[...new Map(valid.map(r=>[id(r.uuid),r])).values()]
+      if(unique.some(r=>!id(r.uuid)))throw new Error('invalid_response')
+      return {status:200,data:{lines:unique.map(r=>({id:id(r.uuid),name:text(r.name,500),quantity:numeric(r.quantity),unitPence:pence(r.price),totalPence:netPence([r])})),netPence:netPence(unique)}}
+    }
+    if(kind==='appointments'){
+      const rows=await all(env,'jobactivity',"active eq 1 and job_uuid eq '"+recordId+"' and activity_was_scheduled eq 1")
+      return {status:200,data:{appointments:rows.map(r=>({id:id(r.uuid),start:text(r.start_date,30),end:text(r.end_date,30)}))}}
+    }
+    return {status:400,data:{error:'invalid_record_request'}}
+  }catch(e){
+    const code=e instanceof Error?e.message:''
+    const safe=/^(servicem8_[a-z]+_\d+|invalid_response|invalid_cursor|pagination_limit|record_not_found)$/.test(code)?code:'servicem8_unavailable'
+    return {status:safe==='record_not_found'?404:503,data:{error:safe}}
+  }
+}
