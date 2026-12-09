@@ -24,7 +24,6 @@ import {
   Plus,
   Plug,
   Check,
-  Route,
   ClipboardCheck,
 } from 'lucide-react'
 import { Panel, Empty, PageHeader } from '../components/ui'
@@ -463,7 +462,7 @@ export default function Dashboard() {
                     className={
                       n === null
                         ? ''
-                        : n === 0
+                        : n === 0 && date === today
                           ? 'is-complete'
                           : 'is-outstanding'
                     }
