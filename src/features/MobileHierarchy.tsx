@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { ReactNode, CSSProperties } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   ChevronLeft,
@@ -29,6 +29,7 @@ import {
 } from 'lucide-react'
 import { groups } from '../config/navigation'
 import { useViewState, useReportDate } from '../lib/useViewState'
+import { engineerTone } from '../lib/visualIdentity'
 import { engineerName } from '../lib/dispatchMap'
 import {
   defaultVisible,
@@ -568,7 +569,7 @@ export function EngineerScreen() {
             <RowLink
               key={s.id}
               to={'/diary/' + s.id}
-              icon={<HardHat size={23} />}
+              icon={<HardHat size={23} style={{color:engineerTone(s.id,s.name)}} />}
             >
               <strong>{engineerName(s.name) || s.name}</strong>
               {s.status && <small>{s.status}</small>}
@@ -597,6 +598,7 @@ type DiaryRow = {
   description: string
   time?: string
   staff?: string
+  staffTone?: string
   value?: number | null
 }
 function JobRow({ job }: { job: DiaryRow }) {
@@ -611,6 +613,7 @@ function JobRow({ job }: { job: DiaryRow }) {
           : location.state?.mhOrigin,
       }}
       className="mh-job-row"
+      style={{'--w-engineer-tone':job.staffTone} as CSSProperties}
     >
       <Status status={job.status} />
       <div className="mh-job-main">
@@ -622,7 +625,7 @@ function JobRow({ job }: { job: DiaryRow }) {
         <p>{job.description || 'No description available'}</p>
         {(job.staff || job.value !== undefined) && (
           <small>
-            {job.staff}
+            {job.staff && <span className="w-engineer-name">{job.staff}</span>}
             {job.staff && job.value !== undefined ? ' · ' : ''}
             {job.value !== undefined ? money(job.value) + ' ex VAT' : ''}
           </small>
@@ -704,6 +707,7 @@ function Timeline({
                     : '')
               }
               style={{
+                ...({ '--w-engineer-tone': row?.staffTone } as CSSProperties),
                 top: ((start - startHour * 60) / 60) * height,
                 height: Math.max(32, ((end - start) / 60) * height),
                 left: (col / cols) * 100 + '%',
@@ -774,6 +778,7 @@ export function EngineerDiary() {
             chosenIds === null || staff.length > 1
               ? engineerName(staff.find((s) => s.id === a.staffId)?.name || '')
               : '',
+          staffTone: engineerTone(a.staffId,staff.find(s=>s.id===a.staffId)?.name),
           value: j?.valuePence,
         },
       ] as const
@@ -887,7 +892,7 @@ export function EngineerDiary() {
           </button>
           {people.map((s) => (
             <label key={s.id} className="mh-picker-row">
-              <HardHat size={21} />
+              <HardHat size={21} style={{color:engineerTone(s.id,s.name)}} />
               <span>{engineerName(s.name) || s.name}</span>
               <input
                 type="checkbox"
