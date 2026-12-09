@@ -24,7 +24,7 @@ const memory = new Map<string,{time:number;data:unknown}>()
 function useRead<T>(path:string) {
   const [retry,setRetry]=useState(0)
   const key=path+'|'+retry
-  const [state,setState]=useState<{key:string;data:T|null;error:string}>({key:'',data:null,error:''})
+  const [state,setState]=useState<{key:string;data:T|null;error:string}>(()=>{const cached=memory.get(path);return cached&&Date.now()-cached.time<60000?{key,data:cached.data as T,error:''}:{key:'',data:null,error:''}})
   useEffect(()=>{
     if(!path)return
     const controller=new AbortController()
@@ -35,7 +35,7 @@ function useRead<T>(path:string) {
       void readApi<T>(path,controller.signal).then(data=>{
         if(controller.signal.aborted)return
         if(memory.size>=40){const first=memory.keys().next().value;if(first)memory.delete(first)}
-        memory.set(path,{time:Date.now(),data})
+        if(!(data && typeof data==='object' && 'staffError' in data && data.staffError))memory.set(path,{time:Date.now(),data})
         setState({key,data,error:''})
       }).catch((e:unknown)=>{if(!controller.signal.aborted)setState({key,data:null,error:e instanceof Error?e.message:'Connection unavailable'})})
     }
@@ -53,7 +53,8 @@ function Screen({title,back,action,children}:{title:string;back?:string;action?:
   return <section className="mh-screen"><header className="mh-header">{back?<Back fallback={back}/>:<span/>}<h1>{title}</h1>{action||<span/>}</header>{children}</section>
 }
 function RowLink({to,icon,children,aside}:{to:string;icon?:ReactNode;children:ReactNode;aside?:ReactNode}) {
-  return <Link className="mh-row" to={to} state={{mhFrom:true}}>{icon&&<span className="mh-row-icon">{icon}</span>}<span className="mh-row-content">{children}</span>{aside&&<span className="mh-aside">{aside}</span>}<ChevronRight size={19} className="mh-chevron"/></Link>
+  const location=useLocation()
+  return <Link className="mh-row" to={to} state={{mhFrom:true,mhOrigin:location.pathname.startsWith("/clients")?"clients":location.state?.mhOrigin}}>{icon&&<span className="mh-row-icon">{icon}</span>}<span className="mh-row-content">{children}</span>{aside&&<span className="mh-aside">{aside}</span>}<ChevronRight size={19} className="mh-chevron"/></Link>
 }
 function Notice({loading,error,retry}:{loading?:boolean;error?:string|null;retry?:()=>void}) {
   if(!loading&&!error)return null
@@ -86,7 +87,8 @@ export function EngineerScreen(){
 }
 type DiaryRow={id:string;number:string;status:string;address:string;description:string;time?:string;staff?:string;value?:number|null}
 function JobRow({job}:{job:DiaryRow}) {
-  return <Link to={'/records/job/'+job.id} state={{mhFrom:true}} className="mh-job-row"><Status status={job.status}/><div className="mh-job-main"><div className="mh-job-top"><strong>{job.time||job.status||'Job'}</strong><small>{job.number?'#'+job.number:''}</small></div><strong>{job.address||'Location unavailable'}</strong><p>{job.description||'No description available'}</p>{(job.staff||job.value!==undefined)&&<small>{job.staff}{job.staff&&job.value!==undefined?' · ':''}{job.value!==undefined?money(job.value)+' ex VAT':''}</small>}</div><ChevronRight size={18} className="mh-chevron"/></Link>
+  const location=useLocation()
+  return <Link to={'/records/job/'+job.id} state={{mhFrom:true,mhOrigin:location.pathname.startsWith("/clients")?"clients":location.state?.mhOrigin}} className="mh-job-row"><Status status={job.status}/><div className="mh-job-main"><div className="mh-job-top"><strong>{job.time||job.status||'Job'}</strong><small>{job.number?'#'+job.number:''}</small></div><strong>{job.address||'Location unavailable'}</strong><p>{job.description||'No description available'}</p>{(job.staff||job.value!==undefined)&&<small>{job.staff}{job.staff&&job.value!==undefined?' · ':''}{job.value!==undefined?money(job.value)+' ex VAT':''}</small>}</div><ChevronRight size={18} className="mh-chevron"/></Link>
 }
 const mins=(s:string)=>Number(s.slice(11,13))*60+Number(s.slice(14,16))
 function Timeline({activities,rows,date}:{activities:Activity[];rows:Map<string,DiaryRow>;date:string}) {
