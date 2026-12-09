@@ -620,9 +620,18 @@
   height: 38px;
   justify-content: flex-start;
 }
-.wos-job-pin.completed, .wos-legend-chip.completed { --pin: #328d50; }
-.wos-job-pin.quote, .wos-legend-chip.quote { --pin: #ce791e; }
-.wos-job-pin.unknown, .wos-legend-chip.unknown { --pin: #68787e; }
+.wos-job-pin.completed,
+.wos-legend-chip.completed {
+  --pin: #328d50;
+}
+.wos-job-pin.quote,
+.wos-legend-chip.quote {
+  --pin: #ce791e;
+}
+.wos-job-pin.unknown,
+.wos-legend-chip.unknown {
+  --pin: #68787e;
+}
 .wos-job-pin > span {
   display: grid;
   place-items: center;
@@ -668,10 +677,14 @@
 }
 .wos-job-pin:hover,
 .wos-job-pin.selected,
-.wos-job-pin:focus-visible { z-index: 8; }
+.wos-job-pin:focus-visible {
+  z-index: 8;
+}
 .wos-job-pin:hover small,
 .wos-job-pin.selected small,
-.wos-job-pin:focus-visible small { display: block; }
+.wos-job-pin:focus-visible small {
+  display: block;
+}
 .wos-job-pin.cluster {
   border-radius: 50%;
   width: 36px;
@@ -703,19 +716,31 @@
   justify-content: center;
   line-height: 1;
 }
-.wos-engineer-avatar b { font-size: 10px; margin-top: -1px; }
+.wos-engineer-avatar b {
+  font-size: 10px;
+  margin-top: -1px;
+}
 .wos-engineer-pin small {
   font-size: 11px;
   font-weight: 750;
   white-space: nowrap;
   color: #293d48;
-  text-shadow: 0 0 3px #fff, 1px 1px 2px #fff, -1px -1px 2px #fff;
+  text-shadow:
+    0 0 3px #fff,
+    1px 1px 2px #fff,
+    -1px -1px 2px #fff;
   background: #ffffffdb;
   padding: 2px 5px;
   border-radius: 4px;
 }
-.wos-engineer-pin.selected .wos-engineer-avatar { outline: 3px solid #71b0ff; }
-.wos-map-zoom, .wos-map-filters, .wos-map-attribution { z-index: 12; }
+.wos-engineer-pin.selected .wos-engineer-avatar {
+  outline: 3px solid #71b0ff;
+}
+.wos-map-zoom,
+.wos-map-filters,
+.wos-map-attribution {
+  z-index: 12;
+}
 .wos-map-filters {
   gap: 4px;
   padding: 5px 6px;
@@ -732,7 +757,10 @@
   padding: 3px 5px;
   white-space: nowrap;
 }
-.wos-map-filters button[aria-pressed='false'] { opacity: .45; text-decoration: line-through; }
+.wos-map-filters button[aria-pressed='false'] {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
 .wos-legend-chip {
   --pin: #2b79cf;
   display: inline-grid;
@@ -746,7 +774,9 @@
   font-weight: 750;
   flex-shrink: 0;
 }
-.wos-legend-chip.staff { --pin: #375e8a; }
+.wos-legend-chip.staff {
+  --pin: #375e8a;
+}
 .wos-map-info {
   position: absolute;
   top: 12px;
@@ -763,18 +793,86 @@
   cursor: default;
   font-size: 12px;
 }
-.wos-map-info header { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 7px; }
-.wos-map-info header button { display: grid; place-items: center; min-width: 24px; min-height: 24px; }
-.wos-map-info p { margin: 0; line-height: 1.5; }
-.wos-cluster-row { display: flex; align-items: center; gap: 6px; text-align: left; padding: 8px 0; border-top: 1px solid #e2e8eb; width: 100%; }
-.wos-postcode-pin { position: absolute; transform: translate(-50%, -50%); z-index: 9; color: #8a4679; pointer-events: none; display: flex; flex-direction: column; align-items: center; }
-.wos-postcode-pin svg { background: white; border-radius: 50%; box-shadow: 0 1px 6px #0003; }
-.wos-postcode-pin small { background: #fff; padding: 3px; border-radius: 3px; white-space: nowrap; font-size: 10px; }
-.wos-job.quote { background: #fff1df; border-left-color: #ce791e; color: #754713; }
-@media(max-width: 600px) { .wos-map-filters { bottom: 25px; } .wos-map-attribution { bottom: 3px; } .wos-map-style { margin-left: 0; } }
+.wos-map-info header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 7px;
+}
+.wos-map-info header button {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
+}
+.wos-map-info p {
+  margin: 0;
+  line-height: 1.5;
+}
+.wos-cluster-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  padding: 8px 0;
+  border-top: 1px solid #e2e8eb;
+  width: 100%;
+}
+.wos-postcode-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 9;
+  color: #8a4679;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.wos-postcode-pin svg {
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 1px 6px #0003;
+}
+.wos-postcode-pin small {
+  background: #fff;
+  padding: 3px;
+  border-radius: 3px;
+  white-space: nowrap;
+  font-size: 10px;
+}
+.wos-job.quote {
+  background: #fff1df;
+  border-left-color: #ce791e;
+  color: #754713;
+}
+@media (max-width: 600px) {
+  .wos-map-filters {
+    bottom: 25px;
+  }
+  .wos-map-attribution {
+    bottom: 3px;
+  }
+  .wos-map-style {
+    margin-left: 0;
+  }
+}
 
-.wos-marker-group { display: contents; }
-.wos-map-tether { position: absolute; height: 0; border-top: 1px dashed #536675; z-index: 2; pointer-events: none; }
+.wos-marker-group {
+  display: contents;
+}
+.wos-map-tether {
+  position: absolute;
+  height: 0;
+  border-top: 1px dashed #536675;
+  z-index: 2;
+  pointer-events: none;
+}
 
-.wos-job-pin.quote { height: 30px; transform: translate(-50%, -50%); }
-.wos-job-pin.quote::after { display: none; }
+.wos-job-pin.quote {
+  height: 30px;
+  transform: translate(-50%, -50%);
+}
+.wos-job-pin.quote::after {
+  display: none;
+}

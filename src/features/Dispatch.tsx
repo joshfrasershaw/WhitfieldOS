@@ -56,7 +56,14 @@ function JobCard({
 }) {
   return (
     <button
-      className={'wos-job ' + (job?.status === 'Completed' ? 'completed' : job?.status === 'Quote' ? 'quote' : '')}
+      className={
+        'wos-job ' +
+        (job?.status === 'Completed'
+          ? 'completed'
+          : job?.status === 'Quote'
+            ? 'quote'
+            : '')
+      }
       onClick={onSelect}
       type="button"
     >
@@ -64,7 +71,13 @@ function JobCard({
         <strong>
           {timeLabel(activity.start)}–{timeLabel(activity.end)}
         </strong>
-        <span>{job?.status === 'Quote' ? 'Quote' : job ? money(job.valuePence) : '—'}</span>
+        <span>
+          {job?.status === 'Quote'
+            ? 'Quote'
+            : job
+              ? money(job.valuePence)
+              : '—'}
+        </span>
       </span>
       <strong className="wos-job-title">
         {job?.title || job?.area || 'Scheduled job'}
@@ -106,7 +119,9 @@ export default function Dispatch() {
     ),
   ]
   const staff = allStaff.filter((s) => !staffId || s.id === staffId)
-  const mapStaff = staff.filter(s => !!s.point || data?.activities.some(a => a.staffId === s.id))
+  const mapStaff = staff.filter(
+    (s) => !!s.point || data?.activities.some((a) => a.staffId === s.id),
+  )
   const activities = (data?.activities || [])
     .filter(
       (a) =>
@@ -138,7 +153,16 @@ export default function Dispatch() {
               ...s.point,
               kind: 'staff' as const,
               locationAt: s.locationAt,
-              detail: [s.navigatingTo && jobFor(s.navigatingTo) ? 'Navigating to #' + jobFor(s.navigatingTo)?.number : '', s.locationAt && !s.locationAt.startsWith('0000') ? 'Last reported ' + s.locationAt : 'Location timestamp unavailable'].filter(Boolean).join(' · '),
+              detail: [
+                s.navigatingTo && jobFor(s.navigatingTo)
+                  ? 'Navigating to #' + jobFor(s.navigatingTo)?.number
+                  : '',
+                s.locationAt && !s.locationAt.startsWith('0000')
+                  ? 'Last reported ' + s.locationAt
+                  : 'Location timestamp unavailable',
+              ]
+                .filter(Boolean)
+                .join(' · '),
             },
           ]
         : [],
@@ -152,7 +176,15 @@ export default function Dispatch() {
               ...j.point,
               kind: 'job' as const,
               status: j.status,
-              detail: [j.title, j.area, j.status === 'Quote' ? 'Quote appointment · not booked revenue' : money(j.valuePence) + ' ex VAT'].filter(Boolean).join(' · '),
+              detail: [
+                j.title,
+                j.area,
+                j.status === 'Quote'
+                  ? 'Quote appointment · not booked revenue'
+                  : money(j.valuePence) + ' ex VAT',
+              ]
+                .filter(Boolean)
+                .join(' · '),
             },
           ]
         : [],
@@ -284,7 +316,11 @@ export default function Dispatch() {
           <small>Scheduled jobs</small>
           <strong>
             {data && !data.scheduleError
-              ? new Set(activities.filter(a => jobFor(a.jobId)?.status !== 'Quote').map((a) => a.jobId)).size
+              ? new Set(
+                  activities
+                    .filter((a) => jobFor(a.jobId)?.status !== 'Quote')
+                    .map((a) => a.jobId),
+                ).size
               : '—'}
           </strong>
           <span>{summary.unknown} unresolved billing/date records</span>
@@ -391,7 +427,11 @@ export default function Dispatch() {
         <div className="wos-main">
           {view === 'map' ? (
             <>
-              <DispatchMap markers={markers} onSelect={setSelected} selectedId={selected} />
+              <DispatchMap
+                markers={markers}
+                onSelect={setSelected}
+                selectedId={selected}
+              />
               <div className="wos-location-list">
                 {mapStaff.map((s) => (
                   <button key={s.id} onClick={() => setSelected(s.id)}>
@@ -399,7 +439,11 @@ export default function Dispatch() {
                     <span>
                       {s.point ? 'Last known position' : 'Position unavailable'}
                     </span>
-                    <small>{s.locationAt && !s.locationAt.startsWith('0000') ? s.locationAt : 'Timestamp unavailable'}</small>
+                    <small>
+                      {s.locationAt && !s.locationAt.startsWith('0000')
+                        ? s.locationAt
+                        : 'Timestamp unavailable'}
+                    </small>
                   </button>
                 ))}
               </div>
@@ -583,7 +627,11 @@ export default function Dispatch() {
                       #{selectedJob.number} · {selectedJob.status} ·{' '}
                       {selectedJob.address}
                     </p>
-                    <strong>{selectedJob.status === 'Quote' ? 'Quote appointment · not booked revenue' : money(selectedJob.valuePence) + ' ex VAT'}</strong>
+                    <strong>
+                      {selectedJob.status === 'Quote'
+                        ? 'Quote appointment · not booked revenue'
+                        : money(selectedJob.valuePence) + ' ex VAT'}
+                    </strong>
                     <p>
                       <a
                         href={

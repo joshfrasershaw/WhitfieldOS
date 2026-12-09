@@ -79,9 +79,10 @@ export default function Dashboard() {
   const { data, loading, enriching, error } = useDispatchData(date, date)
   const summary = bookedSummary(data, date, date)
   const jobs = new Map(data?.jobs.map((j) => [j.id, j]))
-  const activities = (data?.activities || []).filter(
-    (a) => { const j = jobs.get(a.jobId); return !j?.excluded && (!isJob(j) || j.status !== 'Quote') },
-  )
+  const activities = (data?.activities || []).filter((a) => {
+    const j = jobs.get(a.jobId)
+    return !j?.excluded && (!isJob(j) || j.status !== 'Quote')
+  })
   const activeCount =
     data && !data.scheduleError
       ? new Set(activities.map((a) => a.jobId)).size
