@@ -572,7 +572,7 @@ export function EngineerScreen() {
               icon={
                 <HardHat
                   size={23}
-                  style={{ color: engineerTone(s.id, s.name) }}
+                  style={{ '--w-engineer-tone': engineerTone(s.id, s.name) } as CSSProperties}
                 />
               }
             >
@@ -902,7 +902,7 @@ export function EngineerDiary() {
             <label key={s.id} className="mh-picker-row">
               <HardHat
                 size={21}
-                style={{ color: engineerTone(s.id, s.name) }}
+                style={{ '--w-engineer-tone': engineerTone(s.id, s.name) } as CSSProperties}
               />
               <span>{engineerName(s.name) || s.name}</span>
               <input
