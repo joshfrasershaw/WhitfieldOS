@@ -39,6 +39,7 @@ export default function DispatchMap({ markers, onSelect, selectedId }: { markers
     const observer = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }))
     observer.observe(el)
     const wheel = (e: WheelEvent) => {
+      if (e.target instanceof Element && e.target.closest('.wos-map-info')) return
       e.preventDefault()
       if (drag.current || e.deltaY === 0) return
       const rect = el.getBoundingClientRect()
@@ -100,7 +101,7 @@ export default function DispatchMap({ markers, onSelect, selectedId }: { markers
         <label><Search size={16}/><input value={postcode} onChange={e => setPostcode(e.target.value)} placeholder="Find postcode" aria-label="Find postcode district"/></label>
         <button className="wos-control" type="submit">Find</button>
         <button className="wos-control" type="button" onClick={fit}><LocateFixed size={16}/> Fit locations</button>
-        <button className="wos-control" type="button" onClick={() => setCamera(region)}>Shropshire</button>
+        <button className="wos-control" type="button" onClick={() => {setCamera(region);setSearchPoint(null);setNotice('')}}>Shropshire</button>
         <span>{notice}</span>
         <button className="wos-control wos-map-style" type="button" aria-pressed={simple} onClick={() => setSimple(v => !v)}>{simple ? 'Overview map' : 'Detailed map'}</button>
       </form>
@@ -127,7 +128,7 @@ export default function DispatchMap({ markers, onSelect, selectedId }: { markers
           const displayX=g.x+(collision?37:0)
           const tether=collision?<span aria-hidden="true" className="wos-map-tether" style={{left:g.x,top:g.y,width:37}}/>:null
           return <div key={'group-'+m.id} className="wos-marker-group">{tether}{g.items.length>1 ? <button key={g.items.map(p=>p.marker.id).join('|')} className="wos-job-pin cluster" type="button" style={{left:displayX,top:g.y}} aria-label={g.items.length+' nearby jobs'} onClick={()=>{setClusterIds(g.items.map(p=>p.marker.id));onSelect('')}}>{g.items.length}</button> :
-            <button key={m.id} className={'wos-job-pin '+status.className+(selectedId===m.id?' selected':'')} type="button" style={{left:g.x,top:g.y}} onClick={()=>choose(m.id)} title={status.name+' '+m.label+' · '+m.detail} aria-label={status.name+' '+m.label+' '+m.detail}><span>{status.code}</span><small>{m.label}</small></button>}</div>
+            <button key={m.id} className={'wos-job-pin '+status.className+(selectedId===m.id?' selected':'')} type="button" style={{left:displayX,top:g.y}} onClick={()=>choose(m.id)} title={status.name+' '+m.label+' · '+m.detail} aria-label={status.name+' '+m.label+' '+m.detail}><span>{status.code}</span><small>{m.label}</small></button>}</div>
         })}
         {engineers.map(({marker:m,x,y}) => <button key={m.id} type="button" className={'wos-engineer-pin'+(selectedId===m.id?' selected':'')} style={{left:x,top:y}} onClick={()=>choose(m.id)} title={m.label+' · '+m.detail} aria-label={m.label+' '+m.detail}><Avatar marker={m}/><small>{shortName(m.label)}</small></button>)}
         {searchPoint&&(()=>{const p=project(searchPoint.lat,searchPoint.lng,zoom);return <div className="wos-postcode-pin" style={{left:p.x-left,top:p.y-top}}><LocateFixed size={22}/><small>{searchPoint.label} · approximate</small></div>})()}
