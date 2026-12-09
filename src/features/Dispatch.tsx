@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight, MapPin, RefreshCw, List, X } from 'lucide-react'
 import DispatchMap from './DispatchMap'
 import type { MapMarker } from './DispatchMap'
-import { bookedSummary, dayLabel, isJob, londonDay, money, readApi, shiftDay, timeLabel, useDispatchData, workingDays } from '../lib/dispatchData'
+import { bookedSummary, dayLabel, isJob, londonDay, money, readApi, shiftDay, timeLabel, useDispatchData, usePlanningTarget, workingDays } from '../lib/dispatchData'
 import type { Activity, Job, Staff } from '../lib/dispatchData'
 import './dispatch.css'
 const minutes=(s:string)=>Number(s.slice(11,13))*60+Number(s.slice(14,16))
@@ -25,7 +25,7 @@ export default function Dispatch(){
   const [selected,setSelected]=useState('')
   const [liveStaff,setLiveStaff]=useState<{staff:Staff[];staffError?:string|null;checkedAt:string}|null>(null)
   const [now,setNow]=useState(localMinutes)
-  const [target,setTarget]=useState(8000)
+  const [target,setTarget]=usePlanningTarget()
   const end=shiftDay(start,days-1)
   const {data,error,loading,enriching,reload}=useDispatchData(start,end)
   const jobMap=new Map(data?.jobs.map(j=>[j.id,j])||[])
@@ -95,7 +95,7 @@ export default function Dispatch(){
         })}
         {!staff.length&&<div className="wos-calendar-empty"> {loading?'Loading engineer diary…':data?.scheduleError||error?'Bookings unavailable. The diary remains ready for connection.':'No engineers returned for this period.'}</div>}
       </div>:<div className="wos-multiday" role="region" aria-label="Multi-day calendar" tabIndex={0}><table><thead><tr><th>Engineer</th>{dates.map(d=>{const sum=bookedSummary(data,d,d,staffId);return <th key={d}>{dayLabel(d)}<small>{sum.complete?money(sum.total):'—'}</small></th>})}</tr></thead><tbody>{staff.map(s=><tr key={s.id}><th>{s.name}</th>{dates.map(d=><td key={d}>{activities.filter(a=>a.staffId===s.id&&overlaps(a,d)).map(a=><JobCard key={a.id} activity={a} job={jobFor(a.jobId)} onSelect={()=>selectJob(a.jobId)}/>)}</td>)}</tr>)}</tbody></table>{!staff.length&&<p className="wos-calendar-empty">Calendar data unavailable.</p>}</div>}
-      {selected&&(selectedJob||selectedStaff||selectedActivities.length>0)&&<section className="wos-detail"><div className="wos-detail-title"><h2>{selectedStaff?.name||selectedJob?.title||'Scheduled job'}</h2><button className="wos-control icon" aria-label="Close details" onClick={()=>setSelected('')}><X size={17}/></button></div>{selectedStaff&&<p>{selectedStaff.status||'Status unavailable'} · Last location: {selectedStaff.locationAt||'unavailable'}{selectedStaff.navigatingTo&&jobFor(selectedStaff.navigatingTo)?' · Destination #'+jobFor(selectedStaff.navigatingTo)?.number:''}</p>}{selectedJob&&<><p>#{selectedJob.number} · {selectedJob.status} · {selectedJob.address}</p><strong>{money(selectedJob.valuePence)} ex VAT</strong></>}{selectedActivities.map(a=><p key={a.id}>{dayLabel(a.start.slice(0,10))} {timeLabel(a.start)}–{timeLabel(a.end)} · {allStaff.find(s=>s.id===a.staffId)?.name||'Engineer unavailable'} · {jobFor(a.jobId)?.title||'Job details unavailable'}</p>)}</section>}
+      {selected&&(selectedJob||selectedStaff||selectedActivities.length>0)&&<section className="wos-detail"><div className="wos-detail-title"><h2>{selectedStaff?.name||selectedJob?.title||'Scheduled job'}</h2><button className="wos-control icon" aria-label="Close details" onClick={()=>setSelected('')}><X size={17}/></button></div>{selectedStaff&&<p>{selectedStaff.status||'Status unavailable'} · Last location: {selectedStaff.locationAt||'unavailable'}{selectedStaff.navigatingTo&&jobFor(selectedStaff.navigatingTo)?' · Destination #'+jobFor(selectedStaff.navigatingTo)?.number:''}</p>}{selectedJob&&<><p>#{selectedJob.number} · {selectedJob.status} · {selectedJob.address}</p><strong>{money(selectedJob.valuePence)} ex VAT</strong><p><a href={'https://go.servicem8.com/OpenJob/'+selectedJob.id} target="_blank" rel="noreferrer">Open job in ServiceM8 ↗</a></p></>}{selectedActivities.map(a=><p key={a.id}>{dayLabel(a.start.slice(0,10))} {timeLabel(a.start)}–{timeLabel(a.end)} · {allStaff.find(s=>s.id===a.staffId)?.name||'Engineer unavailable'} · {jobFor(a.jobId)?.title||'Job details unavailable'}</p>)}</section>}
       </div>
       {showList&&<aside className="wos-upcoming"><div className="wos-detail-title"><h2>Upcoming jobs</h2><button className="wos-control icon" aria-label="Close upcoming jobs" onClick={()=>setShowList(false)}><X size={17}/></button></div>{dates.map(d=>{const entries=activities.filter(a=>a.start.slice(0,10)===d);return <section key={d}><h3>{dayLabel(d)} <span>{entries.length}</span></h3>{entries.map(a=><div key={a.id}><small>{allStaff.find(s=>s.id===a.staffId)?.name||'Engineer unavailable'}</small><JobCard activity={a} job={jobFor(a.jobId)} onSelect={()=>selectJob(a.jobId)}/></div>)}</section>})}</aside>}
     </div>
