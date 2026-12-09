@@ -108,7 +108,7 @@ test('renders booked route and prospective postcode within the map', async ({
   for (const pin of await map.locator('.wos-route-stop-pin').all())
     await expectInsideMap(pin, map)
   await page.getByRole('button', { name: 'Reduce map' }).click()
-  await page.getByLabel('Where is the new job?').fill('SY1 1AA')
+  await page.getByLabel('Check a postcode').fill('SY1 1AA')
   await page.getByRole('button', { name: 'Find', exact: true }).click()
   const candidate = map.getByRole('button', { name: 'Prospective job SY1 1AA' })
   await expectInsideMap(candidate, map)
