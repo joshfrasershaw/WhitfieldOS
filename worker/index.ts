@@ -5,6 +5,7 @@ import {
   storeAggregate,
 } from './providerGuard'
 import { accessConfigured, verifyStaffAccess } from './access'
+import { mobileRecords } from './mobileRecords'
 import { roadRouting } from './roadRouting'
 import {
   dispatchData,
@@ -78,6 +79,7 @@ export default {
     }
 
     if (
+      pathname === '/api/servicem8/mobile-records' ||
       pathname === '/api/servicem8/status' ||
       pathname === '/api/servicem8/customers' ||
       pathname === '/api/servicem8/dispatch' ||
@@ -98,6 +100,10 @@ export default {
       if (!(await verifyStaffAccess(request, env)))
         return json({ error: 'staff_sign_in_required' }, 401)
       env = await beginProviderRequest(env)
+      if (pathname === '/api/servicem8/mobile-records') {
+        const result=await mobileRecords(env,url)
+        return json(result.data,result.status)
+      }
       if (pathname === '/api/servicem8/revenue-comparison') {
         const period = url.searchParams.get('period') || 'day'
         const date = url.searchParams.get('date') || ''
