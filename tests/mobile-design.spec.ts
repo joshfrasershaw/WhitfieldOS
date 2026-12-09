@@ -70,8 +70,12 @@ test('mobile workspace has its own home, floating navigation and retained diary 
         periods: [
           {
             ...period,
-            priorMetrics: { revenue },
-            currentMetrics: { revenue: period.key === 'day' ? null : 50000 },
+            priorMetrics: { revenue, jobs: 1, ajv: revenue },
+            currentMetrics: {
+              revenue: period.key === 'day' ? null : 50000,
+              jobs: period.key === 'day' ? null : 1,
+              ajv: period.key === 'day' ? null : 50000,
+            },
           },
         ],
         checkedAt: new Date().toISOString(),
