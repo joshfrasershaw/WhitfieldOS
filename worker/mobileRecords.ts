@@ -101,11 +101,32 @@ export async function mobileRecords(
   const recordId = url.searchParams.get('id') || ''
   const cursor = url.searchParams.get('cursor') || '-1'
   if (
-    (kind !== 'clients' && !uuid.test(recordId)) ||
+    (!['clients','messages'].includes(kind) && !uuid.test(recordId)) ||
+    (kind === 'messages' && recordId !== '' && !uuid.test(recordId)) ||
     (cursor !== '-1' && !uuid.test(cursor))
   )
     return { status: 400, data: { error: 'invalid_record_request' } }
   try {
+    if (kind === 'messages') {
+      const offset = Number(url.searchParams.get('offset') || '0')
+      if (!Number.isInteger(offset) || offset < 0 || offset > 10000)
+        return {status:400,data:{error:'invalid_record_request'}}
+      const params = new URLSearchParams({limit:'50',offset:String(offset),filter:'all'})
+      const res = await guardedFetch(env,'https://api.servicem8.com/api_1.0/inboxmessage.json?'+params,{
+        method:'GET',redirect:'manual',headers:{'X-API-Key':env.SERVICEM8_API_KEY,Accept:'application/json'},signal:AbortSignal.timeout(8000)
+      })
+      if (!res.ok) throw new Error('servicem8_inboxmessage_'+res.status)
+      const body = await res.json() as {messages?:Row[];pagination?:{has_more?:boolean}}
+      if (!Array.isArray(body.messages) || !body.pagination || typeof body.pagination.has_more !== 'boolean')
+        throw new Error('invalid_response')
+      const messages = body.messages.filter(r=>r && r.active!==false && r.message_type==='sms' &&
+        (!recordId || id(r.regarding_company_uuid)===recordId)).map(r=>({
+          id:id(r.uuid),clientId:id(r.regarding_company_uuid),jobId:id(r.converted_to_job_uuid),
+          from:text(r.from_name,200),subject:text(r.subject,200),message:text(r.message_text,10000),
+          timestamp:text(r.timestamp,40),unread:!r.read_timestamp
+        })).filter(r=>r.id)
+      return {status:200,data:{messages,nextOffset:body.pagination.has_more?offset+50:null}}
+    }
     if (kind === 'clients') {
       const query = (url.searchParams.get('q') || '').trim()
       if (query.length > 100)
