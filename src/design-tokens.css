@@ -1,0 +1,52 @@
+/* Whitfield mobile design tokens. Brand anchors from supplied brief; the
+ * source logo uses gradients. Text/filled-action shades are WCAG AA variants.
+ * Scoped application below 800px preserves the desktop workspace. */
+:root {
+  --w-brand-orange: #F26B1D;
+  --w-brand-blue: #1F5B8A;
+  --w-action: #B3450B;
+  --w-action-pressed: #A63C08;
+  --w-action-soft: #FFF0E2;
+  --w-action-ink: #87400C;
+  --w-info: #1F5B8A;
+  --w-info-deep: #164468;
+  --w-info-soft: #E5EFF7;
+  --w-info-on: #FFFFFF;
+  --w-info-secondary: #E5EFF7;
+  --w-ink: #14181F;
+  --w-muted: #62605D;
+  --w-bg: #F7F6F3;
+  --w-surface: #FFFFFF;
+  --w-line: #E2DFDA;
+  --w-neutral-soft: #EFEEEB;
+  --w-neutral-strong: #62605D;
+  --w-success: #27794A;
+  --w-success-soft: #E4F2E9;
+  --w-success-on-blue: #B6F5C2;
+  --w-danger: #B52E35;
+  --w-danger-soft: #FBE8E7;
+  --w-danger-on-blue: #FFCDCE;
+  --w-progress: #946000;
+  --w-progress-soft: #FFF0D7;
+  --w-upcoming: #1F5B8A;
+  --w-upcoming-soft: #E5EFF7;
+  --w-engineer-george: #3757A4;
+  --w-engineer-jove: #76458A;
+  --w-engineer-3: #77512F;
+  --w-engineer-4: #43566C;
+  --w-engineer-5: #835514;
+  --w-engineer-6: #55518A;
+  --w-engineer-7: #744C61;
+  --w-engineer-8: #3F527D;
+  --w-radius-sm: 10px;
+  --w-radius-md: 12px;
+  --w-radius-card: 17px;
+  --w-radius-pill: 999px;
+  --w-glass-bar: rgba(255,255,255,.82);
+  --w-glass-lens: rgba(255,255,255,.65);
+  --w-glass-lens-pressed: rgba(255,255,255,.82);
+  --w-glass-edge: rgba(255,255,255,.98);
+  --w-glass-shadow: 0 2px 9px rgba(20,24,31,.13);
+  --w-glass-lift: 0 8px 24px rgba(20,24,31,.19);
+  --w-spring: cubic-bezier(.34,1.56,.64,1);
+}
