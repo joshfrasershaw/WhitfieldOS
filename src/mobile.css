@@ -435,8 +435,8 @@
   .mobile-tabbar a:active,.mobile-tabbar button:active { transform:scale(.94); }
   .mobile-tabbar a:focus-visible,.mobile-tabbar button:focus-visible { outline:2px solid #abd6ff;outline-offset:-2px; }
   .topbar { background:#ffffffee; -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px); }
-  .workspace:has(input:focus,textarea:focus) .mobile-tabbar { display:none; }
-  .workspace:has(input:focus,textarea:focus) { padding-bottom: 20px; }
+  .workspace:has(input:not([type]):focus,input[type=text]:focus,input[type=search]:focus,input[type=number]:focus,textarea:focus) .mobile-tabbar { display:none; }
+  .workspace:has(input:not([type]):focus,input[type=text]:focus,input[type=search]:focus,input[type=number]:focus,textarea:focus) { padding-bottom: 20px; }
   @media (prefers-reduced-motion:reduce) {
     .mobile-tabbar a,.mobile-tabbar button { transition:none; }
   }
