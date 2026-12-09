@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { RoadResult } from '../lib/roadRoute'
 import {
   RefreshCw,
   Search,
@@ -34,6 +35,7 @@ import './dispatch.css'
 const postcodeOf = (s: string) =>
   s.match(/\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/i)?.[0].toUpperCase() || ''
 const miles = (km: number) => (km / 1.609344).toFixed(1)
+const minutes = (seconds: number) => Math.round(seconds / 60) + ' min'
 type Candidate = {
   label: string
   lat: number
@@ -111,10 +113,33 @@ export default function DailyRoutePlanner() {
     !loading &&
     !enriching &&
     entries.length === stops.length
+  const [roadState, setRoadState] = useState<{key:string; result:RoadResult|null; error:string}>({key:'',result:null,error:''})
+  const roadKey = complete && stops.length > 0 && stops.length <= 12 ? JSON.stringify({
+    stops: stops.map(s=>({lat:s.lat,lng:s.lon})), fixed:stops.map(s=>s.fixed), suggested:mode==='suggested',
+    ...(candidate ? {candidate:{lat:candidate.lat,lng:candidate.lon}} : {}),
+  }) : ''
+  useEffect(()=>{
+    if(!roadKey)return
+    const controller=new AbortController()
+    async function load(){
+      try {
+        const response=await fetch('/api/routing/road',{method:'POST',headers:{'Content-Type':'application/json'},body:roadKey,signal:controller.signal,cache:'no-store'})
+        const body=await response.json()
+        if(!response.ok) throw new Error(body.error || 'road_routing_unavailable')
+        if(!controller.signal.aborted)setRoadState({key:roadKey,result:body as RoadResult,error:''})
+      } catch(e) {
+        if(!controller.signal.aborted)setRoadState({key:roadKey,result:null,error:e instanceof Error?e.message:'road_routing_unavailable'})
+      }
+    }
+    void load()
+    return ()=>controller.abort()
+  },[roadKey])
+  const road = roadState.key===roadKey ? roadState.result : null
+  const roadPending = !!roadKey && roadState.key!==roadKey
   const suggested = complete ? suggestGeographicOrder(stops) : stops
-  const order = mode === 'booked' ? stops : suggested
-  const insertion =
-    candidate && complete ? geographicInsertion(order, candidate) : null
+  const order = road ? road.order.map(i=>stops[i]) : mode === 'booked' ? stops : suggested
+  const geographic = candidate && complete ? geographicInsertion(order,candidate) : null
+  const insertion = road && road.insertion ? {index:road.insertion.index,extraKm:road.insertion.extraMetres/1000} : geographic
   const plan: MapRoutePlan = {
     stops: order.map((s) => ({
       id: s.id,
@@ -132,6 +157,8 @@ export default function DailyRoutePlanner() {
         }
       : undefined,
     insertionIndex: insertion?.index,
+    roadGeometry: road?.geometry,
+    roadDetour: road?.detourGeometry,
   }
   const mapKey = JSON.stringify([date, engineer?.id, mode, plan])
   const allCompleted = entries.length > 0 && entries.every((e) => e.completed)
@@ -329,8 +356,7 @@ export default function DailyRoutePlanner() {
           )}
         </div>
         <small>
-          Only the postcode you submit is sent to Postcodes.io. No customer
-          names or job details.
+          Postcode lookup via Postcodes.io. When road routing is enabled, coordinates only are sent to Geoapify.
         </small>
         {searchError && (
           <p role="status" className="wos-warning">
@@ -370,6 +396,7 @@ export default function DailyRoutePlanner() {
           {error || data?.scheduleError}
         </p>
       )}
+      <div className="wos-route-quick-summary" role="status"><strong>{road ? minutes(road.seconds)+' driving · '+miles(road.metres/1000)+' mi' : complete ? miles(routeLength(order))+' mi straight line' : 'Route pending'}</strong><span>{roadPending ? 'Calculating road estimates…' : road ? 'Estimated traffic · no live traffic' : roadState.error==='road_routing_not_configured' ? 'Road routing not configured' : 'Road estimates unavailable'}</span>{road?.insertion&&<strong className="wos-detour-highlight">{road.insertion.extraSeconds>0?'+':''}{minutes(road.insertion.extraSeconds)} additional driving</strong>}</div>
       <div className="wos-geographic-map">
         <DispatchMap
           key={mapKey}
@@ -400,9 +427,10 @@ export default function DailyRoutePlanner() {
           </div>
           {insertion ? (
             <div>
-              <small>Best geographic insertion</small>
+              <small>{road ? 'Best road-time insertion' : 'Best geographic insertion'}</small>
               <strong>{position}</strong>
-              <span>+{miles(insertion.extraKm)} straight-line miles</span>
+              <span>{road?.insertion ? (road.insertion.extraSeconds>0?'+':'')+minutes(road.insertion.extraSeconds)+' additional driving · '+miles(road.insertion.extraMetres/1000)+' mi change' : '+'+miles(insertion.extraKm)+' straight-line miles'}</span>
+              {road?.insertion&&<span>{road.insertion.inbound?'From previous job: '+minutes(road.insertion.inbound.time):'Start point not included'} · {road.insertion.outbound?'To next job: '+minutes(road.insertion.outbound.time):'Return journey not included'}</span>}
             </div>
           ) : (
             <div>
@@ -431,7 +459,7 @@ export default function DailyRoutePlanner() {
                   : 'Booked run'}
             </h2>
             <p>
-              {complete
+              {road ? minutes(road.seconds)+' estimated driving · '+miles(road.metres/1000)+' road miles'+(mode==='suggested'?' · '+minutes(road.bookedSeconds-road.seconds)+' saved':'') : complete
                 ? miles(routeLength(order)) +
                   ' straight-line miles between jobs' +
                   (mode === 'suggested'
@@ -490,10 +518,7 @@ export default function DailyRoutePlanner() {
                   {stop.approximate ? ' · Approximate' : ''}
                 </small>
                 {i > 0 && (
-                  <small className="wos-route-leg">
-                    {miles(distanceKm(order[i - 1], stop))} mi from stop {i} ·
-                    straight line
-                  </small>
+                  <small className="wos-route-leg">{road ? minutes(road.legs[i-1].time)+' · '+miles(road.legs[i-1].distance/1000)+' road mi' : miles(distanceKm(order[i-1],stop))+' mi straight line'} from stop {i}</small>
                 )}
               </div>
               {stop.completed ? (
@@ -533,12 +558,12 @@ export default function DailyRoutePlanner() {
           </p>
         )}
         <p className="wos-help">
-          The suggestion reorders flexible visits geographically; completed,
+          The suggestion reorders flexible visits by road time when available; completed,
           shared and manually fixed visits retain their positions.{' '}
           {approximate
             ? 'Some existing job locations use district estimates. '
             : ''}
-          Lines connect locations, not roads. Confirm actual travel, customer
+          {road ? 'Road times are estimates, not live traffic. No depot or return leg is assumed. Routing by Geoapify. ' : 'Lines connect locations, not roads. '} Confirm actual travel, customer
           time windows and availability before booking. Nothing changes
           ServiceM8.
         </p>
