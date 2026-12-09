@@ -220,8 +220,10 @@ export function useDispatchData(start: string, end: string, enabled = true) {
         // Batch requests keep the calendar visible; respect upstream rate limits.
         // At most 40 additional jobs per explicit load. Longer periods remain visibly partial.
         let batches = 0
+        const limited = (d:DispatchData)=>!!d.scheduleError?.includes('_429')||!!d.staffError?.includes('_429')||!!d.errors?.some(e=>e.code.includes('_429'))||d.jobs.some(j=>isJob(j)&&j.billingError?.includes('_429'))
         while (
           pending.length &&
+          !limited(current) &&
           batches < 4 &&
           active &&
           !controller.signal.aborted
@@ -261,7 +263,7 @@ export function useDispatchData(start: string, end: string, enabled = true) {
           setSnapshot({
             key,
             data: current,
-            error: pending.length
+            error: limited(current) ? 'ServiceM8 is temporarily limiting requests. Please avoid repeated refreshes.' : pending.length
               ? 'Some job details remain unloaded; use a shorter date range for complete billing.'
               : '',
             loading: false,
