@@ -6,6 +6,7 @@ import Layout from './components/Layout'
 import Dashboard from './features/Dashboard'
 import Workspace from './features/Workspace'
 import Dispatch from './features/Dispatch'
+import RevenuePerformance from './features/RevenuePerformance'
 import { modules } from './config/navigation'
 import './styles.css'
 import './feature-styles.css'
@@ -48,7 +49,7 @@ createRoot(document.getElementById('root')!).render(
                 <Route
                   key={m.id}
                   path={m.id}
-                  element={m.id === 'dispatch' ? <Dispatch /> : <Workspace key={m.id} module={m} />}
+                  element={m.id === 'dispatch' ? <Dispatch /> : m.id === 'revenue-performance' ? <RevenuePerformance /> : <Workspace key={m.id} module={m} />}
                 />
               ))}
             <Route
