@@ -109,11 +109,13 @@ export default function Dashboard() {
   const dateQuery = '?date=' + date
   const diaryLink = '/diary/all' + dateQuery
   const revenueLink = '/revenue-performance' + dateQuery
-  const { data, loading, enriching, error } = useDispatchData(date, date)
+  const { data, loading, enriching, error, reload } = useDispatchData(date, date)
+  const [syncVersion,setSyncVersion] = useState(0)
+  function sync(){ reload(); setSyncVersion(v=>v+1) }
   const summary = bookedSummary(data, date, date)
   const [period, setPeriod] = useState<PeriodKey>('day')
   const reportDate = period === 'day' ? date : date > today ? today : date
-  const reportKey = reportDate + '/' + period
+  const reportKey = reportDate + '/' + period + '/' + syncVersion
   const priorDate = comparableDay(date)
   const [comparison, setComparison] = useState<{
     key: string
@@ -121,7 +123,7 @@ export default function Dashboard() {
   } | null>(null)
   const ready = !!data && !data.scheduleError && !loading && !enriching
   useEffect(() => {
-    if (!mobile || (period === 'day' && !ready)) return
+    if (!mobile || !ready) return
     const controller = new AbortController()
     const timer = window.setTimeout(
       () => {
@@ -135,6 +137,7 @@ export default function Dashboard() {
       try {
         const params = new URLSearchParams({ date: reportDate, period })
         if (period === 'day') params.set('priorOnly', '1')
+        if(syncVersion>0 && period!=='day') params.set('fresh','1')
         const result = await readApi<{ periods: PeriodResult[] }>(
           '/api/servicem8/revenue-comparison?' + params,
           controller.signal,
@@ -164,7 +167,7 @@ export default function Dashboard() {
       controller.abort()
       window.clearTimeout(timer)
     }
-  }, [mobile, period, reportDate, reportKey, ready])
+  }, [mobile, period, reportDate, reportKey, ready, syncVersion])
   const compared = comparison?.key === reportKey ? comparison.result : null
   const priorRevenue = compared?.priorMetrics.revenue ?? null
   const heroRevenue =
@@ -380,7 +383,7 @@ export default function Dashboard() {
               })}
             </p>
           </div>
-          <span className="app-source" role="status">
+          <div className="app-home-sync"><span className="app-source" role="status">
             {loading || enriching
               ? 'Updating…'
               : connected &&
@@ -393,7 +396,7 @@ export default function Dashboard() {
                     timeZone: 'Europe/London',
                   })
                 : 'Data unavailable'}
-          </span>
+          </span><button type="button" aria-label="Refresh Home" title="Refresh from ServiceM8" disabled={loading||enriching||comparisonLoading} onClick={sync}><RefreshCw size={19}/></button></div>
         </header>
         <div
           className="app-home-date"
