@@ -8,7 +8,7 @@ import {
   engineerName,
 } from '../lib/dispatchMap'
 import type { Camera, Point } from '../lib/dispatchMap'
-import { LocateFixed, Minus, Plus, Search, X, HardHat } from 'lucide-react'
+import { LocateFixed, Minus, Plus, Search, X, HardHat, Maximize2, Minimize2 } from 'lucide-react'
 
 export type MapMarker = {
   id: string
@@ -50,8 +50,8 @@ function routeCamera(
       14,
       Math.log2(
         Math.min(
-          Math.max(80, size.w - 110) / Math.max(0.0005, maxX - minX),
-          Math.max(80, size.h - 110) / Math.max(0.0005, maxY - minY),
+          Math.max(80, size.w - 56) / Math.max(0.0005, maxX - minX),
+          Math.max(80, size.h - 96) / Math.max(0.0005, maxY - minY),
         ),
       ),
     ),
@@ -98,6 +98,10 @@ export default function DispatchMap({
   } | null>(null)
   const [size, setSize] = useState({ w: 800, h: 560 })
   const initialRoute = useRef(routePlan)
+  const refitOnResize = useRef(false)
+  const [expanded, setExpanded] = useState(false)
+  const touches = useRef(new Map<number, Point>())
+  const pinch = useRef<{ camera: Camera; distance: number; midpoint: Point } | null>(null)
   const [camera, setCamera] = useState<Camera>(() =>
     routePlan ? routeCamera(routePlan, { w: 400, h: 400 }) : region,
   )
@@ -120,8 +124,10 @@ export default function DispatchMap({
       const next = { w: el.clientWidth, h: el.clientHeight }
       if (next.w < 1 || next.h < 1) return
       setSize(next)
-      if (initial && initialRoute.current)
+      if ((initial || refitOnResize.current) && initialRoute.current) {
         setCamera(routeCamera(initialRoute.current, next))
+        refitOnResize.current = false
+      }
       initial = false
     })
     observer.observe(el)
@@ -156,7 +162,7 @@ export default function DispatchMap({
   // optional overview uses one lower source level to reduce minor-road clutter.
   const tileZoom = Math.max(
     0,
-    Math.min(18, Math.floor(zoom) - (simple && zoom >= 13 ? 1 : 0)),
+    Math.min(18, routePlan ? Math.round(zoom) : Math.floor(zoom) - (simple && zoom >= 13 ? 1 : 0)),
   )
   const tileSize = 256 * 2 ** (zoom - tileZoom)
   const tiles: { x: number; y: number; url: string; key: string }[] = []
@@ -251,6 +257,11 @@ export default function DispatchMap({
     const v = project(p.lat, p.lng, zoom)
     return { x: v.x - left, y: v.y - top }
   }
+  const compactRoute = !!routePlan && size.w < 550
+  const pinSize = compactRoute ? 20 : 24
+  const metresPerPixel = 40075016.686 * Math.cos(camera.lat * Math.PI / 180) / (256 * 2 ** zoom)
+  const scaleMiles = [0.05,0.1,0.25,0.5,1,2,5,10,20,50,100,200,500,1000].filter(m => m * 1609.344 / metresPerPixel <= 85).at(-1) ?? 0.05
+  const scaleWidth = scaleMiles * 1609.344 / metresPerPixel
   const routePoints = routePlan?.stops.map(screenPoint) ?? []
   const newPoint = routePlan?.candidate
     ? screenPoint(routePlan.candidate)
@@ -269,10 +280,11 @@ export default function DispatchMap({
     { code: '', name: 'Engineers', key: 'staff' },
   ]
   return (
-    <div className="wos-map-shell">
+    <div className={'wos-map-shell' + (routePlan ? ' wos-route-map-shell' : '') + (expanded ? ' expanded' : '')}>
       {routePlan ? (
         <div className="wos-route-map-controls">
-          <span>Numbered diary route · straight-line guide</span>
+          <span>Diary route · straight-line guide</span>
+          <button className="wos-control icon" type="button" aria-label={expanded ? 'Reduce map' : 'Expand map'} aria-expanded={expanded} onClick={()=>{refitOnResize.current=true;setExpanded(v=>!v)}}>{expanded?<Minimize2 size={16}/>:<Maximize2 size={16}/>}</button>
           <button className="wos-control" type="button" onClick={fit}>
             <LocateFixed size={15} /> Fit route
           </button>
@@ -331,7 +343,7 @@ export default function DispatchMap({
         </form>
       )}
       <div
-        className={'wos-map ' + (simple ? 'wos-map-muted' : '')}
+        className={'wos-map ' + (simple ? 'wos-map-muted' : '') + (routePlan ? ' wos-route-map' : '')}
         ref={host}
         aria-label="Interactive street map"
         tabIndex={0}
@@ -366,10 +378,29 @@ export default function DispatchMap({
             (e.target as HTMLElement).closest('button,a,.wos-map-info')
           )
             return
-          drag.current = { x: e.clientX, y: e.clientY, center: c, zoom }
+          if(e.pointerType==='touch') {
+            touches.current.set(e.pointerId,{x:e.clientX,y:e.clientY})
+            if(touches.current.size===2){
+              const [a,b]=[...touches.current.values()]
+              pinch.current={camera,distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),midpoint:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}}
+              drag.current=null
+            }
+          }
+          if(!pinch.current) drag.current = { x: e.clientX, y: e.clientY, center: c, zoom }
           e.currentTarget.setPointerCapture(e.pointerId)
         }}
         onPointerMove={(e) => {
+          if(touches.current.has(e.pointerId)) touches.current.set(e.pointerId,{x:e.clientX,y:e.clientY})
+          const p=pinch.current
+          if(p && touches.current.size===2){
+            const [a,b]=[...touches.current.values()]
+            const rect=e.currentTarget.getBoundingClientRect()
+            const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2}
+            const next=zoomAt(p.camera,p.camera.zoom+Math.log2(Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))/p.distance),{x:p.midpoint.x-rect.left-rect.width/2,y:p.midpoint.y-rect.top-rect.height/2})
+            const center=project(next.lat,next.lng,next.zoom)
+            setCamera({...unproject({x:center.x-(mid.x-p.midpoint.x),y:center.y-(mid.y-p.midpoint.y)},next.zoom),zoom:next.zoom})
+            return
+          }
           const d = drag.current
           if (d)
             setCamera({
@@ -383,15 +414,9 @@ export default function DispatchMap({
               zoom: d.zoom,
             })
         }}
-        onPointerUp={() => {
-          drag.current = null
-        }}
-        onPointerCancel={() => {
-          drag.current = null
-        }}
-        onLostPointerCapture={() => {
-          drag.current = null
-        }}
+        onPointerUp={(e) => { touches.current.delete(e.pointerId); drag.current=null; pinch.current=null }}
+        onPointerCancel={(e) => { touches.current.delete(e.pointerId); drag.current=null; pinch.current=null }}
+        onLostPointerCapture={(e) => { touches.current.delete(e.pointerId); drag.current=null; pinch.current=null }}
       >
         <div className="wos-map-tiles" aria-hidden="true">
           {tiles.map((t) => (
@@ -429,7 +454,7 @@ export default function DispatchMap({
                 points={routePoints.map((p) => p.x + ',' + p.y).join(' ')}
                 fill="none"
                 stroke="#ffffff"
-                strokeWidth="7"
+                strokeWidth={compactRoute ? 3.5 : 4.5}
                 strokeLinejoin="round"
                 strokeLinecap="round"
               />
@@ -437,7 +462,7 @@ export default function DispatchMap({
                 points={routePoints.map((p) => p.x + ',' + p.y).join(' ')}
                 fill="none"
                 stroke="#2869a6"
-                strokeWidth="4"
+                strokeWidth={compactRoute ? 1.8 : 2.5}
                 strokeLinejoin="round"
                 strokeLinecap="round"
               />
@@ -446,8 +471,8 @@ export default function DispatchMap({
                   points={detour.map((p) => p.x + ',' + p.y).join(' ')}
                   fill="none"
                   stroke="#d17b22"
-                  strokeWidth="4"
-                  strokeDasharray="8 6"
+                  strokeWidth={compactRoute ? 1.8 : 2.5}
+                  strokeDasharray="5 4"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
@@ -468,15 +493,16 @@ export default function DispatchMap({
                   transform: 'translate(-50%, -50%)',
                   left: routePoints[i].x,
                   top: routePoints[i].y,
-                  width: 30,
-                  height: 30,
-                  minHeight: 30,
+                  width: pinSize,
+                  height: pinSize,
+                  minHeight: pinSize,
+                  fontSize: compactRoute ? 10 : 11,
                   display: 'grid',
                   placeItems: 'center',
                   borderRadius: '50%',
                   background: stop.completed ? '#328d50' : '#2869a6',
                   color: 'white',
-                  border: '2px solid white',
+                  border: '1.5px solid white',
                   fontWeight: 750,
                 }}
                 onClick={() => onSelect(stop.id)}
@@ -507,12 +533,12 @@ export default function DispatchMap({
                 aria-label={'Prospective job ' + routePlan.candidate.label}
               >
                 <LocateFixed
-                  size={34}
+                  size={compactRoute ? 24 : 28}
                   style={{
                     background: '#fff0dc',
                     border: '2px solid #d17b22',
                     borderRadius: '50%',
-                    padding: 5,
+                    padding: 3,
                   }}
                 />
                 <small
@@ -682,7 +708,7 @@ export default function DispatchMap({
         {routePlan ? (
           <div className="wos-map-legend wos-route-map-legend">
             <span>● Diary route</span>
-            <span>– – Prospective detour</span>
+            {routePlan.candidate && <span>– – Prospective detour</span>}
           </div>
         ) : (
           <div className="wos-map-legend wos-map-filters">
@@ -701,6 +727,7 @@ export default function DispatchMap({
             ))}
           </div>
         )}
+        {routePlan && <div className="wos-route-scale" aria-label={scaleMiles+' mile scale'}><span>{scaleMiles} mi</span><i style={{width:Math.max(1,scaleWidth)}} /></div>}
         <a
           className="wos-map-attribution"
           href="https://www.openstreetmap.org/copyright"
