@@ -26,6 +26,9 @@ const safeDate = (value: string) =>
 const shift = (value: string, days: number) =>
   new Date(Date.parse(value) + days * 86400000).toISOString().slice(0, 10)
 type Resource = 'staff' | 'jobactivity' | 'job' | 'jobmaterial'
+// Plain response data only: never share pending fetches or Response objects across requests.
+const recentReads=new Map<string,{expires:number;rows:RecordRow[]}>()
+const ttl=(resource:Resource,filter:string)=>resource==='staff'||resource==='jobactivity'?30000:resource==='jobmaterial'&&filter==='active eq 1'?0:90000
 async function read(
   env: ServiceM8Env,
   resource: Resource,
@@ -33,6 +36,11 @@ async function read(
   options: { maxPages?: number; consume?: (page: RecordRow[]) => void } = {},
 ): Promise<RecordRow[]> {
   if (!env.SERVICEM8_API_KEY) throw new Error('api_key_not_configured')
+  const scope=env.SM8_GUARD?.scope
+  const key=scope && !options.consume ? scope+'|'+resource+'|'+filter : ''
+  const cached=key ? recentReads.get(key):undefined
+  if(cached && cached.expires>Date.now())return cached.rows
+  if(cached)recentReads.delete(key)
   const rows: RecordRow[] = []
   let cursor = '-1'
   for (let page = 0; page < (options.maxPages ?? 5); page++) {
@@ -88,7 +96,14 @@ async function read(
     if (options.consume) options.consume(data)
     else rows.push(...data)
     const next = response.headers.get('x-next-cursor')
-    if (!next) return rows
+    if (!next) {
+      // Short-lived cache stays inside the authenticated worker, not browser or CDN.
+      if(key && rows.length<=100 && JSON.stringify(rows).length<=60000){
+        if(recentReads.size>=200){const first=recentReads.keys().next().value;if(first)recentReads.delete(first)}
+        recentReads.set(key,{expires:Date.now()+ttl(resource,filter),rows})
+      }
+      return rows
+    }
     if (!uuidPattern.test(next) || next === cursor)
       throw new Error('invalid_cursor')
     cursor = next
