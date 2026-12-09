@@ -112,6 +112,7 @@ export function futureUninvoiced(
     const j = jobs.get(id)
     if (j?.excluded) continue
     if (!isJob(j)) return null
+    if (j.status === 'Quote') continue
     // A pre-invoiced job is never added again. Deposits and staged invoices need reconciliation.
     if (j.invoiceDay >= '1900-01-01') continue
     const day = j.status === 'Completed' ? j.completionDay : j.scheduledEndDay
