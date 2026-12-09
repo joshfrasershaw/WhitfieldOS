@@ -23,7 +23,6 @@ export default function MobileTabBar() {
   const location = useLocation()
   const navigate = useNavigate()
   const active = activeMobileTab(location.pathname, location.state?.mhOrigin)
-  const host = useRef<HTMLDivElement>(null)
   const gesture = useRef<Gesture | null>(null)
   const [lens, setLens] = useState<number | null>(null)
   const [pressed, setPressed] = useState(false)
@@ -47,8 +46,8 @@ export default function MobileTabBar() {
     gesture.current = { id: e.pointerId, initialX: e.clientX, initialY: e.clientY, tab: Math.round(p), moved: false }
     e.currentTarget.setPointerCapture(e.pointerId)
     setPressed(true)
-    setLens(active)
-    setPreview(active)
+    setLens(Math.round(p))
+    setPreview(Math.round(p))
   }
   function move(e: PointerEvent<HTMLDivElement>) {
     const g = gesture.current
@@ -77,10 +76,10 @@ export default function MobileTabBar() {
     go(next)
   }
   return <nav className="mobile-tabbar" aria-label="Quick navigation">
-    <div ref={host} role="tablist" aria-label="Workspace tabs" className={'w-glass-track'+(pressed?' is-pressed':'')+(lens!==null?' is-tracking':'')}
+    <div role="tablist" aria-label="Workspace tabs" className={'w-glass-track'+(pressed?' is-pressed':'')+(lens!==null?' is-tracking':'')}
       onPointerDown={down} onPointerMove={move} onPointerUp={finishPointer => finish(finishPointer)}
       onPointerCancel={e=>finish(e,true)} onLostPointerCapture={e=>finish(e,true)}>
-      <span className="w-glass-lens" aria-hidden="true" style={{ transform: 'translateX('+((lens??active)*100)+'%) scale('+(pressed?1.17:1)+')' }}/>
+      <span className="w-glass-lens" aria-hidden="true" style={{ transform: 'translateX('+((lens??active)*100)+'%) scale(var(--w-lens-scale, 1))' }}/>
       {tabs.map(({to,label,Icon},i)=><button type="button" role="tab" key={to}
         ref={el=>{buttons.current[i]=el}} aria-label={label==='More'?'More workspaces':label}
         aria-selected={active===i} tabIndex={active===i?0:-1}
