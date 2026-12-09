@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+import { engineerTone } from '../lib/visualIdentity'
 import { useEffect, useRef, useState } from 'react'
 import { resolvePostcode } from '../lib/routing'
 import {
@@ -36,6 +38,7 @@ type RouteMapPoint = {
   lat: number
   lng: number
   completed?: boolean
+  engineerTone?: string
 }
 export type MapRoutePlan = {
   stops: RouteMapPoint[]
@@ -82,7 +85,7 @@ function Avatar({ marker }: { marker: MapMarker }) {
   return (
     <span
       className="wos-engineer-avatar"
-      style={{ backgroundColor: palette[hue] }}
+      style={{ backgroundColor: palette[hue], '--w-engineer-tone':engineerTone(marker.id,marker.label) } as CSSProperties}
     >
       <HardHat size={21} strokeWidth={2} aria-hidden="true" />
       <b>{shortName(marker.label).slice(0, 1).toUpperCase()}</b>
@@ -638,6 +641,7 @@ export default function DispatchMap({
                   display: 'grid',
                   placeItems: 'center',
                   borderRadius: '50%',
+                  ...({'--w-engineer-tone':stop.engineerTone} as CSSProperties),
                   background: stop.completed ? '#328d50' : '#2869a6',
                   color: 'white',
                   border: '1.5px solid white',
