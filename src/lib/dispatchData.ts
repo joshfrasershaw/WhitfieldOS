@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 export type Point = {lat:number;lng:number}
 export type Staff = {id:string;name:string;point:Point|null;locationAt:string;status:string;navigatingTo?:string;hidden?:boolean}
-export type Job = {id:string;excluded:false;number:string;title:string;status:string;address:string;area:string;point:Point|null;valuePence:number|null;completionDay:string;scheduledEndDay:string;invoiceDay:string;billingError?:string|null}
+export type Job = {id:string;excluded:false;number:string;title:string;status:string;address:string;area:string;point:Point|null;valuePence:number|null;completionDay:string;scheduledEndDay:string;invoiceDay:string;invoiceSent?:boolean;paid?:boolean;grossPence?:number|null;billingError?:string|null}
 export type JobRecord = Job|{id:string;excluded:true}
 export type Activity = {id:string;jobId:string;staffId:string;start:string;end:string}
 export type DispatchData = {checkedAt:string;staff:Staff[];jobs:JobRecord[];activities:Activity[];staffError?:string|null;scheduleError?:string|null;errors?:{id:string;code:string}[];pendingJobIds?:string[];billingIncomplete?:boolean}
@@ -27,17 +27,19 @@ export async function readApi<T>(path:string,signal:AbortSignal):Promise<T>{
 }
 export function bookedSummary(data:DispatchData|null,start:string,end:string,staffId=''){
   const map=new Map(data?.jobs.map(j=>[j.id,j]))
-  const ids=[...new Set((data?.activities||[]).filter(a=>!staffId||a.staffId===staffId).map(a=>a.jobId))]
+  const scoped=(data?.activities||[]).filter(a=>!staffId||a.staffId===staffId)
+  const relevant=new Set(scoped.filter(a=>a.start<shiftDay(end,1)+' 00:00:00'&&a.end>start+' 00:00:00').map(a=>a.jobId))
+  const ids=[...new Set(scoped.map(a=>a.jobId))]
   let known=0,unknown=0,count=0,completed=0,remaining=0
   const jobs:Job[]=[]
   for(const id of ids){
     const j=map.get(id)
     if(j?.excluded)continue
-    if(!isJob(j)){unknown++;continue}
-    count++
+    if(!isJob(j)){if(relevant.has(id)){unknown++;count++}continue}
     const day=j.status==='Completed'?j.completionDay:j.scheduledEndDay
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||day<'1900-01-01'){unknown++;continue}
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||day<'1900-01-01'){if(relevant.has(id)){unknown++;count++}continue}
     if(day<start||day>end)continue
+    count++
     jobs.push(j)
     if(j.valuePence===null){unknown++;continue}
     known+=j.valuePence
@@ -47,11 +49,12 @@ export function bookedSummary(data:DispatchData|null,start:string,end:string,sta
   const complete=!!data&&!data.scheduleError&&unknown===0
   return {known,unknown,count,complete,total:complete?known:null,completed:complete?completed:null,remaining:complete?remaining:null,jobs}
 }
-export function useDispatchData(start:string,end:string){
+export function useDispatchData(start:string,end:string,enabled=true){
   const [snapshot,setSnapshot]=useState<{key:string;data:DispatchData|null;error:string;loading:boolean;enriching:boolean}>({key:'',data:null,error:'',loading:true,enriching:false})
   const [refresh,setRefresh]=useState(0)
   const key=start+'|'+end+'|'+refresh
   useEffect(()=>{
+    if(!enabled)return
     const controller=new AbortController()
     let active=true
     const timeout=window.setTimeout(()=>{controller.abort();if(active)setSnapshot(s=>({key,data:s.key===key?s.data:null,error:'Request timed out; reload to retry.',loading:false,enriching:false}))},90000)
@@ -83,7 +86,13 @@ export function useDispatchData(start:string,end:string){
     }
     void run()
     return()=>{active=false;controller.abort();window.clearTimeout(timeout)}
-  },[start,end,key])
-  const current=snapshot.key===key?snapshot:{data:null,error:'',loading:true,enriching:false}
+  },[start,end,key,enabled])
+  const current=enabled&&snapshot.key===key?snapshot:{data:null,error:'',loading:true,enriching:false}
   return {...current,reload:()=>setRefresh(n=>n+1)}
+}
+
+export function usePlanningTarget(){
+  const [value,setValue]=useState(()=>{try{const raw=localStorage.getItem('wos:daily-target');const n=raw===null?8000:Number(raw);return Number.isFinite(n)&&n>=0&&n<=1000000?n:8000}catch{return 8000}})
+  function update(n:number){const v=Math.min(1000000,Math.max(0,Number.isFinite(n)?n:0));setValue(v);try{localStorage.setItem('wos:daily-target',String(v))}catch{/* browser storage optional */}}
+  return [value,update] as const
 }
