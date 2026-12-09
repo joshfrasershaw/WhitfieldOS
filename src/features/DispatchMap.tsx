@@ -414,6 +414,7 @@ export default function DispatchMap({
           <>
             <svg
               className="wos-route-lines"
+              style={{ position: 'absolute', inset: 0, zIndex: 2, pointerEvents: 'none' }}
               width={size.w}
               height={size.h}
               viewBox={'0 0 ' + size.w + ' ' + size.h}
@@ -456,7 +457,15 @@ export default function DispatchMap({
                   (stop.completed ? ' completed' : '') +
                   (selectedId === stop.id ? ' selected' : '')
                 }
-                style={{ left: routePoints[i].x, top: routePoints[i].y }}
+                style={{
+                  position: 'absolute', zIndex: selectedId === stop.id ? 8 : 5,
+                  transform: 'translate(-50%, -50%)',
+                  left: routePoints[i].x, top: routePoints[i].y,
+                  width: 30, height: 30, minHeight: 30,
+                  display: 'grid', placeItems: 'center', borderRadius: '50%',
+                  background: stop.completed ? '#328d50' : '#2869a6',
+                  color: 'white', border: '2px solid white', fontWeight: 750,
+                }}
                 onClick={() => onSelect(stop.id)}
                 title={i + 1 + '. ' + stop.label}
                 aria-label={'Stop ' + (i + 1) + ': ' + stop.label}
@@ -468,13 +477,19 @@ export default function DispatchMap({
               <button
                 type="button"
                 className="wos-route-candidate-pin"
-                style={{ left: newPoint.x, top: newPoint.y }}
+                style={{
+                  position: 'absolute', zIndex: 9,
+                  transform: 'translate(-50%, -50%)',
+                  left: newPoint.x, top: newPoint.y,
+                  display: 'flex', flexDirection: 'column', alignItems: 'center',
+                  minHeight: 0, color: '#ad5b13',
+                }}
                 onClick={() => onSelect(routePlan.candidate!.id)}
                 title={routePlan.candidate.label}
                 aria-label={'Prospective job ' + routePlan.candidate.label}
               >
-                <LocateFixed size={19} />
-                <small>{routePlan.candidate.label}</small>
+                <LocateFixed size={34} style={{background:'#fff0dc',border:'2px solid #d17b22',borderRadius:'50%',padding:5}} />
+                <small style={{background:'white',padding:'3px 5px',fontSize:10,fontWeight:700,whiteSpace:'nowrap',borderRadius:4}}>{routePlan.candidate.label}</small>
               </button>
             )}
           </>
