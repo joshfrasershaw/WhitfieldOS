@@ -1,4 +1,4 @@
-name: Validate Home revenue comparison
+name: Validate Home revenue comparison and period tabs
 on:
   push:
     branches: [main, feat/home-yoy]
