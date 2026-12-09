@@ -51,7 +51,7 @@ export default function Dispatch(){
   const points=[...staff.filter(s=>s.point).map(s=>({id:s.id,label:s.name,point:s.point!,kind:'staff'})),...unique.filter(j=>j.point).map(j=>({id:j.id,label:'#'+j.number,point:j.point!,kind:'job'}))]
   const bounds=points.length?{minX:Math.min(...points.map(p=>p.point.lng))-.05,maxX:Math.max(...points.map(p=>p.point.lng))+.05,minY:Math.min(...points.map(p=>p.point.lat))-.03,maxY:Math.max(...points.map(p=>p.point.lat))+.03}:null
   return <section className="dispatch-live">
-    <h1>Dispatch & Scheduling</h1><p>Engineer diary, last-known locations and scheduled job billing.</p>
+    <div style={{marginBottom:24}}><h1 style={{marginBottom:6}}>Dispatch & Scheduling</h1><p>Manage your engineers, scheduled work and booked revenue.</p></div>
     <div className="panel" style={{display:'flex',gap:12,flexWrap:'wrap',alignItems:'center',padding:16}}>
       <button className="button" onClick={()=>changeDate(shift(start,-days))}>Previous</button>
       <label>Date <input type="date" value={start} onChange={e=>changeDate(e.target.value)}/></label>
@@ -61,8 +61,8 @@ export default function Dispatch(){
       <label>Engineer <select value={staffId} onChange={e=>setStaffId(e.target.value)}><option value="">All staff</option>{data?.staff.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
       <button className="button" onClick={()=>{setLoading(true);setRefresh(n=>n+1)}}>Refresh</button>
     </div>
-    <div style={{display:'flex',gap:8,margin:'16px 0'}}><button className="button" aria-pressed={view==='schedule'} onClick={()=>setView('schedule')}>Schedule</button><button className="button" aria-pressed={view==='map'} onClick={()=>setView('map')}>Map</button><button className="button" aria-expanded={showList} onClick={()=>setShowList(v=>!v)}>Upcoming jobs</button></div>
-    {loading?<p role="status">Loading ServiceM8…</p>:error?<p role="alert">ServiceM8 data unavailable: {error}. Refresh or narrow the date range.</p>:data&&<>
+    <div style={{display:'flex',gap:8,margin:'20px 0 12px',borderBottom:'1px solid #d7dfe3',paddingBottom:10}}>{(['schedule','map'] as const).map(tab=><button key={tab} className="button" style={{background:view===tab?'#465354':'#fff',color:view===tab?'#fff':'#465354',border:'1px solid #cbd5da',padding:'10px 18px'}} aria-pressed={view===tab} onClick={()=>setView(tab)}>{tab==='schedule'?'Calendar schedule':'Dispatch map'}</button>)}<button className="button secondary" style={{marginLeft:'auto'}} aria-expanded={showList} onClick={()=>setShowList(v=>!v)}>Upcoming jobs</button></div>
+    {(loading||error)&&<div className="panel" style={{padding:20,minHeight:360}}><h2>{view==='schedule'?'Calendar schedule':'Dispatch map'}</h2><p role={error?'alert':'status'}>{loading?'Loading ServiceM8…':'Connection unavailable: '+error}</p>{view==='schedule'?<div style={{display:'grid',gridTemplateColumns:'repeat('+Math.min(days,7)+',minmax(0,1fr))',minHeight:235,marginTop:16}}>{dateList.slice(0,7).map(d=><div key={d} style={{border:'1px solid #dde3e6',padding:12,background:'#f8fafb'}}><b>{dayLabel(d)}</b><p style={{color:'#687578'}}>Bookings unavailable</p></div>)}</div>:<div style={{background:'#edf1f2',minHeight:235,display:'grid',placeItems:'center',marginTop:16}}><p>Engineer locations unavailable · no positions inferred</p></div>}{showList&&<p>Upcoming appointments unavailable until connected.</p>}</div>}{!loading&&!error&&data&&<>
       <div className="panel" style={{display:'flex',gap:30,flexWrap:'wrap',padding:16}}>
         <div><small>Scheduled billing value · ex VAT</small><h2>{money(total)}{unknown?' + unknown':''}</h2></div>
         <div><small>Company planning target</small><h2>{staffId?'All staff only':money(target)}</h2></div>
