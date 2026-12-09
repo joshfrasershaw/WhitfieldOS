@@ -28,6 +28,7 @@ export interface WorkerEnv extends AccessEnv {
   /** Secret: Cloudflare runtime only, NEVER a VITE_ variable. */
   SERVICEM8_API_KEY?: string
   GEOAPIFY_API_KEY?: string
+  SM8_FRESH?: boolean
 }
 
 function json(
@@ -122,6 +123,7 @@ export default {
       if (!(await verifyStaffAccess(request, env)))
         return json({ error: 'staff_sign_in_required' }, 401)
       env = await beginProviderRequest(env)
+      if (url.searchParams.get('fresh') === '1') env = { ...env, SM8_FRESH: true }
       if (pathname === '/api/servicem8/mobile-records') {
         const result = await mobileRecords(env, url)
         return json(result.data, result.status)
@@ -144,7 +146,7 @@ export default {
             { ok: true }
           >['data']
         >(env, key)
-        if (cached) return json(cached)
+        if (cached && !env.SM8_FRESH) return json(cached)
         if (url.searchParams.get('cached') === '1')
           return json({ error: 'comparison_not_cached' }, 404)
         const result = await revenueComparison(env, date, period, priorOnly)
