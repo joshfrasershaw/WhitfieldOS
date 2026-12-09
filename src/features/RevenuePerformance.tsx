@@ -38,6 +38,7 @@ export default function RevenuePerformance() {
   const [revision, setRevision] = useState(0)
   const [forward, setForward] = useViewState('revenue.forward', 0)
   const [copied, setCopied] = useState(false)
+  const [forecastOpen,setForecastOpen] = useState(false)
   const start = monday(date),
     end = shiftDay(start, 6),
     priorStart = comparableDay(start),
@@ -45,11 +46,11 @@ export default function RevenuePerformance() {
   const cutoff =
     date < londonDay() ? date : londonDay() < start ? start : londonDay()
   const queryKey = start + '|' + cutoff + '|' + revision
-  const schedule = useDispatchData(start, end)
+  const schedule = useDispatchData(start, end, forecastOpen)
   const futureStart = shiftDay(date, 1)
   const nextDays = workingDays(futureStart, shiftDay(futureStart, 30))
   const futureEnd = nextDays[Math.max(0, forward - 1)] || futureStart
-  const outlook = useDispatchData(futureStart, futureEnd, forward > 0)
+  const outlook = useDispatchData(futureStart, futureEnd, forecastOpen && forward > 0)
   const [windows, setWindows] = useState<Windows>({
     current: null,
     prior: null,
@@ -59,6 +60,7 @@ export default function RevenuePerformance() {
     loading: true,
   })
   useEffect(() => {
+    if(!forecastOpen)return
     const c = new AbortController()
     const timeout = window.setTimeout(() => {
       if (!c.signal.aborted) {
@@ -136,7 +138,7 @@ export default function RevenuePerformance() {
       c.abort()
       window.clearTimeout(timeout)
     }
-  }, [queryKey, start, cutoff, priorStart, priorEnd])
+  }, [forecastOpen, queryKey, start, cutoff, priorStart, priorEnd])
   const w =
     windows.key === queryKey
       ? windows
@@ -179,7 +181,7 @@ export default function RevenuePerformance() {
   const forwardKey =
     futureStart + '|' + futureEnd + '|' + forward + '|' + revision
   useEffect(() => {
-    if (!forward) return
+    if (!forecastOpen || !forward) return
     const c = new AbortController()
     const run = async () => {
       let total = 0
@@ -206,7 +208,7 @@ export default function RevenuePerformance() {
     }
     void run()
     return () => c.abort()
-  }, [forward, futureStart, futureEnd, forwardKey])
+  }, [forecastOpen, forward, futureStart, futureEnd, forwardKey])
   const forwardPrior =
     forwardBaseline.key === forwardKey ? forwardBaseline.value : null
   const report = [
@@ -288,6 +290,8 @@ export default function RevenuePerformance() {
         </label>
       </div>
       <PeriodComparison date={date} revision={revision} />
+      <button className="wos-control wos-forecast-toggle" aria-expanded={forecastOpen} onClick={()=>setForecastOpen(v=>!v)}>{forecastOpen?"Hide":"Load"} booked work & growth forecast</button>
+      {forecastOpen && <>
       <h2 className="wos-planning-heading">Booked work & growth forecast</h2>
       <p className="wos-help" role="status">
         {schedule.loading || schedule.enriching || w.loading
@@ -483,6 +487,7 @@ export default function RevenuePerformance() {
           value={report}
         />
       </section>
+      </>}
     </section>
   )
 }
