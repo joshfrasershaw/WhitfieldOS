@@ -1,5 +1,6 @@
 /** Cloudflare Worker server runtime. Never import this into browser code. */
 import { accessConfigured, verifyStaffAccess } from './access'
+import { roadRouting } from './roadRouting'
 import {
   dispatchData,
   dispatchJobs,
@@ -20,6 +21,7 @@ export interface WorkerEnv extends AccessEnv {
   ASSETS: { fetch(request: Request): Promise<Response> }
   /** Secret: Cloudflare runtime only, NEVER a VITE_ variable. */
   SERVICEM8_API_KEY?: string
+  GEOAPIFY_API_KEY?: string
 }
 
 function json(
@@ -55,6 +57,14 @@ export default {
             headers: response.headers,
           })
         : response
+    }
+
+    if (pathname === '/api/routing/road') {
+      if (request.method !== 'POST') return json({error:'Method not allowed'},405,{Allow:'POST'})
+      if (!accessConfigured(env)) return json({error:'staff_access_not_configured'},503)
+      if (!(await verifyStaffAccess(request,env))) return json({error:'staff_sign_in_required'},401)
+      const result = await roadRouting(request,env.GEOAPIFY_API_KEY)
+      return result.ok ? json(result.data) : json({error:result.code},result.status)
     }
 
     if (
