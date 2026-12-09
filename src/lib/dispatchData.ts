@@ -14,6 +14,8 @@ export type Job = {
   excluded: false
   number: string
   title: string
+  description?: string
+  clientId?: string
   status: string
   address: string
   area: string
