@@ -36,7 +36,6 @@ const clamp = (n: number) => Math.max(0, Math.min(tabs.length - 1, n))
 type Gesture = {
   id: number
   initialX: number
-  initialY: number
   tab: number
   moved: boolean
 }
@@ -47,6 +46,7 @@ export default function MobileTabBar() {
   const gesture = useRef<Gesture | null>(null)
   const [lens, setLens] = useState<number | null>(null)
   const [pressed, setPressed] = useState(false)
+  const [dragging, setDragging] = useState(false)
   const [preview, setPreview] = useState<number | null>(null)
   const buttons = useRef<(HTMLButtonElement | null)[]>([])
   const shown = preview ?? active
@@ -61,13 +61,12 @@ export default function MobileTabBar() {
     const b = last.left + last.width / 2
     return b > a ? clamp(((x - a) / (b - a)) * (tabs.length - 1)) : active
   }
-  function down(e: PointerEvent<HTMLDivElement>) {
+  function down(e: PointerEvent<HTMLElement>) {
     if (!e.isPrimary || e.button !== 0 || gesture.current) return
     const p = position(e.clientX)
     gesture.current = {
       id: e.pointerId,
       initialX: e.clientX,
-      initialY: e.clientY,
       tab: Math.round(p),
       moved: false,
     }
@@ -81,6 +80,7 @@ export default function MobileTabBar() {
     if (!g || g.id !== e.pointerId) return
     if (Math.abs(e.clientX - g.initialX) > 5) g.moved = true
     if (!g.moved) return
+    setDragging(true)
     const p = position(e.clientX)
     setLens(p)
     setPreview(Math.round(p))
@@ -92,6 +92,7 @@ export default function MobileTabBar() {
     if (e.currentTarget.hasPointerCapture(e.pointerId))
       e.currentTarget.releasePointerCapture(e.pointerId)
     setPressed(false)
+    setDragging(false)
     setLens(null)
     setPreview(null)
     if (!cancelled) go(g.moved ? Math.round(position(e.clientX)) : g.tab)
@@ -113,29 +114,32 @@ export default function MobileTabBar() {
     go(next)
   }
   return (
-    <nav className="mobile-tabbar" aria-label="Quick navigation">
+    <nav
+      className="mobile-tabbar"
+      aria-label="Quick navigation"
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={(e) => finish(e)}
+      onPointerCancel={(e) => finish(e, true)}
+      onLostPointerCapture={(e) => finish(e, true)}
+    >
       <div
         role="tablist"
         aria-label="Workspace tabs"
         className={
           'w-glass-track' +
           (pressed ? ' is-pressed' : '') +
-          (lens !== null ? ' is-tracking' : '')
+          (dragging ? ' is-tracking' : '')
         }
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={(finishPointer) => finish(finishPointer)}
-        onPointerCancel={(e) => finish(e, true)}
-        onLostPointerCapture={(e) => finish(e, true)}
       >
         <span
           className="w-glass-lens"
           aria-hidden="true"
           style={{
             transform:
-              'translateX(' +
+              'translateX(clamp(var(--w-lens-min, 0%), ' +
               (lens ?? active) * 100 +
-              '%) scale(var(--w-lens-scale, 1))',
+              '%, var(--w-lens-max, 400%))) scale(var(--w-lens-scale, 1))',
           }}
         />
         {tabs.map(({ to, label, Icon }, i) => (
