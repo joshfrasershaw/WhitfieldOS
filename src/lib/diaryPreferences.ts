@@ -31,7 +31,7 @@ export function loadDiaryPreferences(): DiaryPreferences {
   try {
     const raw = JSON.parse(localStorage.getItem(diaryPreferenceKey) || 'null')
     if(!raw || !Array.isArray(raw.order) || !raw.visibility || typeof raw.visibility !== 'object') return emptyPreferences
-    return {order:[...new Set<string>(raw.order.filter((x:unknown):x is string=>typeof x==='string'))],visibility:Object.fromEntries(Object.entries(raw.visibility).filter(([,v])=>typeof v==='boolean'))}
+    return {order:[...new Set<string>(raw.order.filter((x:unknown):x is string=>typeof x==='string'))],visibility:Object.fromEntries(Object.entries(raw.visibility).filter((entry): entry is [string, boolean] => typeof entry[1] === 'boolean'))}
   } catch { return emptyPreferences }
 }
 export function saveDiaryPreferences(value: DiaryPreferences) {
