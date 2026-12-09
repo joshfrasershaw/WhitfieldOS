@@ -2,7 +2,7 @@
 import { accessConfigured, verifyStaffAccess } from './access'
 import { dispatchData } from './dispatch'
 import type { AccessEnv } from './access'
-import { searchServiceM8Customers, serviceM8Connection } from './servicem8'
+import { searchServiceM8Customers, serviceM8Connection, serviceM8Audit } from './servicem8'
 
 export interface WorkerEnv extends AccessEnv {
   ASSETS: { fetch(request: Request): Promise<Response> }
@@ -48,7 +48,8 @@ export default {
     if (
       pathname === '/api/servicem8/status' ||
       pathname === '/api/servicem8/customers' ||
-      pathname === '/api/servicem8/dispatch'
+      pathname === '/api/servicem8/dispatch' ||
+      pathname === '/api/servicem8/reporting-audit'
     ) {
       if (request.method !== 'GET')
         return json({ error: 'Method not allowed' }, 405, { Allow: 'GET' })
@@ -64,6 +65,7 @@ export default {
           ? json(result.data)
           : json({ error: result.code }, result.status)
       }
+      if (pathname === '/api/servicem8/reporting-audit') return json(await serviceM8Audit(env))
       if (pathname === '/api/servicem8/dispatch') {
         const result = await dispatchData(env, url.searchParams.get('start') || '', url.searchParams.get('end') || '')
         return result.ok ? json(result.data) : json({ error: result.code }, result.status)
