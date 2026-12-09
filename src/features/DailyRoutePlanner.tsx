@@ -46,12 +46,21 @@ type Candidate = {
 }
 
 export default function DailyRoutePlanner() {
-  const [date, setDate] = useViewState('routes.date',londonDay)
-  const [staffId, setStaffId] = useViewState('routes.staff','')
-  const [mode, setMode] = useViewState<'suggested' | 'booked'>('routes.order','suggested')
-  const [fixed, setFixed] = useViewState<Record<string, boolean>>('routes.fixed',{})
-  const [postcode, setPostcode] = useViewState('routes.postcode','')
-  const [candidate, setCandidate] = useViewState<Candidate | null>('routes.candidate',null)
+  const [date, setDate] = useViewState('routes.date', londonDay)
+  const [staffId, setStaffId] = useViewState('routes.staff', '')
+  const [mode, setMode] = useViewState<'suggested' | 'booked'>(
+    'routes.order',
+    'suggested',
+  )
+  const [fixed, setFixed] = useViewState<Record<string, boolean>>(
+    'routes.fixed',
+    {},
+  )
+  const [postcode, setPostcode] = useViewState('routes.postcode', '')
+  const [candidate, setCandidate] = useViewState<Candidate | null>(
+    'routes.candidate',
+    null,
+  )
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState('')
   const [selected, setSelected] = useState('')
@@ -60,7 +69,7 @@ export default function DailyRoutePlanner() {
     date,
   )
   const jobs = new Map(data?.jobs.map((j) => [j.id, j]))
-  const people = visibleStaff(data?.staff || [],loadDiaryPreferences()).filter(
+  const people = visibleStaff(data?.staff || [], loadDiaryPreferences()).filter(
     (s) =>
       !s.hidden &&
       (!!s.point ||

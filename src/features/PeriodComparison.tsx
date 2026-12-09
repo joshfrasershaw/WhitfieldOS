@@ -34,7 +34,7 @@ export default function PeriodComparison({
   date: string
   revision: number
 }) {
-  const [period,setPeriod] = useViewState<PeriodKey>('revenue.period','day')
+  const [period, setPeriod] = useViewState<PeriodKey>('revenue.period', 'day')
   const key = date + '|' + revision
   const [state, setState] = useState<{
     key: string
@@ -124,10 +124,26 @@ export default function PeriodComparison({
           {current.data.errors.join(', ')}). Incomplete totals are not shown.
         </p>
       )}
-      <div className="app-period-tabs" aria-label="Reporting period">{periods.map(p=><button key={p.key} aria-pressed={period===p.key} onClick={()=>setPeriod(p.key)}>{({day:"Day",week:"Week",month:"Month",year:"Year"})[p.key]}</button>)}</div>
+      <div className="app-period-tabs" aria-label="Reporting period">
+        {periods.map((p) => (
+          <button
+            key={p.key}
+            aria-pressed={period === p.key}
+            onClick={() => setPeriod(p.key)}
+          >
+            {{ day: 'Day', week: 'Week', month: 'Month', year: 'Year' }[p.key]}
+          </button>
+        ))}
+      </div>
       <div className="wos-comparison-grid">
         {periods.map((p) => (
-          <article className={"wos-comparison-card"+(period===p.key?" app-period-active":"")} key={p.key}>
+          <article
+            className={
+              'wos-comparison-card' +
+              (period === p.key ? ' app-period-active' : '')
+            }
+            key={p.key}
+          >
             <h3>{p.label}</h3>
             <div className="wos-comparison-dates">
               <div>
