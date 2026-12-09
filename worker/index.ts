@@ -111,7 +111,9 @@ export default {
           return json({ error: 'invalid_reporting_period' }, 400)
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date))
           return json({ error: 'invalid_reporting_date' }, 400)
-        const key = 'comparison/' + date + '/' + period
+        const priorOnly = url.searchParams.get('priorOnly') === '1'
+        if (priorOnly && period !== 'day') return json({error:'invalid_reporting_period'},400)
+        const key = 'comparison/' + date + '/' + period + (priorOnly ? '/prior' : '')
         const cached = await readAggregate<
           Extract<
             Awaited<ReturnType<typeof revenueComparison>>,
@@ -121,17 +123,17 @@ export default {
         if (cached) return json(cached)
         if (url.searchParams.get('cached') === '1')
           return json({ error: 'comparison_not_cached' }, 404)
-        const result = await revenueComparison(env, date, period)
+        const result = await revenueComparison(env, date, period, priorOnly)
         if (
           result.ok &&
           !result.data.errors.length &&
           result.data.periods.every(
             (p) =>
-              p.currentMetrics.revenue !== null &&
+              (priorOnly || p.currentMetrics.revenue !== null) &&
               p.priorMetrics.revenue !== null,
           )
         )
-          await storeAggregate(env, key, result.data)
+          await storeAggregate(env, key, result.data, priorOnly ? 3600 : undefined)
         return result.ok
           ? json(result.data)
           : json({ error: result.code }, result.status)
