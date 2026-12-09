@@ -20,6 +20,7 @@ import {
   weeklyMetrics,
 } from '../lib/revenue'
 import type { InvoiceWindow } from '../lib/revenue'
+import PeriodComparison from './PeriodComparison'
 import './dispatch.css'
 const percent = (n: number | null) =>
   n === null ? '—' : (n > 0 ? '+' : '') + n.toFixed(1) + '%'
@@ -285,6 +286,8 @@ export default function RevenuePerformance() {
           />
         </label>
       </div>
+      <PeriodComparison date={date} revision={revision} />
+      <h2 className="wos-planning-heading">Booked work & planning</h2>
       <p className="wos-help" role="status">
         {schedule.loading || schedule.enriching || w.loading
           ? 'Retrieving schedule and invoice billing…'
@@ -306,7 +309,7 @@ export default function RevenuePerformance() {
           'Booked less target',
         )}
         {metric(
-          'Equivalent weekday growth',
+          'Expected daily growth',
           percent(dailyGrowth),
           comparableDay(date) + ' · invoice-date comparison',
         )}
