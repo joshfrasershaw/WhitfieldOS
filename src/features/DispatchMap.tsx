@@ -536,7 +536,7 @@ export default function DispatchMap({
               viewBox={'0 0 ' + size.w + ' ' + size.h}
               aria-hidden="true"
             >
-              {roadPath ? <>
+              {routePlan.roadGeometry ? <>
                 <path d={roadPath} fill="none" stroke="#fff" strokeWidth={compactRoute?3.5:4.5} strokeLinejoin="round" strokeLinecap="round"/>
                 <path d={roadPath} fill="none" stroke="#2869a6" strokeWidth={compactRoute?1.8:2.5} strokeLinejoin="round" strokeLinecap="round"/>
                 {detourPath&&<path d={detourPath} fill="none" stroke="#d17b22" strokeWidth={compactRoute?2.5:3} strokeDasharray="5 4" strokeLinejoin="round" strokeLinecap="round"/>}
