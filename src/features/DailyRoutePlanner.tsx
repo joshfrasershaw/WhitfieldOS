@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+import { engineerTone } from '../lib/visualIdentity'
 import { useEffect, useState } from 'react'
 import { useViewState, useReportDate } from '../lib/useViewState'
 import { loadDiaryPreferences, visibleStaff } from '../lib/diaryPreferences'
@@ -196,6 +198,7 @@ export default function DailyRoutePlanner() {
       lat: s.lat,
       lng: s.lon,
       completed: s.completed,
+      engineerTone: engineerTone(engineer?.id || '',engineer?.name),
     })),
     candidate: candidate
       ? {
@@ -612,6 +615,7 @@ export default function DailyRoutePlanner() {
           return (
             <div
               key={stop.id}
+              style={{'--w-engineer-tone':engineerTone(engineer?.id||'',engineer?.name)} as CSSProperties}
               className={
                 'wos-route-list-row' + (stop.id === selected ? ' selected' : '')
               }
