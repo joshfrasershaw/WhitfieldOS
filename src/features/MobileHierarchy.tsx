@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, CalendarDays, List, Map, SlidersHorizontal, HardHat, Users, Search, RefreshCw, ChevronUp, ChevronDown, Wallet, FileText, Clock, ExternalLink } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CalendarDays, List, Map as MapIcon, SlidersHorizontal, HardHat, Users, Search, RefreshCw, ChevronUp, ChevronDown, Wallet, FileText, Clock, ExternalLink } from 'lucide-react'
 import { groups } from '../config/navigation'
 import { useViewState } from '../lib/useViewState'
 import { engineerName } from '../lib/dispatchMap'
@@ -123,7 +123,7 @@ export function EngineerDiary(){
   const navigate=useNavigate()
   function selectView(v:'list'|'calendar'|'map'){setView(v);if(location.search)navigate(location.pathname,{replace:true,state:location.state})}
   return <Screen title={title} back="/diary" action={<button className="mh-icon" aria-label="Refresh diary" onClick={r.reload}><RefreshCw size={20}/></button>}>
-    <div className="mh-context"><div className="mh-segments" aria-label="Diary view">{([{key:'list',Icon:List},{key:'calendar',Icon:CalendarDays},{key:'map',Icon:Map}] as const).map(({key,Icon})=><button key={key} aria-label={key+' view'} aria-pressed={actualView===key} onClick={()=>selectView(key)}><Icon size={22}/></button>)}</div><button className="mh-text-button" onClick={()=>setDate(londonDay())}>Today</button></div>
+    <div className="mh-context"><div className="mh-segments" aria-label="Diary view">{([{key:'list',Icon:List},{key:'calendar',Icon:CalendarDays},{key:'map',Icon:MapIcon}] as const).map(({key,Icon})=><button key={key} aria-label={key+' view'} aria-pressed={actualView===key} onClick={()=>selectView(key)}><Icon size={22}/></button>)}</div><button className="mh-text-button" onClick={()=>setDate(londonDay())}>Today</button></div>
     <div className="mh-week"><button className="mh-icon" aria-label="Previous week" onClick={()=>setDate(shiftDay(date,-7))}><ChevronLeft size={19}/></button>{Array.from({length:7},(_,i)=>shiftDay(monday(date),i)).map(d=><button key={d} aria-label={dayLabel(d)} aria-pressed={d===date} onClick={()=>{setDate(d);setSelected('')}}><small>{dayLabel(d).slice(0,1)}</small><b>{Number(d.slice(-2))}</b></button>)}<button className="mh-icon" aria-label="Next week" onClick={()=>setDate(shiftDay(date,7))}><ChevronRight size={19}/></button></div>
     <div className="mh-date-label"><label><span>{dayLabel(date)}</span><input type="date" aria-label="Diary date" value={date} onChange={e=>{if(e.target.value)setDate(e.target.value)}}/></label><small>{r.data&&!r.data.scheduleError&&!r.data.staffError?activities.length+' appointments':'ServiceM8'}</small></div>
     <Notice loading={r.loading} error={r.error||r.data?.scheduleError||r.data?.staffError} retry={r.reload}/>
