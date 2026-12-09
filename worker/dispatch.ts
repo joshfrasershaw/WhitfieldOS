@@ -2,7 +2,7 @@ import type { ServiceM8Env } from './servicem8'
 
 type RecordRow = Record<string, unknown>
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const str = (value: unknown) => typeof value === 'string' ? value : ''
+const str = (value: unknown) => typeof value === 'string' ? value : typeof value === 'number' ? String(value) : ''
 const num = (value: unknown) => (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')) && Number.isFinite(Number(value)) ? Number(value) : null
 const validId = (value: unknown) => uuidPattern.test(str(value))
 const safeDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value
@@ -63,17 +63,19 @@ export async function dispatchData(env: ServiceM8Env, start: string, end: string
   try {
     const [staff, activities] = await Promise.all([
       read(env,'staff','active eq 1').then(rows => ({rows, error: null as string | null})).catch((e: unknown) => ({rows: [] as RecordRow[], error: e instanceof Error ? e.message : 'staff_unavailable'})),
-      read(env,'jobactivity',"active eq 1 and start_date lt '" + shift(end,1) + " 00:00:00' and end_date gt '" + start + " 00:00:00' and activity_was_scheduled eq 1"),
+      read(env,'jobactivity',"active eq 1 and start_date lt '" + shift(end,1) + " 00:00:00' and end_date gt '" + start + " 00:00:00' and activity_was_scheduled eq 1").then(rows=>({rows,error:null as string|null})).catch((e:unknown)=>({rows:[] as RecordRow[],error:e instanceof Error?e.message:'schedule_unavailable'})),
     ])
-    const selected = activities.filter(a => validId(a.uuid) && validId(a.job_uuid) && validId(a.staff_uuid) && str(a.start_date) && str(a.end_date))
+    const selected = activities.rows.filter(a => validId(a.uuid) && validId(a.job_uuid) && validId(a.staff_uuid) && str(a.start_date) && str(a.end_date))
     const ids = [...new Set(selected.map(a => str(a.job_uuid)))]
     // Prevent unexpected provider load; the user can narrow the range.
-    if (ids.length > 80) return {ok:false as const,status:422,code:'narrow_date_range'}
+    const limitedIds = ids.slice(0,20)
+    const jobErrors: string[] = []
     const jobs = []
-    for (const id of ids) {
-      const rows = await read(env,'job',"active eq 1 and uuid eq '" + id + "'")
-      const job = rows.find(j => j.uuid === id)
-      if (!job || !['Work Order','Completed'].includes(str(job.status))) continue
+    for (const id of limitedIds) {
+      let job: RecordRow|undefined
+      try { const rows = await read(env,'job',"active eq 1 and uuid eq '" + id + "'"); job=rows.find(j=>j.uuid===id) } catch { jobErrors.push(id); continue }
+      if (!job) { jobErrors.push(id); continue }
+      if (!['Work Order','Completed'].includes(str(job.status))) continue
       let value: number | null = null
       try {
         value = netPence(await read(env,'jobmaterial',"active eq 1 and job_uuid eq '" + id + "'"))
@@ -81,7 +83,8 @@ export async function dispatchData(env: ServiceM8Env, start: string, end: string
       jobs.push({
         id, number: str(job.generated_job_id), status:str(job.status),
         address:str(job.job_address).slice(0,250), area:str(job.geo_city),
-        point:location(job.lat,job.lng), valuePence:value,
+        point:Number(job.geo_is_valid)===1?location(job.lat,job.lng):null, valuePence:value,
+        title:str(job.job_description).split('\n')[0].slice(0,100),
         completionDay:str(job.completion_date).slice(0,10),
         scheduledEndDay:str(job.job_is_scheduled_until_stamp).slice(0,10),
         invoiceDay:str(job.invoice_date).slice(0,10),
@@ -91,12 +94,16 @@ export async function dispatchData(env: ServiceM8Env, start: string, end: string
     return {ok:true as const,data:{
       checkedAt:new Date().toISOString(),
       staffError: staff.error,
-      staff: [...staff.rows.filter(s => validId(s.uuid)).map(s => ({
+      scheduleError: activities.error,
+      billingIncomplete: ids.length>limitedIds.length || jobErrors.length>0 || jobs.some(j=>j.valuePence===null),
+      missingJobCount:ids.length-limitedIds.length+jobErrors.length,
+      staff: [...staff.rows.filter(s => validId(s.uuid) && (Number(s.hide_from_schedule)!==1 || selected.some(a=>a.staff_uuid===s.uuid))).map(s => ({
         id:str(s.uuid), name:[str(s.first),str(s.last)].filter(Boolean).join(' ') || 'Unnamed staff',
         point:location(s.lat,s.lng),
         locationAt:str(s.geo_timestamp), status:str(s.status_message).slice(0,100),
+        navigatingTo:str(s.navigating_to_job_uuid),
       })), ...[...new Set(selected.map(a=>str(a.staff_uuid)))].filter(id=>!staff.rows.some(s=>s.uuid===id)).map((id,i)=>({id,name:'Engineer '+(i+1),point:null,locationAt:'',status:'Staff details unavailable'}))],
-      activities:[...new Map(selected.filter(a=>jobIds.has(str(a.job_uuid))).map(a=>[str(a.uuid),{id:str(a.uuid),jobId:str(a.job_uuid),staffId:str(a.staff_uuid),start:str(a.start_date),end:str(a.end_date)}])).values()],
+      activities:[...new Map(selected.filter(a=>jobIds.has(str(a.job_uuid)) || !limitedIds.includes(str(a.job_uuid)) || jobErrors.includes(str(a.job_uuid))).map(a=>[str(a.uuid),{id:str(a.uuid),jobId:str(a.job_uuid),staffId:str(a.staff_uuid),start:str(a.start_date),end:str(a.end_date)}])).values()],
       jobs,
     }}
   } catch (error) {
