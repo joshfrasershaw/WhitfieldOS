@@ -952,6 +952,58 @@ export function CustomerAction({ kind }: { kind: 'new' | 'booking' }) {
     </Screen>
   )
 }
+function JobConversation({jobId}:{jobId:string}){
+  const [cursor,setCursor]=useState('-1')
+  const [photoCursor,setPhotoCursor]=useState('-1')
+  const [view,setView]=useState<'texts'|'photos'>('texts')
+  const [photo,setPhoto]=useState('')
+  const [photoError,setPhotoError]=useState(false)
+  const sms=useRead<{messages:{id:string;message:string;direction:string;timestamp:string}[];next:string}>(view==='texts'?endpoint('job-sms',jobId,{cursor}):'')
+  const photos=useRead<{photos:{id:string;name:string;timestamp:string}[];next:string}>(view==='photos'?endpoint('job-photos',jobId,{cursor:photoCursor}):'')
+  return <>
+    <div className="mh-conversation-tabs" role="group" aria-label="Job conversation view">
+      <button type="button" aria-pressed={view==='texts'} onClick={()=>setView('texts')}>Texts</button>
+      <button type="button" aria-pressed={view==='photos'} onClick={()=>setView('photos')}>Job photos</button>
+    </div>
+    {view==='texts'?<>
+      <Notice loading={sms.loading} error={sms.error} retry={sms.reload}/>
+      {sms.data&&<Group title="Sent and received">
+        {[...sms.data.messages].sort((a,b)=>a.timestamp.localeCompare(b.timestamp)).map(m=><div key={m.id} className={'mh-sms-bubble '+(m.direction==='outbound'?'outbound':'inbound')}><small>{m.direction==='outbound'?'Sent':'Received'} · {m.timestamp}</small><div>{m.message}</div></div>)}
+        {!sms.data.messages.length&&<p className="mh-note">No job-linked texts in this page.</p>}
+      </Group>}
+      {sms.data?.next&&<button className="mh-primary" onClick={()=>setCursor(sms.data!.next)}>More texts</button>}
+      {cursor!=='-1'&&<button className="mh-text-button" onClick={()=>setCursor('-1')}>First page</button>}
+    </>:<>
+      <Notice loading={photos.loading} error={photos.error} retry={photos.reload}/>
+      {photos.data&&<Group title="Photos on this job">
+        {photos.data.photos.map(p=><button type="button" key={p.id} className="mh-edit-value mh-photo-row" onClick={()=>{setPhoto(p.id);setPhotoError(false)}}><span>{p.name||'Job photo'}</span><ChevronRight size={18}/></button>)}
+        {!photos.data.photos.length&&<p className="mh-note">No supported image files on this page.</p>}
+      </Group>}
+      {photos.data?.next&&<button className="mh-primary" onClick={()=>{setPhoto('');setPhotoCursor(photos.data!.next)}}>More photos</button>}
+      {photoCursor!=='-1'&&<button className="mh-text-button" onClick={()=>{setPhoto('');setPhotoCursor('-1')}}>First page</button>}
+      {photo&&<Group title="Photo preview">
+        {photoError?<p role="alert" className="mh-note">Photo could not be loaded. Select it again to refresh.</p>:<img className="mh-photo-preview" alt="Selected job photo" referrerPolicy="no-referrer" src={'/api/servicem8/mobile-photo?'+new URLSearchParams({id:photo,job:jobId})} onError={()=>setPhotoError(true)}/>}
+        <button type="button" className="mh-text-button" onClick={()=>setPhoto('')}>Close photo</button>
+      </Group>}
+      <p className="mh-note">Photos saved to this job in ServiceM8; not necessarily SMS attachments.</p>
+    </>}
+  </>
+}
+function CustomerJobConversations({clientId}:{clientId:string}){
+  const [cursor,setCursor]=useState('-1')
+  const [jobId,setJobId]=useState('')
+  const jobs=useRead<{jobs:RecordJob[];next:string}>(endpoint('history',clientId,{cursor}))
+  return <>
+    <Group title="Job conversations">
+      <Notice loading={jobs.loading} error={jobs.error} retry={jobs.reload}/>
+      {jobs.data?.jobs.map(j=><button type="button" className="mh-edit-value mh-photo-row" key={j.id} aria-pressed={jobId===j.id} onClick={()=>setJobId(j.id)}><span>#{j.number} · {j.status}<small>{j.description.slice(0,100)}</small></span><ChevronRight size={18}/></button>)}
+      {jobs.data&&!jobs.data.jobs.length&&<p className="mh-note">No jobs in this page.</p>}
+      {jobs.data?.next&&<button type="button" className="mh-text-button" onClick={()=>{setJobId('');setCursor(jobs.data!.next)}}>More jobs</button>}
+      {cursor!=='-1'&&<button type="button" className="mh-text-button" onClick={()=>{setJobId('');setCursor('-1')}}>First page</button>}
+    </Group>
+    {jobId&&<JobConversation key={jobId} jobId={jobId}/>}
+  </>
+}
 export function CustomerMessages() {
   const { id = '' } = useParams()
   const [offset, setOffset] = useViewState('mh.messages.offset.' + id, 0)
@@ -982,6 +1034,7 @@ export function CustomerMessages() {
         </button>
       }
     >
+      {id&&<CustomerJobConversations key={id} clientId={id}/>}
       <Notice loading={r.loading} error={r.error} retry={r.reload} />
       {r.data && (
         <Group title="Incoming SMS">
@@ -1044,9 +1097,7 @@ export function CustomerMessages() {
         Open ServiceM8 to send or reply <ExternalLink size={16} />
       </a>
       <p className="mh-note">
-        Read-only inbox, subject to ServiceM8 permissions. Sending SMS requires
-        OAuth authorization; full sent history and live notifications are not
-        connected yet.
+        Job-linked texts and photos are read directly from ServiceM8, subject to API permissions. Sending SMS requires OAuth authorization; picture messaging and live notifications are not connected yet.
       </p>
     </Screen>
   )
