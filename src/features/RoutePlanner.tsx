@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useViewState } from '../lib/useViewState'
 import DailyRoutePlanner from './DailyRoutePlanner'
 import {
@@ -32,10 +33,16 @@ interface Job {
 }
 
 export default function RoutePlanner() {
-  const [mode, setMode] = useViewState<'diary' | 'manual'>(
+  const [params,setParams] = useSearchParams()
+  const [savedMode, setSavedMode] = useViewState<'diary' | 'manual'>(
     'routes.mode',
     'diary',
   )
+  const mode = params.get('mode') === 'diary' ? 'diary' : savedMode
+  function setMode(next: 'diary' | 'manual') {
+    setSavedMode(next)
+    if (params.has('mode')) { const updated = new URLSearchParams(params); updated.delete('mode'); setParams(updated,{replace:true}) }
+  }
   return (
     <>
       <PageHeader
