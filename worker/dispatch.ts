@@ -207,6 +207,8 @@ async function jobSummary(env: ServiceM8Env, id: string) {
     valuePence: value,
     billingError: bill.error,
     title: str(job.job_description).split('\n')[0].slice(0, 100),
+    description: str(job.job_description).slice(0, 10000),
+    clientId: validId(job.company_uuid) ? str(job.company_uuid) : '',
     completionDay: str(job.completion_date).slice(0, 10),
     scheduledEndDay: str(job.job_is_scheduled_until_stamp).slice(0, 10),
     invoiceDay: str(job.invoice_date).slice(0, 10),
