@@ -8,14 +8,23 @@ export type RoadResult = {
   legs: RoadCell[]
   geometry: RoadPoint[][]
   detourGeometry: RoadPoint[][]
-  insertion: { index: number; extraSeconds: number; extraMetres: number; inbound: RoadCell | null; outbound: RoadCell | null } | null
+  insertion: {
+    index: number
+    extraSeconds: number
+    extraMetres: number
+    inbound: RoadCell | null
+    outbound: RoadCell | null
+  } | null
 }
 
 export function routeCost(order: number[], matrix: RoadCell[][]): RoadCell {
-  return order.slice(1).reduce((total, next, i) => ({
-    time: total.time + matrix[order[i]][next].time,
-    distance: total.distance + matrix[order[i]][next].distance,
-  }), { time: 0, distance: 0 })
+  return order.slice(1).reduce(
+    (total, next, i) => ({
+      time: total.time + matrix[order[i]][next].time,
+      distance: total.distance + matrix[order[i]][next].distance,
+    }),
+    { time: 0, distance: 0 },
+  )
 }
 
 /** Reorder within contiguous flexible groups, never move locked appointments. */
@@ -24,7 +33,10 @@ export function roadOrder(fixed: boolean[], matrix: RoadCell[][]) {
   for (let pass = 0; pass < 10; pass++) {
     let improved = false
     for (let start = 0; start < fixed.length;) {
-      if (fixed[start]) { start++; continue }
+      if (fixed[start]) {
+        start++
+        continue
+      }
       let end = start + 1
       while (end < fixed.length && !fixed[end]) end++
       for (let from = start; from < end; from++) {
@@ -46,7 +58,11 @@ export function roadOrder(fixed: boolean[], matrix: RoadCell[][]) {
   return order
 }
 
-export function roadInsertion(order: number[], candidate: number, matrix: RoadCell[][]) {
+export function roadInsertion(
+  order: number[],
+  candidate: number,
+  matrix: RoadCell[][],
+) {
   if (!order.length) return null
   const original = routeCost(order, matrix)
   let best: RoadResult['insertion'] = null
@@ -55,11 +71,19 @@ export function roadInsertion(order: number[], candidate: number, matrix: RoadCe
     trial.splice(index, 0, candidate)
     const cost = routeCost(trial, matrix)
     const result = {
-      index, extraSeconds: cost.time - original.time, extraMetres: cost.distance - original.distance,
+      index,
+      extraSeconds: cost.time - original.time,
+      extraMetres: cost.distance - original.distance,
       inbound: index > 0 ? matrix[order[index - 1]][candidate] : null,
       outbound: index < order.length ? matrix[candidate][order[index]] : null,
     }
-    if (!best || result.extraSeconds < best.extraSeconds || (result.extraSeconds === best.extraSeconds && result.extraMetres < best.extraMetres)) best = result
+    if (
+      !best ||
+      result.extraSeconds < best.extraSeconds ||
+      (result.extraSeconds === best.extraSeconds &&
+        result.extraMetres < best.extraMetres)
+    )
+      best = result
   }
   return best
 }

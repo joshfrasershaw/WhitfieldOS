@@ -60,11 +60,16 @@ export default {
     }
 
     if (pathname === '/api/routing/road') {
-      if (request.method !== 'POST') return json({error:'Method not allowed'},405,{Allow:'POST'})
-      if (!accessConfigured(env)) return json({error:'staff_access_not_configured'},503)
-      if (!(await verifyStaffAccess(request,env))) return json({error:'staff_sign_in_required'},401)
-      const result = await roadRouting(request,env.GEOAPIFY_API_KEY)
-      return result.ok ? json(result.data) : json({error:result.code},result.status)
+      if (request.method !== 'POST')
+        return json({ error: 'Method not allowed' }, 405, { Allow: 'POST' })
+      if (!accessConfigured(env))
+        return json({ error: 'staff_access_not_configured' }, 503)
+      if (!(await verifyStaffAccess(request, env)))
+        return json({ error: 'staff_sign_in_required' }, 401)
+      const result = await roadRouting(request, env.GEOAPIFY_API_KEY)
+      return result.ok
+        ? json(result.data)
+        : json({ error: result.code }, result.status)
     }
 
     if (
