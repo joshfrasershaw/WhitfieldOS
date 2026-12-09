@@ -13,6 +13,39 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import { groups, modules } from '../config/navigation'
+type CommitInfo = { sha: string; message: string; date: string }
+function LatestCommit() {
+  const [commit, setCommit] = useState<CommitInfo | null>(null)
+  const [unavailable, setUnavailable] = useState(false)
+  useEffect(() => {
+    let active = true
+    const controller = new AbortController()
+    async function refresh() {
+      try {
+        const response = await fetch('https://api.github.com/repos/joshfrasershaw/WhitfieldOS/commits/main', { signal: controller.signal, cache: 'no-cache' })
+        if (!response.ok) throw new Error('Commit unavailable')
+        const data = await response.json()
+        if (!/^[a-f0-9]{40}$/.test(data.sha) || typeof data.commit?.message !== 'string') throw new Error('Invalid commit')
+        if (active) {
+          setCommit({ sha: data.sha, message: data.commit.message.split('\n')[0], date: data.commit.committer?.date || '' })
+          setUnavailable(false)
+        }
+      } catch {
+        if (active) setUnavailable(true)
+      }
+    }
+    void refresh()
+    const timer = window.setInterval(() => { if (!document.hidden) void refresh() }, 300000)
+    return () => { active = false; controller.abort(); window.clearInterval(timer) }
+  }, [])
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 24px', fontSize: 11, color: '#565c5d', borderBottom: '1px solid #dde2e4', background: '#f8fafb', minWidth: 0 }}>
+      <span style={{ flexShrink: 0, fontWeight: 600 }}>Latest main commit</span>
+      {commit ? <a href={'https://github.com/joshfrasershaw/WhitfieldOS/commit/' + commit.sha} target="_blank" rel="noreferrer" title={commit.message} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#315879' }}>{commit.sha.slice(0,7)} · {commit.message}</a> : <span>{unavailable ? 'Unavailable' : 'Checking…'}</span>}
+      {commit && <span style={{ flexShrink: 0, marginLeft: 'auto' }}>{unavailable ? 'Last known · refresh failed' : commit.date ? new Date(commit.date).toLocaleString('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</span>}
+    </div>
+  )
+}
 export default function Layout() {
   const [collapsed, setCollapsed] = useState(false),
     [mobile, setMobile] = useState(false),
@@ -268,6 +301,7 @@ export default function Layout() {
             </button>
           </div>
         </header>
+        <LatestCommit />
         <main id="main" tabIndex={-1}>
           <Outlet />
         </main>
