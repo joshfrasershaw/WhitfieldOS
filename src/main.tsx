@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
 import Layout from './components/Layout'
 import Dashboard from './features/Dashboard'
+import { MoreScreen, EngineerScreen, EngineerDiary, ClientDirectory, ClientRecord, ClientContacts, ClientHistory, JobRecordScreen, JobDescription, JobAppointments, JobBilling } from './features/MobileHierarchy'
 import Workspace from './features/Workspace'
 import Dispatch from './features/Dispatch'
 import RevenuePerformance from './features/RevenuePerformance'
@@ -44,6 +45,17 @@ createRoot(document.getElementById('root')!).render(
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Dashboard />} />
+            <Route path="more" element={<MoreScreen />} />
+            <Route path="diary" element={<EngineerScreen />} />
+            <Route path="diary/:staffId" element={<EngineerDiary />} />
+            <Route path="clients" element={<ClientDirectory />} />
+            <Route path="clients/:id" element={<ClientRecord />} />
+            <Route path="clients/:id/contacts" element={<ClientContacts />} />
+            <Route path="clients/:id/history" element={<ClientHistory />} />
+            <Route path="records/job/:id" element={<JobRecordScreen />} />
+            <Route path="records/job/:id/description" element={<JobDescription />} />
+            <Route path="records/job/:id/appointments" element={<JobAppointments />} />
+            <Route path="records/job/:id/billing" element={<JobBilling />} />
             {modules
               .filter((m) => m.id)
               .map((m) => (
