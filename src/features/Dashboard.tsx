@@ -81,54 +81,132 @@ export default function Dashboard() {
   const date = londonDay()
   const { data, loading, enriching, error } = useDispatchData(date, date)
   const summary = bookedSummary(data, date, date)
-  const [commercial,setCommercial]=useState<{day:string;quotes:number|null;quoteStatus:string;month:number|null;monthStatus:string}>({day:'',quotes:null,quoteStatus:'Loading',month:null,monthStatus:'Loading'})
-  useEffect(()=>{
-    const controller=new AbortController()
-    const update=(patch:Partial<typeof commercial>)=>{if(!controller.signal.aborted)setCommercial(previous=>({...previous,...patch,day:date}))}
-    async function counts(){try{const result=await readApi<{outstandingQuotes:number|null;quoteError?:string}>('/api/servicem8/dashboard-counts',controller.signal);update({quotes:result.outstandingQuotes,quoteStatus:result.outstandingQuotes===null?'Unavailable':'ServiceM8'})}catch{update({quotes:null,quoteStatus:'Unavailable'})}}
-    async function month(){
-      let sum=0
-      try{
-        for(let start=date.slice(0,7)+'-01';start<=date;start=shiftDay(start,7)){
-          const end=shiftDay(start,6)<date?shiftDay(start,6):date
-          const result=await loadInvoices(start,end,controller.signal)
-          const total=invoiceTotal(result,start,end)
-          if(total===null){update({month:null,monthStatus:'Incomplete billing'});return}
-          sum+=total
-        }
-        update({month:sum,monthStatus:'ServiceM8'})
-      }catch{update({month:null,monthStatus:'Unavailable'})}
+  const [commercial, setCommercial] = useState<{
+    day: string
+    quotes: number | null
+    quoteStatus: string
+    month: number | null
+    monthStatus: string
+  }>({
+    day: '',
+    quotes: null,
+    quoteStatus: 'Loading',
+    month: null,
+    monthStatus: 'Loading',
+  })
+  useEffect(() => {
+    const controller = new AbortController()
+    const update = (patch: Partial<typeof commercial>) => {
+      if (!controller.signal.aborted)
+        setCommercial((previous) => ({ ...previous, ...patch, day: date }))
     }
-    void counts();void month()
-    return()=>controller.abort()
-  },[date])
+    async function counts() {
+      try {
+        const result = await readApi<{
+          outstandingQuotes: number | null
+          quoteError?: string
+        }>('/api/servicem8/dashboard-counts', controller.signal)
+        update({
+          quotes: result.outstandingQuotes,
+          quoteStatus:
+            result.outstandingQuotes === null ? 'Unavailable' : 'ServiceM8',
+        })
+      } catch {
+        update({ quotes: null, quoteStatus: 'Unavailable' })
+      }
+    }
+    async function month() {
+      let sum = 0
+      try {
+        for (
+          let start = date.slice(0, 7) + '-01';
+          start <= date;
+          start = shiftDay(start, 7)
+        ) {
+          const end = shiftDay(start, 6) < date ? shiftDay(start, 6) : date
+          const result = await loadInvoices(start, end, controller.signal)
+          const total = invoiceTotal(result, start, end)
+          if (total === null) {
+            update({ month: null, monthStatus: 'Incomplete billing' })
+            return
+          }
+          sum += total
+        }
+        update({ month: sum, monthStatus: 'ServiceM8' })
+      } catch {
+        update({ month: null, monthStatus: 'Unavailable' })
+      }
+    }
+    void counts()
+    void month()
+    return () => controller.abort()
+  }, [date])
   const jobs = new Map(data?.jobs.map((j) => [j.id, j]))
   const activities = (data?.activities || []).filter((a) => {
     const j = jobs.get(a.jobId)
     return !j?.excluded && (!isJob(j) || j.status !== 'Quote')
   })
-  const resolved = !!data && !data.scheduleError && !loading && !enriching &&
-    (data.activities || []).every(a => jobs.has(a.jobId))
-  const work = activities.filter(a=>isJob(jobs.get(a.jobId)))
-  const activeCount = resolved ? new Set(work.map(a=>a.jobId)).size : null
-  const remainingCount = resolved ? new Set(work.filter(a=>{const j=jobs.get(a.jobId);return isJob(j)&&j.status==='Work Order'}).map(a=>a.jobId)).size : null
+  const resolved =
+    !!data &&
+    !data.scheduleError &&
+    !loading &&
+    !enriching &&
+    (data.activities || []).every((a) => jobs.has(a.jobId))
+  const work = activities.filter((a) => isJob(jobs.get(a.jobId)))
+  const activeCount = resolved ? new Set(work.map((a) => a.jobId)).size : null
+  const remainingCount = resolved
+    ? new Set(
+        work
+          .filter((a) => {
+            const j = jobs.get(a.jobId)
+            return isJob(j) && j.status === 'Work Order'
+          })
+          .map((a) => a.jobId),
+      ).size
+    : null
   const connected = !!data && !data.scheduleError
-  const current = commercial.day===date?commercial:{quotes:null,quoteStatus:'Loading',month:null,monthStatus:'Loading'}
-  const liveValue = (title:string) => {
-    switch(title){
-      case 'Jobs Scheduled Today':return activeCount===null?'—':String(activeCount)
-      case 'Jobs Remaining Today':return remainingCount===null?'—':String(remainingCount)
-      case 'Expected Revenue Today':return money(summary.total)
-      case 'Revenue — Month to Date':return money(current.month)
-      case 'Outstanding Quotations':return current.quotes===null?'—':String(current.quotes)
-      default:return '—'
+  const current =
+    commercial.day === date
+      ? commercial
+      : {
+          quotes: null,
+          quoteStatus: 'Loading',
+          month: null,
+          monthStatus: 'Loading',
+        }
+  const liveValue = (title: string) => {
+    switch (title) {
+      case 'Jobs Scheduled Today':
+        return activeCount === null ? '—' : String(activeCount)
+      case 'Jobs Remaining Today':
+        return remainingCount === null ? '—' : String(remainingCount)
+      case 'Expected Revenue Today':
+        return money(summary.total)
+      case 'Revenue — Month to Date':
+        return money(current.month)
+      case 'Outstanding Quotations':
+        return current.quotes === null ? '—' : String(current.quotes)
+      default:
+        return '—'
     }
   }
-  const liveStatus = (title:string) => {
-    if(title==='Revenue — Month to Date')return current.monthStatus
-    if(title==='Outstanding Quotations')return current.quoteStatus
-    if(title==='Expected Revenue Today')return loading||enriching?'Loading':summary.complete?'ServiceM8':connected?'Incomplete billing':'Unavailable'
-    if(title==='Jobs Scheduled Today'||title==='Jobs Remaining Today')return loading||enriching?'Loading':resolved?'ServiceM8':'Unavailable'
+  const liveStatus = (title: string) => {
+    if (title === 'Revenue — Month to Date') return current.monthStatus
+    if (title === 'Outstanding Quotations') return current.quoteStatus
+    if (title === 'Expected Revenue Today')
+      return loading || enriching
+        ? 'Loading'
+        : summary.complete
+          ? 'ServiceM8'
+          : connected
+            ? 'Incomplete billing'
+            : 'Unavailable'
+    if (title === 'Jobs Scheduled Today' || title === 'Jobs Remaining Today')
+      return loading || enriching
+        ? 'Loading'
+        : resolved
+          ? 'ServiceM8'
+          : 'Unavailable'
     return 'Source not connected'
   }
   return (
@@ -155,7 +233,8 @@ export default function Dashboard() {
         <div>
           <h2>A clear view starts here.</h2>
           <p>
-            Your operational overview, drawing on the ServiceM8 diary and billing records where available.
+            Your operational overview, drawing on the ServiceM8 diary and
+            billing records where available.
           </p>
         </div>
         <Link to="/integrations">
@@ -335,10 +414,10 @@ export default function Dashboard() {
           <div className="capacity-copy">
             <CalendarDays size={22} />
             <h3>Make room for what’s next.</h3>
-            <p>
-              Review forward bookings and identify gaps in the diary.
-            </p>
-            <span className="subtle-label">FORWARD REPORTING NOT YET CONNECTED</span>
+            <p>Review forward bookings and identify gaps in the diary.</p>
+            <span className="subtle-label">
+              FORWARD REPORTING NOT YET CONNECTED
+            </span>
           </div>
           <div
             className="capacity-chart"

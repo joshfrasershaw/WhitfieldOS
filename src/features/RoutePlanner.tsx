@@ -32,11 +32,32 @@ interface Job {
 
 export default function RoutePlanner() {
   const [mode, setMode] = useState<'diary' | 'manual'>('diary')
-  return <>
-    <PageHeader title="Route Planner" description="Plan a real engineer diary, improve the order and test additional work." />
-    <div className="wos-tabs" style={{width:'fit-content',marginBottom:16}}><button aria-pressed={mode==='diary'} onClick={()=>setMode('diary')}>ServiceM8 diary</button><button aria-pressed={mode==='manual'} onClick={()=>setMode('manual')}>Manual route</button></div>
-    {mode==='diary'?<DailyRoutePlanner/>:<ManualRoutePlanner/>}
-  </>
+  return (
+    <>
+      <PageHeader
+        title="Route Planner"
+        description="Plan a real engineer diary, improve the order and test additional work."
+      />
+      <div
+        className="wos-tabs"
+        style={{ width: 'fit-content', marginBottom: 16 }}
+      >
+        <button
+          aria-pressed={mode === 'diary'}
+          onClick={() => setMode('diary')}
+        >
+          ServiceM8 diary
+        </button>
+        <button
+          aria-pressed={mode === 'manual'}
+          onClick={() => setMode('manual')}
+        >
+          Manual route
+        </button>
+      </div>
+      {mode === 'diary' ? <DailyRoutePlanner /> : <ManualRoutePlanner />}
+    </>
+  )
 }
 
 function ManualRoutePlanner() {

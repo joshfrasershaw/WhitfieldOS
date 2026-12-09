@@ -399,9 +399,22 @@ export async function invoiceBilling(env: ServiceM8Env, rawIds: string) {
 
 /** Aggregate only, no customer records leave the Worker for this metric. */
 export async function dashboardCounts(env: ServiceM8Env) {
-  const result = await settled(read(env, 'job', "active eq 1 and status eq 'Quote' and quote_sent eq 1"))
+  const result = await settled(
+    read(env, 'job', "active eq 1 and status eq 'Quote' and quote_sent eq 1"),
+  )
   return {
-    outstandingQuotes: result.value ? new Set(result.value.filter(j => validId(j.uuid) && str(j.status) === 'Quote' && Number(j.quote_sent) === 1).map(j => str(j.uuid))).size : null,
+    outstandingQuotes: result.value
+      ? new Set(
+          result.value
+            .filter(
+              (j) =>
+                validId(j.uuid) &&
+                str(j.status) === 'Quote' &&
+                Number(j.quote_sent) === 1,
+            )
+            .map((j) => str(j.uuid)),
+        ).size
+      : null,
     quoteError: result.error,
     checkedAt: new Date().toISOString(),
   }
