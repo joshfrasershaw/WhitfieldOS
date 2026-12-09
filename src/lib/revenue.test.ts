@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { bookedSummary, comparableDay, monday } from './dispatchData'
 import type { DispatchData, Job } from './dispatchData'
-import { futureUninvoiced, growthPercent, weeklyMetrics } from './revenue'
+import { futureUninvoiced, growthPercent, weeklyMetrics, growthGap } from './revenue'
 
 const date = '2026-12-09'
 const job: Job = {
@@ -95,4 +95,11 @@ it('does not count scheduled quotes as booked or forecast revenue', () => {
   expect(bookedSummary(withQuote, date, date).total).toBe(0)
   expect(bookedSummary(withQuote, date, date).count).toBe(0)
   expect(futureUninvoiced(withQuote, date, date, new Set())).toBe(0)
+})
+
+it('requires only enough revenue to beat the comparable period', () => {
+  expect(growthGap(1255700, 453500)).toBe(0)
+  expect(growthGap(453500, 453500)).toBe(1)
+  expect(growthGap(400000, 453500)).toBe(53501)
+  expect(growthGap(400000, null)).toBeNull()
 })
