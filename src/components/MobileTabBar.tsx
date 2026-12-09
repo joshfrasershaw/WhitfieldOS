@@ -75,7 +75,7 @@ export default function MobileTabBar() {
     setLens(Math.round(p))
     setPreview(Math.round(p))
   }
-  function move(e: PointerEvent<HTMLDivElement>) {
+  function move(e: PointerEvent<HTMLElement>) {
     const g = gesture.current
     if (!g || g.id !== e.pointerId) return
     if (Math.abs(e.clientX - g.initialX) > 5) g.moved = true
@@ -85,7 +85,7 @@ export default function MobileTabBar() {
     setLens(p)
     setPreview(Math.round(p))
   }
-  function finish(e: PointerEvent<HTMLDivElement>, cancelled = false) {
+  function finish(e: PointerEvent<HTMLElement>, cancelled = false) {
     const g = gesture.current
     if (!g || g.id !== e.pointerId) return
     gesture.current = null
