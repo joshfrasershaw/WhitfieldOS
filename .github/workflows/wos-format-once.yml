@@ -1,7 +1,7 @@
-name: Format and validate WhitfieldOS personal diary
+name: Validate WhitfieldOS mobile design system
 on:
   push:
-    branches: [main]
+    branches: [main, feat/mobile-design-system]
     paths: ['.github/workflows/wos-format-once.yml']
 permissions:
   contents: write
@@ -17,7 +17,7 @@ jobs:
       - run: npm ci
       - name: Format changed source files
         run: |
-          npx prettier --write index.html package.json eslint.config.js public/manifest.webmanifest public/sw.js scripts/pwa-icons.mjs src/mobile.css tests/mobile-app.spec.ts tests/diary-preferences.spec.ts src/lib/diaryPreferences.ts src/lib/diaryPreferences.test.ts tests/route-map.spec.ts src/config/navigation.test.ts src/components/Layout.tsx src/config/navigation.ts src/features/Dashboard.tsx src/features/DailyRoutePlanner.tsx src/features/RoutePlanner.tsx src/lib/dailyRoute.ts src/lib/dailyRoute.test.ts src/lib/routeGeometry.ts src/lib/routeGeometry.test.ts src/lib/roadRoute.ts src/lib/roadRoute.test.ts worker/roadRouting.ts src/features/dispatch.css src/features/Dispatch.tsx src/features/DispatchMap.tsx src/features/RevenuePerformance.tsx src/features/PeriodComparison.tsx src/lib/periodComparison.ts src/lib/periodComparison.test.ts src/features/ServiceM8Connection.tsx src/lib/dispatchData.ts src/lib/dispatchMap.ts src/lib/dispatchMap.test.ts src/lib/revenue.test.ts src/lib/revenue.ts src/main.tsx vite.config.ts worker/dispatch.test.ts worker/dispatch.ts worker/index.ts worker/servicem8.ts wrangler.jsonc
+          npx prettier --write index.html package.json eslint.config.js public/manifest.webmanifest public/sw.js scripts/pwa-icons.mjs src/mobile.css src/components/AdaptiveSheet.tsx src/lib/useViewState.ts tests/mobile-design.spec.ts tests/mobile-app.spec.ts tests/diary-preferences.spec.ts src/lib/diaryPreferences.ts src/lib/diaryPreferences.test.ts tests/route-map.spec.ts src/config/navigation.test.ts src/components/Layout.tsx src/config/navigation.ts src/features/Dashboard.tsx src/features/DailyRoutePlanner.tsx src/features/RoutePlanner.tsx src/lib/dailyRoute.ts src/lib/dailyRoute.test.ts src/lib/routeGeometry.ts src/lib/routeGeometry.test.ts src/lib/roadRoute.ts src/lib/roadRoute.test.ts worker/roadRouting.ts src/features/dispatch.css src/features/Dispatch.tsx src/features/DispatchMap.tsx src/features/RevenuePerformance.tsx src/features/PeriodComparison.tsx src/lib/periodComparison.ts src/lib/periodComparison.test.ts src/features/ServiceM8Connection.tsx src/lib/dispatchData.ts src/lib/dispatchMap.ts src/lib/dispatchMap.test.ts src/lib/revenue.test.ts src/lib/revenue.ts src/main.tsx vite.config.ts worker/dispatch.test.ts worker/dispatch.ts worker/index.ts worker/servicem8.ts wrangler.jsonc
           git diff --check
       - name: Verify production build before committing formatting
         run: npm run build
@@ -25,10 +25,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html package.json eslint.config.js public/manifest.webmanifest public/sw.js scripts/pwa-icons.mjs src/mobile.css tests/mobile-app.spec.ts tests/diary-preferences.spec.ts src/lib/diaryPreferences.ts src/lib/diaryPreferences.test.ts tests/route-map.spec.ts src/config/navigation.test.ts src/components/Layout.tsx src/config/navigation.ts src/features/Dashboard.tsx src/features/DailyRoutePlanner.tsx src/features/RoutePlanner.tsx src/lib/dailyRoute.ts src/lib/dailyRoute.test.ts src/lib/routeGeometry.ts src/lib/routeGeometry.test.ts src/lib/roadRoute.ts src/lib/roadRoute.test.ts worker/roadRouting.ts src/features/dispatch.css src/features/Dispatch.tsx src/features/DispatchMap.tsx src/features/RevenuePerformance.tsx src/features/PeriodComparison.tsx src/lib/periodComparison.ts src/lib/periodComparison.test.ts src/features/ServiceM8Connection.tsx src/lib/dispatchData.ts src/lib/dispatchMap.ts src/lib/dispatchMap.test.ts src/lib/revenue.test.ts src/lib/revenue.ts src/main.tsx vite.config.ts worker/dispatch.test.ts worker/dispatch.ts worker/index.ts worker/servicem8.ts wrangler.jsonc
+          git add index.html package.json eslint.config.js public/manifest.webmanifest public/sw.js scripts/pwa-icons.mjs src/mobile.css src/components/AdaptiveSheet.tsx src/lib/useViewState.ts tests/mobile-design.spec.ts tests/mobile-app.spec.ts tests/diary-preferences.spec.ts src/lib/diaryPreferences.ts src/lib/diaryPreferences.test.ts tests/route-map.spec.ts src/config/navigation.test.ts src/components/Layout.tsx src/config/navigation.ts src/features/Dashboard.tsx src/features/DailyRoutePlanner.tsx src/features/RoutePlanner.tsx src/lib/dailyRoute.ts src/lib/dailyRoute.test.ts src/lib/routeGeometry.ts src/lib/routeGeometry.test.ts src/lib/roadRoute.ts src/lib/roadRoute.test.ts worker/roadRouting.ts src/features/dispatch.css src/features/Dispatch.tsx src/features/DispatchMap.tsx src/features/RevenuePerformance.tsx src/features/PeriodComparison.tsx src/lib/periodComparison.ts src/lib/periodComparison.test.ts src/features/ServiceM8Connection.tsx src/lib/dispatchData.ts src/lib/dispatchMap.ts src/lib/dispatchMap.test.ts src/lib/revenue.test.ts src/lib/revenue.ts src/main.tsx vite.config.ts worker/dispatch.test.ts worker/dispatch.ts worker/index.ts worker/servicem8.ts wrangler.jsonc
           if ! git diff --cached --quiet; then
             git commit -m "Format ServiceM8 dispatch and reporting source"
-            git push origin HEAD:main
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
       - run: npm run lint
       - run: npm run format:check
@@ -36,5 +36,5 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Verify route map overlays in mobile and desktop browsers
-        run: npx playwright test tests/route-map.spec.ts tests/diary-preferences.spec.ts
+        run: npx playwright test tests/route-map.spec.ts tests/diary-preferences.spec.ts tests/mobile-design.spec.ts
       - run: npm run test:e2e
