@@ -589,3 +589,186 @@
     bottom: 27px;
   }
 }
+
+/* Dispatch map: geographic context recedes; operational markers take priority. */
+.wos-map-tiles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.wos-map-muted .wos-map-tiles {
+  filter: saturate(0.56) contrast(0.85) brightness(1.08);
+}
+.wos-map-style {
+  margin-left: auto;
+}
+.wos-job-pin,
+.wos-engineer-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 3;
+  padding: 0;
+  overflow: visible;
+}
+.wos-job-pin {
+  --pin: #2b79cf;
+  width: 32px;
+  height: 38px;
+  justify-content: flex-start;
+}
+.wos-job-pin.completed, .wos-legend-chip.completed { --pin: #328d50; }
+.wos-job-pin.quote, .wos-legend-chip.quote { --pin: #ce791e; }
+.wos-job-pin.unknown, .wos-legend-chip.unknown { --pin: #68787e; }
+.wos-job-pin > span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid white;
+  border-radius: 50% 50% 50% 8px;
+  background: var(--pin);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  transform: rotate(-45deg);
+  box-shadow: 0 2px 5px #25343a44;
+}
+/* Keep the letter upright while the pointer shape remains unobtrusive. */
+.wos-job-pin > span {
+  border-radius: 50%;
+  transform: none;
+}
+.wos-job-pin:not(.cluster)::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  bottom: 1px;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 8px solid var(--pin);
+}
+.wos-job-pin small {
+  position: absolute;
+  top: 31px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  white-space: nowrap;
+  background: white;
+  color: #263740;
+  font-size: 11px;
+  font-weight: 650;
+  padding: 3px 5px;
+  border-radius: 3px;
+  box-shadow: 0 1px 4px #0002;
+}
+.wos-job-pin:hover,
+.wos-job-pin.selected,
+.wos-job-pin:focus-visible { z-index: 8; }
+.wos-job-pin:hover small,
+.wos-job-pin.selected small,
+.wos-job-pin:focus-visible small { display: block; }
+.wos-job-pin.cluster {
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+  background: #546774;
+  border: 2px solid white;
+  color: white;
+  font-size: 14px;
+  font-weight: 750;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px #25343a44;
+}
+.wos-engineer-pin {
+  z-index: 6;
+  transform: translate(-50%, -50%);
+}
+.wos-engineer-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: white;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 7px #26374055;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.wos-engineer-avatar b { font-size: 10px; margin-top: -1px; }
+.wos-engineer-pin small {
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+  color: #293d48;
+  text-shadow: 0 0 3px #fff, 1px 1px 2px #fff, -1px -1px 2px #fff;
+  background: #ffffffdb;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+.wos-engineer-pin.selected .wos-engineer-avatar { outline: 3px solid #71b0ff; }
+.wos-map-zoom, .wos-map-filters, .wos-map-attribution { z-index: 12; }
+.wos-map-filters {
+  gap: 4px;
+  padding: 5px 6px;
+  box-shadow: 0 1px 5px #0002;
+  flex-wrap: wrap;
+  max-width: calc(100% - 12px);
+}
+.wos-map-filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 550;
+  padding: 3px 5px;
+  white-space: nowrap;
+}
+.wos-map-filters button[aria-pressed='false'] { opacity: .45; text-decoration: line-through; }
+.wos-legend-chip {
+  --pin: #2b79cf;
+  display: inline-grid;
+  place-items: center;
+  background: var(--pin);
+  color: #fff;
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+  font-weight: 750;
+  flex-shrink: 0;
+}
+.wos-legend-chip.staff { --pin: #375e8a; }
+.wos-map-info {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 13;
+  max-width: min(310px, calc(100% - 65px));
+  max-height: 55%;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid #d6e0e3;
+  background: #fff;
+  border-radius: 7px;
+  box-shadow: 0 3px 14px #24394325;
+  cursor: default;
+  font-size: 12px;
+}
+.wos-map-info header { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 7px; }
+.wos-map-info header button { display: grid; place-items: center; min-width: 24px; min-height: 24px; }
+.wos-map-info p { margin: 0; line-height: 1.5; }
+.wos-cluster-row { display: flex; align-items: center; gap: 6px; text-align: left; padding: 8px 0; border-top: 1px solid #e2e8eb; width: 100%; }
+.wos-postcode-pin { position: absolute; transform: translate(-50%, -50%); z-index: 9; color: #8a4679; pointer-events: none; display: flex; flex-direction: column; align-items: center; }
+.wos-postcode-pin svg { background: white; border-radius: 50%; box-shadow: 0 1px 6px #0003; }
+.wos-postcode-pin small { background: #fff; padding: 3px; border-radius: 3px; white-space: nowrap; font-size: 10px; }
+.wos-job.quote { background: #fff1df; border-left-color: #ce791e; color: #754713; }
+@media(max-width: 600px) { .wos-map-filters { bottom: 25px; } .wos-map-attribution { bottom: 3px; } .wos-map-style { margin-left: 0; } }
