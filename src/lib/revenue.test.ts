@@ -86,3 +86,10 @@ describe('revenue calculations', () => {
     expect(growthPercent(1255700, 0)).toBeNull()
   })
 })
+
+it('does not count scheduled quotes as booked or forecast revenue', () => {
+  const withQuote: DispatchData = { ...data, jobs: [{ ...job, status: 'Quote', valuePence: null }] }
+  expect(bookedSummary(withQuote, date, date).total).toBe(0)
+  expect(bookedSummary(withQuote, date, date).count).toBe(0)
+  expect(futureUninvoiced(withQuote, date, date, new Set())).toBe(0)
+})
