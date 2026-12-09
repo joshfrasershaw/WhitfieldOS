@@ -427,60 +427,122 @@ export async function dashboardCounts(env: ServiceM8Env) {
 /** One bounded bulk line-item scan, not thousands of per-job requests.
  * Only aggregate financial metrics are returned to authenticated staff. */
 export async function revenueComparison(env: ServiceM8Env, date: string) {
-  if (!safeDate(date) || date < '2001-01-01' || date > new Date().toISOString().slice(0, 10))
+  if (
+    !safeDate(date) ||
+    date < '2001-01-01' ||
+    date > new Date().toISOString().slice(0, 10)
+  )
     return { ok: false as const, status: 400, code: 'invalid_reporting_date' }
   const periods = comparisonPeriods(date)
   function envelope(ranges: DateRange[]): DateRange {
     return {
-      start: ranges.map(r => r.start).sort()[0],
-      end: ranges.map(r => r.end).sort().at(-1)!,
+      start: ranges.map((r) => r.start).sort()[0],
+      end: ranges
+        .map((r) => r.end)
+        .sort()
+        .at(-1)!,
     }
   }
   async function index(range: DateRange) {
-    const result = await settled(read(env, 'job',
-      "active eq 1 and invoice_date gt '" + shift(range.start, -1) +
-      " 23:59:59' and invoice_date lt '" + shift(range.end, 1) + " 00:00:00'"))
+    const result = await settled(
+      read(
+        env,
+        'job',
+        "active eq 1 and invoice_date gt '" +
+          shift(range.start, -1) +
+          " 23:59:59' and invoice_date lt '" +
+          shift(range.end, 1) +
+          " 00:00:00'",
+      ),
+    )
     if (!result.value) return { rows: null, error: result.error }
-    const rows = [...new Map(result.value.filter(j =>
-      validId(j.uuid) && allowedStatus(j) && str(j.invoice_date).slice(0,10) >= range.start &&
-      str(j.invoice_date).slice(0,10) <= range.end
-    ).map(j => [str(j.uuid), j])).values()]
+    const rows = [
+      ...new Map(
+        result.value
+          .filter(
+            (j) =>
+              validId(j.uuid) &&
+              allowedStatus(j) &&
+              str(j.invoice_date).slice(0, 10) >= range.start &&
+              str(j.invoice_date).slice(0, 10) <= range.end,
+          )
+          .map((j) => [str(j.uuid), j]),
+      ).values(),
+    ]
     return { rows, error: null }
   }
-  const current = await index(envelope(periods.map(p => p.current)))
-  const prior = await index(envelope(periods.map(p => p.prior)))
-  const jobs = new Map([...(current.rows ?? []), ...(prior.rows ?? [])].map(j => [str(j.uuid), j]))
+  const current = await index(envelope(periods.map((p) => p.current)))
+  const prior = await index(envelope(periods.map((p) => p.prior)))
+  const jobs = new Map(
+    [...(current.rows ?? []), ...(prior.rows ?? [])].map((j) => [
+      str(j.uuid),
+      j,
+    ]),
+  )
   const byJob = new Map<string, RecordRow[]>()
   const errors = [current.error, prior.error].filter((e): e is string => !!e)
   let billingComplete = true
   if (jobs.size) {
-    const scan = await settled(read(env, 'jobmaterial', 'active eq 1', {
-      // At most 45 upstream requests across the two indexes and billing scan.
-      maxPages: 35,
-      consume(page) {
-        for (const line of page) {
-          const id = str(line.job_uuid)
-          if (!jobs.has(id)) continue
-          const rows = byJob.get(id) ?? []
-          rows.push({ uuid: line.uuid, price: line.price, quantity: line.quantity })
-          byJob.set(id, rows)
-        }
-      }
-    }))
-    if (scan.error) { billingComplete = false; errors.push(scan.error) }
+    const scan = await settled(
+      read(env, 'jobmaterial', 'active eq 1', {
+        // At most 45 upstream requests across the two indexes and billing scan.
+        maxPages: 35,
+        consume(page) {
+          for (const line of page) {
+            const id = str(line.job_uuid)
+            if (!jobs.has(id)) continue
+            const rows = byJob.get(id) ?? []
+            rows.push({
+              uuid: line.uuid,
+              price: line.price,
+              quantity: line.quantity,
+            })
+            byJob.set(id, rows)
+          }
+        },
+      }),
+    )
+    if (scan.error) {
+      billingComplete = false
+      errors.push(scan.error)
+    }
   }
   const values = new Map<string, number | null>()
   for (const [id, job] of jobs) {
     const lines = byJob.get(id) ?? []
-    values.set(id, !billingComplete ? null : lines.length ? netPence(lines) :
-      str(job.status) === 'Completed' && num(job.total_invoice_amount) === 0 ? 0 : null)
+    values.set(
+      id,
+      !billingComplete
+        ? null
+        : lines.length
+          ? netPence(lines)
+          : str(job.status) === 'Completed' &&
+              num(job.total_invoice_amount) === 0
+            ? 0
+            : null,
+    )
   }
   function normalise(rows: RecordRow[] | null): ComparisonJob[] | null {
-    return rows?.map(j => ({ id: str(j.uuid), day: str(j.invoice_date).slice(0,10), valuePence: values.get(str(j.uuid)) ?? null })) ?? null
+    return (
+      rows?.map((j) => ({
+        id: str(j.uuid),
+        day: str(j.invoice_date).slice(0, 10),
+        valuePence: values.get(str(j.uuid)) ?? null,
+      })) ?? null
+    )
   }
-  const currentRows = normalise(current.rows), priorRows = normalise(prior.rows)
-  return { ok: true as const, data: {
-    checkedAt: new Date().toISOString(), errors: [...new Set(errors)],
-    periods: periods.map(p => ({ ...p, currentMetrics: periodMetrics(currentRows, p.current), priorMetrics: periodMetrics(priorRows, p.prior) })),
-  }}
+  const currentRows = normalise(current.rows),
+    priorRows = normalise(prior.rows)
+  return {
+    ok: true as const,
+    data: {
+      checkedAt: new Date().toISOString(),
+      errors: [...new Set(errors)],
+      periods: periods.map((p) => ({
+        ...p,
+        currentMetrics: periodMetrics(currentRows, p.current),
+        priorMetrics: periodMetrics(priorRows, p.prior),
+      })),
+    },
+  }
 }

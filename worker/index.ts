@@ -78,8 +78,13 @@ export default {
       if (!(await verifyStaffAccess(request, env)))
         return json({ error: 'staff_sign_in_required' }, 401)
       if (pathname === '/api/servicem8/revenue-comparison') {
-        const result = await revenueComparison(env, url.searchParams.get('date') || '')
-        return result.ok ? json(result.data) : json({ error: result.code }, result.status)
+        const result = await revenueComparison(
+          env,
+          url.searchParams.get('date') || '',
+        )
+        return result.ok
+          ? json(result.data)
+          : json({ error: result.code }, result.status)
       }
       if (pathname === '/api/servicem8/dashboard-counts')
         return json(await dashboardCounts(env))
