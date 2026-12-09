@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useViewState } from '../lib/useViewState'
+import { useViewState, useReportDate } from '../lib/useViewState'
 import { loadDiaryPreferences, visibleStaff } from '../lib/diaryPreferences'
 import type { RoadResult } from '../lib/roadRoute'
 import {
@@ -46,7 +46,7 @@ type Candidate = {
 }
 
 export default function DailyRoutePlanner() {
-  const [date, setDate] = useViewState('routes.date', londonDay)
+  const [date, setDate] = useReportDate('routes.date', londonDay)
   const [staffId, setStaffId] = useViewState('routes.staff', '')
   const [mode, setMode] = useViewState<'suggested' | 'booked'>(
     'routes.order',
