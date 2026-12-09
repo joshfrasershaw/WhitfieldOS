@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { resolvePostcode } from '../lib/routing'
+import { project, unproject, zoomAt, markerStatus, engineerName } from '../lib/dispatchMap'
+import type { Camera, Point } from '../lib/dispatchMap'
 import { LocateFixed, Minus, Plus, Search, X, HardHat } from 'lucide-react'
 
 export type MapMarker = {
@@ -12,37 +14,7 @@ export type MapMarker = {
   status?: string
   locationAt?: string
 }
-type Point = { x: number; y: number }
-type Camera = { lat: number; lng: number; zoom: number }
 const region = { lat: 52.78, lng: -2.67, zoom: 10 }
-const scale = (z: number) => 256 * 2 ** z
-const clampZoom = (z: number) => Math.max(3, Math.min(18, z))
-function project(lat: number, lng: number, z: number): Point {
-  const a = (Math.max(-85, Math.min(85, lat)) * Math.PI) / 180
-  return {
-    x: ((lng + 180) / 360) * scale(z),
-    y: ((1 - Math.log(Math.tan(a) + 1 / Math.cos(a))) / Math.PI) / 2 * scale(z),
-  }
-}
-function unproject(p: Point, z: number) {
-  return {
-    lng: (p.x / scale(z)) * 360 - 180,
-    lat: (Math.atan(Math.sinh(Math.PI * (1 - (2 * p.y) / scale(z)))) * 180) / Math.PI,
-  }
-}
-export function zoomAt(camera: Camera, nextZoom: number, offset: Point): Camera {
-  const zoom = clampZoom(nextZoom)
-  const c = project(camera.lat, camera.lng, camera.zoom)
-  const ratio = 2 ** (zoom - camera.zoom)
-  return { ...unproject({ x: (c.x + offset.x) * ratio - offset.x, y: (c.y + offset.y) * ratio - offset.y }, zoom), zoom }
-}
-export function markerStatus(status?: string) {
-  if (status === 'Completed') return { code: 'C', name: 'Completed', className: 'completed' }
-  if (status === 'Quote') return { code: 'Q', name: 'Quote', className: 'quote' }
-  if (status === 'Work Order') return { code: 'W', name: 'Booked work', className: 'work' }
-  return { code: '?', name: 'Unknown status', className: 'unknown' }
-}
-export const engineerName = (name: string) => name.replace(/^\([^)]*\)\s*-?\s*/, '').trim()
 const shortName = (name: string) => engineerName(name).split(/\s+/)[0] || 'Engineer'
 function Avatar({ marker }: { marker: MapMarker }) {
   const palette = ['#375e8a', '#276b65', '#795b8e', '#94613c']
@@ -151,8 +123,11 @@ export default function DispatchMap({ markers, onSelect, selectedId }: { markers
         {groups.map(g => {
           const m=g.items[0].marker
           const status=markerStatus(m.status)
-          return g.items.length>1 ? <button key={g.items.map(p=>p.marker.id).join('|')} className="wos-job-pin cluster" type="button" style={{left:g.x,top:g.y}} aria-label={g.items.length+' nearby jobs'} onClick={()=>{setClusterIds(g.items.map(p=>p.marker.id));onSelect('')}}>{g.items.length}</button> :
-            <button key={m.id} className={'wos-job-pin '+status.className+(selectedId===m.id?' selected':'')} type="button" style={{left:g.x,top:g.y}} onClick={()=>choose(m.id)} title={status.name+' '+m.label+' · '+m.detail} aria-label={status.name+' '+m.label+' '+m.detail}><span>{status.code}</span><small>{m.label}</small></button>
+          const collision=engineers.some(p=>Math.hypot(p.x-g.x,p.y-g.y)<38)
+          const displayX=g.x+(collision?37:0)
+          const tether=collision?<span aria-hidden="true" className="wos-map-tether" style={{left:g.x,top:g.y,width:37}}/>:null
+          return <div key={'group-'+m.id} className="wos-marker-group">{tether}{g.items.length>1 ? <button key={g.items.map(p=>p.marker.id).join('|')} className="wos-job-pin cluster" type="button" style={{left:displayX,top:g.y}} aria-label={g.items.length+' nearby jobs'} onClick={()=>{setClusterIds(g.items.map(p=>p.marker.id));onSelect('')}}>{g.items.length}</button> :
+            <button key={m.id} className={'wos-job-pin '+status.className+(selectedId===m.id?' selected':'')} type="button" style={{left:g.x,top:g.y}} onClick={()=>choose(m.id)} title={status.name+' '+m.label+' · '+m.detail} aria-label={status.name+' '+m.label+' '+m.detail}><span>{status.code}</span><small>{m.label}</small></button>}</div>
         })}
         {engineers.map(({marker:m,x,y}) => <button key={m.id} type="button" className={'wos-engineer-pin'+(selectedId===m.id?' selected':'')} style={{left:x,top:y}} onClick={()=>choose(m.id)} title={m.label+' · '+m.detail} aria-label={m.label+' '+m.detail}><Avatar marker={m}/><small>{shortName(m.label)}</small></button>)}
         {searchPoint&&(()=>{const p=project(searchPoint.lat,searchPoint.lng,zoom);return <div className="wos-postcode-pin" style={{left:p.x-left,top:p.y-top}}><LocateFixed size={22}/><small>{searchPoint.label} · approximate</small></div>})()}
