@@ -440,7 +440,7 @@ export default function Dispatch() {
           value={staffId}
           onChange={(e) => setStaffId(e.target.value)}
         >
-          <option value="">All visible engineers</option>
+          <option value="">All engineers</option>
           {visible.map((s) => (
             <option key={s.id} value={s.id}>
               {engineerName(s.name) || s.name}
@@ -560,11 +560,11 @@ export default function Dispatch() {
               : 'Connection not verified'}
         {error && <span className="wos-warning">{error}</span>}
         {data?.scheduleError && (
-          <span className="wos-warning">Calendar: {data.scheduleError}</span>
+          <span className="wos-warning">{data.scheduleError.includes('_429')?'ServiceM8 request limit reached. Please avoid repeated refreshes.':'Calendar unavailable: '+data.scheduleError}</span>
         )}
         {(liveStaff?.staffError || data?.staffError) && (
           <span className="wos-warning">
-            Staff: {liveStaff?.staffError || data?.staffError}
+            {(liveStaff?.staffError || data?.staffError || '').includes('_429')?'Staff retrieval temporarily limited.':'Staff unavailable: '+(liveStaff?.staffError || data?.staffError)}
           </span>
         )}
       </div>
@@ -656,7 +656,7 @@ export default function Dispatch() {
                   <p className="wos-calendar-empty">
                     {loading
                       ? 'Loading diary…'
-                      : 'No visible engineers. Use Engineers to change your view.'}
+                      : (data?.staffError || data?.scheduleError || error ? 'Engineer diary unavailable. No conclusion can be drawn about bookings.' : 'No visible engineers. Use Engineers to change your view.')}
                   </p>
                 )}
               </div>
@@ -749,7 +749,7 @@ export default function Dispatch() {
                       ? 'Loading engineer diary…'
                       : data?.scheduleError || error
                         ? 'Bookings unavailable. The diary remains ready for connection.'
-                        : 'No visible engineers. Use Engineers to change your view.'}
+                        : (data?.staffError || data?.scheduleError || error ? 'Engineer diary unavailable. No conclusion can be drawn about bookings.' : 'No visible engineers. Use Engineers to change your view.')}
                   </div>
                 )}
               </div>
