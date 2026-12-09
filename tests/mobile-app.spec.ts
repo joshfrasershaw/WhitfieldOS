@@ -113,30 +113,41 @@ test('customer hub opens records, search and recent customers', async ({
   ).toBeVisible()
 })
 
-test('mobile glass navigation tracks drag and supports keyboard and reduced motion',async({page})=>{
-  test.skip((page.viewportSize()?.width||1000)>800,'Mobile tab bar')
-  await page.route('**/api/servicem8/**',route=>route.fulfill({status:503,json:{error:'test_unavailable'}}))
+test('mobile glass navigation tracks drag and supports keyboard and reduced motion', async ({
+  page,
+}) => {
+  test.skip((page.viewportSize()?.width || 1000) > 800, 'Mobile tab bar')
+  await page.route('**/api/servicem8/**', (route) =>
+    route.fulfill({ status: 503, json: { error: 'test_unavailable' } }),
+  )
   await page.goto('/')
-  const nav=page.getByRole('navigation',{name:'Quick navigation'})
-  const home=nav.getByRole('tab',{name:'Home'})
-  const customers=nav.getByRole('tab',{name:'Customers'})
-  await expect(home).toHaveAttribute('aria-selected','true')
+  const nav = page.getByRole('navigation', { name: 'Quick navigation' })
+  const home = nav.getByRole('tab', { name: 'Home' })
+  const customers = nav.getByRole('tab', { name: 'Customers' })
+  await expect(home).toHaveAttribute('aria-selected', 'true')
   await expect(nav.getByRole('tab')).toHaveCount(5)
-  const a=(await home.boundingBox())!,b=(await customers.boundingBox())!
+  const a = (await home.boundingBox())!,
+    b = (await customers.boundingBox())!
   expect(a.height).toBeGreaterThanOrEqual(44)
-  await page.mouse.move(a.x+a.width/2,a.y+a.height/2)
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
   await page.mouse.down()
   await expect(nav.locator('.w-glass-track')).toHaveClass(/is-pressed/)
-  await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:10})
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 10 })
   await expect(customers).toHaveClass('active')
   await expect(page).toHaveURL(/\/$/)
   await page.mouse.up()
   await expect(page).toHaveURL(/\/clients$/)
-  await expect(customers).toHaveAttribute('aria-selected','true')
+  await expect(customers).toHaveAttribute('aria-selected', 'true')
   await customers.focus()
   await page.keyboard.press('ArrowRight')
   await expect(page).toHaveURL(/\/more$/)
-  await page.emulateMedia({reducedMotion:'reduce'})
-  await expect(nav.locator('.w-glass-lens')).toHaveCSS('transition-duration','0s')
-  await expect(nav.getByRole('tab',{name:'More workspaces'})).toHaveCSS('color','rgb(179, 69, 11)')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(nav.locator('.w-glass-lens')).toHaveCSS(
+    'transition-duration',
+    '0s',
+  )
+  await expect(nav.getByRole('tab', { name: 'More workspaces' })).toHaveCSS(
+    'color',
+    'rgb(179, 69, 11)',
+  )
 })

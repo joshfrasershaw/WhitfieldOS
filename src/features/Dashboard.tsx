@@ -678,7 +678,14 @@ export default function Dashboard() {
                 return (
                   <Link
                     className="app-list-row app-diary-preview"
-                    style={{'--w-engineer-tone':engineerTone(a.staffId,data?.staff.find(s=>s.id===a.staffId)?.name)} as CSSProperties}
+                    style={
+                      {
+                        '--w-engineer-tone': engineerTone(
+                          a.staffId,
+                          data?.staff.find((s) => s.id === a.staffId)?.name,
+                        ),
+                      } as CSSProperties
+                    }
                     to={isJob(job) ? '/records/job/' + job.id : diaryLink}
                     state={{ mhFrom: true }}
                     key={a.id}
@@ -705,7 +712,10 @@ export default function Dashboard() {
                           : 'Job details pending'}
                       </strong>
                       <small>
-                        <span className="w-engineer-name">{data?.staff.find((s) => s.id === a.staffId)?.name || 'Engineer unavailable'}</span>{' '}
+                        <span className="w-engineer-name">
+                          {data?.staff.find((s) => s.id === a.staffId)?.name ||
+                            'Engineer unavailable'}
+                        </span>{' '}
                         · {isJob(job) ? job.status : 'Scheduled'}
                       </small>
                     </span>

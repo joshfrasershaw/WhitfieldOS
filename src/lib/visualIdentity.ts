@@ -6,5 +6,5 @@ export function engineerTone(id: string, name = '') {
   if (!id) return 'var(--w-neutral-strong)'
   let hash = 0
   for (const ch of id) hash = (Math.imul(hash, 31) + ch.charCodeAt(0)) >>> 0
-  return 'var(--w-engineer-' + (3 + hash % 6) + ')'
+  return 'var(--w-engineer-' + (3 + (hash % 6)) + ')'
 }

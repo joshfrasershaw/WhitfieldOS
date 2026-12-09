@@ -569,7 +569,12 @@ export function EngineerScreen() {
             <RowLink
               key={s.id}
               to={'/diary/' + s.id}
-              icon={<HardHat size={23} style={{color:engineerTone(s.id,s.name)}} />}
+              icon={
+                <HardHat
+                  size={23}
+                  style={{ color: engineerTone(s.id, s.name) }}
+                />
+              }
             >
               <strong>{engineerName(s.name) || s.name}</strong>
               {s.status && <small>{s.status}</small>}
@@ -613,7 +618,7 @@ function JobRow({ job }: { job: DiaryRow }) {
           : location.state?.mhOrigin,
       }}
       className="mh-job-row"
-      style={{'--w-engineer-tone':job.staffTone} as CSSProperties}
+      style={{ '--w-engineer-tone': job.staffTone } as CSSProperties}
     >
       <Status status={job.status} />
       <div className="mh-job-main">
@@ -778,7 +783,10 @@ export function EngineerDiary() {
             chosenIds === null || staff.length > 1
               ? engineerName(staff.find((s) => s.id === a.staffId)?.name || '')
               : '',
-          staffTone: engineerTone(a.staffId,staff.find(s=>s.id===a.staffId)?.name),
+          staffTone: engineerTone(
+            a.staffId,
+            staff.find((s) => s.id === a.staffId)?.name,
+          ),
           value: j?.valuePence,
         },
       ] as const
@@ -892,7 +900,10 @@ export function EngineerDiary() {
           </button>
           {people.map((s) => (
             <label key={s.id} className="mh-picker-row">
-              <HardHat size={21} style={{color:engineerTone(s.id,s.name)}} />
+              <HardHat
+                size={21}
+                style={{ color: engineerTone(s.id, s.name) }}
+              />
               <span>{engineerName(s.name) || s.name}</span>
               <input
                 type="checkbox"

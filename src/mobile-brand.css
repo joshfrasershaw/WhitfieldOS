@@ -17,108 +17,201 @@
     --color-line: var(--w-line);
     --color-workspace: var(--w-bg);
   }
-  .workspace, .mh-screen, .wos-geographic-planner, .app-routes {
+  .workspace,
+  .mh-screen,
+  .wos-geographic-planner,
+  .app-routes {
     color: var(--w-ink);
   }
-  .workspace h1, .workspace h2, .workspace h3,
-  .mh-header h1, .app-home-heading h1, .mh-customer-hub .mh-group h2 {
+  .workspace h1,
+  .workspace h2,
+  .workspace h3,
+  .mh-header h1,
+  .app-home-heading h1,
+  .mh-customer-hub .mh-group h2 {
     color: var(--w-ink);
   }
-  .mh-group h2 { color: var(--w-muted); }
-  .mh-header { background: var(--w-bg); }
-  .mh-list, .mh-icon, .mh-search, .mh-timeline, .mh-engineer-picker,
-  .app-home-date, .app-surface, .workspace main .panel,
-  .app-routes .wos-route-toolbar, .app-routes .wos-route-list {
-    background: var(--w-surface);
-  }
-  .mh-list, .mh-engineer-picker, .app-home-postcode,
-  .app-routes .wos-route-find, .workspace main .app-routes .app-route-panel {
-    border-radius: var(--w-radius-card);
-  }
-  .mh-row, .mh-job-row, .mh-field, .mh-billing-line, .mh-picker-row,
-  .mh-pref, .mh-photo-row, .mh-hour, .app-home-engineers a,
-  .app-today-stats a+a, .app-home-remaining-heading,
-  .app-routes .app-route-panel .panel-head, .wos-route-list-row {
-    border-color: var(--w-line);
-  }
-  .mh-row-content small, .mh-job-main small, .mh-billing-line small,
-  .mh-aside, .mh-note, .mh-week small, .mh-date-label, .mh-hour span,
-  .mh-job-main p, .mh-job-heading p, .mh-photo-row small,
-  .mh-sms-bubble small, .app-source, .app-home-note, .app-home-engineers small,
-  .app-home-remaining-heading small, .app-list-row small, .app-list-empty,
-  .app-route-metrics, .wos-route-list header p, .wos-route-list-row small,
-  .wos-route-state, .wos-route-fixed, .wos-route-view small,
-  .wos-route-map-controls, .wos-route-fit small, .wos-route-fit span,
-  .wos-route-selected span, .wos-geographic-planner .wos-route-find small,
-  .app-routes .tool-help, .app-routes .tool-meta {
+  .mh-group h2 {
     color: var(--w-muted);
   }
-  .mh-chevron { color: var(--w-muted); }
-  .mh-date-label label, .mh-week button:not(.mh-icon),
-  .mh-search input, .mh-edit-form input, .mh-edit-form textarea,
-  .mh-picker-row, .app-home-job-time b {
+  .mh-header {
+    background: var(--w-bg);
+  }
+  .mh-list,
+  .mh-icon,
+  .mh-search,
+  .mh-timeline,
+  .mh-engineer-picker,
+  .app-home-date,
+  .app-surface,
+  .workspace main .panel,
+  .app-routes .wos-route-toolbar,
+  .app-routes .wos-route-list {
+    background: var(--w-surface);
+  }
+  .mh-list,
+  .mh-engineer-picker,
+  .app-home-postcode,
+  .app-routes .wos-route-find,
+  .workspace main .app-routes .app-route-panel {
+    border-radius: var(--w-radius-card);
+  }
+  .mh-row,
+  .mh-job-row,
+  .mh-field,
+  .mh-billing-line,
+  .mh-picker-row,
+  .mh-pref,
+  .mh-photo-row,
+  .mh-hour,
+  .app-home-engineers a,
+  .app-today-stats a + a,
+  .app-home-remaining-heading,
+  .app-routes .app-route-panel .panel-head,
+  .wos-route-list-row {
+    border-color: var(--w-line);
+  }
+  .mh-row-content small,
+  .mh-job-main small,
+  .mh-billing-line small,
+  .mh-aside,
+  .mh-note,
+  .mh-week small,
+  .mh-date-label,
+  .mh-hour span,
+  .mh-job-main p,
+  .mh-job-heading p,
+  .mh-photo-row small,
+  .mh-sms-bubble small,
+  .app-source,
+  .app-home-note,
+  .app-home-engineers small,
+  .app-home-remaining-heading small,
+  .app-list-row small,
+  .app-list-empty,
+  .app-route-metrics,
+  .wos-route-list header p,
+  .wos-route-list-row small,
+  .wos-route-state,
+  .wos-route-fixed,
+  .wos-route-view small,
+  .wos-route-map-controls,
+  .wos-route-fit small,
+  .wos-route-fit span,
+  .wos-route-selected span,
+  .wos-geographic-planner .wos-route-find small,
+  .app-routes .tool-help,
+  .app-routes .tool-meta {
+    color: var(--w-muted);
+  }
+  .mh-chevron {
+    color: var(--w-muted);
+  }
+  .mh-date-label label,
+  .mh-week button:not(.mh-icon),
+  .mh-search input,
+  .mh-edit-form input,
+  .mh-edit-form textarea,
+  .mh-picker-row,
+  .app-home-job-time b {
     color: var(--w-ink);
   }
-  .mh-icon, .mh-text-button, .mh-external, .mh-field a,
-  .mh-edit-icon, .mh-hub-header .mh-icon, .mh-engineer-title svg,
-  .app-home-date button, .app-home-date-picker, .app-home-sync button,
-  .app-more-tools button, .app-settings-link, .app-section-heading>a,
-  .app-routes .wos-route-date-actions button, .app-routes .wos-control,
-  .app-routes .job-list-item a, .wos-map-legend button,
-  .app-routes .wos-route-toolbar>label>span svg {
+  .mh-icon,
+  .mh-text-button,
+  .mh-external,
+  .mh-field a,
+  .mh-edit-icon,
+  .mh-hub-header .mh-icon,
+  .mh-engineer-title svg,
+  .app-home-date button,
+  .app-home-date-picker,
+  .app-home-sync button,
+  .app-more-tools button,
+  .app-settings-link,
+  .app-section-heading > a,
+  .app-routes .wos-route-date-actions button,
+  .app-routes .wos-control,
+  .app-routes .job-list-item a,
+  .wos-map-legend button,
+  .app-routes .wos-route-toolbar > label > span svg {
     color: var(--w-action);
   }
-  .mh-primary, .app-routes .wos-route-find-button,
-  .app-routes .app-route-add, .workspace main .button:not(.secondary):not(.ghost) {
+  .mh-primary,
+  .app-routes .wos-route-find-button,
+  .app-routes .app-route-add,
+  .workspace main .button:not(.secondary):not(.ghost) {
     background: var(--w-action);
     border-color: var(--w-action);
     color: var(--w-surface);
   }
-  .mh-primary:active, .app-routes .wos-route-find-button:hover,
+  .mh-primary:active,
+  .app-routes .wos-route-find-button:hover,
   .workspace main .button:not(.secondary):not(.ghost):active {
     background: var(--w-action-pressed);
     border-color: var(--w-action-pressed);
     color: var(--w-surface);
   }
-  .mh-search:focus-within, .mh-edit-form input:focus,
-  .mh-edit-form textarea:focus, .app-home-date-picker:focus-within,
-  .workspace a:focus-visible, .workspace button:focus-visible,
-  .workspace input:focus-visible, .workspace select:focus-visible {
+  .mh-search:focus-within,
+  .mh-edit-form input:focus,
+  .mh-edit-form textarea:focus,
+  .app-home-date-picker:focus-within,
+  .workspace a:focus-visible,
+  .workspace button:focus-visible,
+  .workspace input:focus-visible,
+  .workspace select:focus-visible {
     outline-color: var(--w-action);
   }
-  .mh-pref input, .mh-picker-row input, .wos-route-fixed input {
+  .mh-pref input,
+  .mh-picker-row input,
+  .wos-route-fixed input {
     accent-color: var(--w-action);
   }
-  .mh-row:active, .mh-job-row:active, .mh-picker-row[aria-pressed=true],
-  .mh-photo-row[aria-pressed=true], .app-home-date button:active,
-  .app-home-date .app-home-today, .app-home-sync button,
-  .sidebar .nav-item.active, .sidebar .nav-item:hover {
+  .mh-row:active,
+  .mh-job-row:active,
+  .mh-picker-row[aria-pressed='true'],
+  .mh-photo-row[aria-pressed='true'],
+  .app-home-date button:active,
+  .app-home-date .app-home-today,
+  .app-home-sync button,
+  .sidebar .nav-item.active,
+  .sidebar .nav-item:hover {
     background: var(--w-action-soft);
     color: var(--w-action-pressed);
   }
-  .mh-segments button, .mh-conversation-tabs button, .app-period-tabs button {
+  .mh-segments button,
+  .mh-conversation-tabs button,
+  .app-period-tabs button {
     color: var(--w-muted);
   }
-  .mh-segments, .mh-conversation-tabs, .app-period-tabs,
-  .app-routes .app-route-modes, .workspace main .wos-tabs,
-  .app-home-remaining-heading, .mh-sms-bubble {
+  .mh-segments,
+  .mh-conversation-tabs,
+  .app-period-tabs,
+  .app-routes .app-route-modes,
+  .workspace main .wos-tabs,
+  .app-home-remaining-heading,
+  .mh-sms-bubble {
     background: var(--w-neutral-soft);
   }
-  .mh-segments button[aria-pressed=true],
-  .mh-conversation-tabs button[aria-pressed=true],
-  .app-period-tabs button[aria-pressed=true],
-  .workspace main .wos-tabs button[aria-pressed=true],
-  .app-routes .app-route-modes button[aria-pressed=true] {
+  .mh-segments button[aria-pressed='true'],
+  .mh-conversation-tabs button[aria-pressed='true'],
+  .app-period-tabs button[aria-pressed='true'],
+  .workspace main .wos-tabs button[aria-pressed='true'],
+  .app-routes .app-route-modes button[aria-pressed='true'] {
     background: var(--w-surface);
     color: var(--w-action);
   }
-  .mh-week button[aria-pressed=true] b {
+  .mh-week button[aria-pressed='true'] b {
     background: var(--w-action);
     color: var(--w-surface);
   }
-  .mh-field small { color: var(--w-muted); }
-  .mh-edit-form input, .mh-edit-form textarea, .app-routes .wos-route-toolbar select,
-  .app-routes .wos-route-toolbar input, .app-routes .wos-route-find input {
+  .mh-field small {
+    color: var(--w-muted);
+  }
+  .mh-edit-form input,
+  .mh-edit-form textarea,
+  .app-routes .wos-route-toolbar select,
+  .app-routes .wos-route-toolbar input,
+  .app-routes .wos-route-find input {
     background: var(--w-surface);
     color: var(--w-ink);
     border-color: var(--w-line);
@@ -134,7 +227,9 @@
     color: var(--w-ink);
   }
   .mh-screen .mh-row-icon:has(.lucide-wallet),
-  .mh-screen .mh-billing-line b { color: var(--w-success); }
+  .mh-screen .mh-billing-line b {
+    color: var(--w-success);
+  }
   .mh-screen .mh-contact-actions a,
   .mh-screen .mh-contact-actions a:has(svg) svg,
   .mh-screen .mh-row-icon:has(.lucide-calendar-plus),
@@ -143,17 +238,31 @@
   }
   .mh-screen .mh-row-icon:has(.lucide-file-text),
   .mh-screen .mh-row-icon:has(.lucide-users),
-  .mh-screen .mh-row-icon:has(.lucide-contact-round) { color: var(--w-info); }
+  .mh-screen .mh-row-icon:has(.lucide-contact-round) {
+    color: var(--w-info);
+  }
   .mh-screen .mh-row-icon:has(.lucide-clock),
-  .mh-screen .mh-row-icon:has(.lucide-sliders-horizontal) { color: var(--w-muted); }
-  .mh-sms-bubble.outbound { color: var(--w-info-deep); background: var(--w-info-soft); }
-  .mh-photo-preview, .app-more-avatar { background: var(--w-neutral-soft); }
-  .mh-notice, .offline-banner {
+  .mh-screen .mh-row-icon:has(.lucide-sliders-horizontal) {
+    color: var(--w-muted);
+  }
+  .mh-sms-bubble.outbound {
+    color: var(--w-info-deep);
+    background: var(--w-info-soft);
+  }
+  .mh-photo-preview,
+  .app-more-avatar {
+    background: var(--w-neutral-soft);
+  }
+  .mh-notice,
+  .offline-banner {
     color: var(--w-progress);
     background: var(--w-progress-soft);
     border-radius: var(--w-radius-md);
   }
-  .mh-notice:has(button), .app-home-error, .wos-warning, .tool-error {
+  .mh-notice:has(button),
+  .app-home-error,
+  .wos-warning,
+  .tool-error {
     color: var(--w-danger);
     background: var(--w-danger-soft);
     border-color: var(--w-danger);
@@ -168,71 +277,196 @@
     background: var(--w-info);
     color: var(--w-info-on);
   }
-  .app-daily-home .app-revenue-hero:active { background: var(--w-info-deep); }
-  .app-daily-home .app-revenue-hero>small,
-  .app-daily-home .app-revenue-hero>span small,
-  .app-home-yoy .is-neutral { color: var(--w-info-secondary); }
-  .app-home-yoy .is-up { color: var(--w-success-on-blue); }
-  .app-home-yoy .is-down { color: var(--w-danger-on-blue); }
-  .app-home-periods { background: var(--w-info-deep); }
-  .app-home-periods button { color: var(--w-info-secondary); }
-  .app-home-periods button[aria-pressed=true] {
+  .app-daily-home .app-revenue-hero:active {
+    background: var(--w-info-deep);
+  }
+  .app-daily-home .app-revenue-hero > small,
+  .app-daily-home .app-revenue-hero > span small,
+  .app-home-yoy .is-neutral {
+    color: var(--w-info-secondary);
+  }
+  .app-home-yoy .is-up {
+    color: var(--w-success-on-blue);
+  }
+  .app-home-yoy .is-down {
+    color: var(--w-danger-on-blue);
+  }
+  .app-home-periods {
+    background: var(--w-info-deep);
+  }
+  .app-home-periods button {
+    color: var(--w-info-secondary);
+  }
+  .app-home-periods button[aria-pressed='true'] {
     background: var(--w-surface);
     color: var(--w-action);
   }
-  .app-daily-home .app-today-stats strong { color: var(--w-info); }
+  .app-daily-home .app-today-stats strong {
+    color: var(--w-info);
+  }
   .app-daily-home .app-today-stats a:nth-child(2) strong,
-  .app-home-engineers strong.is-complete { color: var(--w-success); }
-  .app-home-engineers strong { color: var(--w-muted); }
-  .app-home-engineers strong.is-outstanding { color: var(--w-info); }
-  .app-home-remaining-heading { color: var(--w-ink); }
-  .app-home-postcode, .app-routes .wos-route-find,
+  .app-home-engineers strong.is-complete {
+    color: var(--w-success);
+  }
+  .app-home-engineers strong {
+    color: var(--w-muted);
+  }
+  .app-home-engineers strong.is-outstanding {
+    color: var(--w-info);
+  }
+  .app-home-remaining-heading {
+    color: var(--w-ink);
+  }
+  .app-home-postcode,
+  .app-routes .wos-route-find,
   .app-routes .wos-route-fit {
     background: var(--w-action-soft);
     color: var(--w-action-ink);
     border-color: var(--w-action-soft);
   }
-  .app-home-postcode small, .app-routes .wos-route-find label,
-  .app-routes .wos-route-find small, .app-routes .wos-route-fit small,
-  .app-routes .wos-route-fit span { color: var(--w-action-ink); }
-  .app-routes .wos-route-toolbar>label>span { color: var(--w-ink); }
-  .app-routes .app-route-remove { color: var(--w-danger); background: transparent; }
-  .app-routes .wos-route-list-row.selected { background: var(--w-info-soft); }
-  .app-routes .wos-route-state { color: var(--w-success); }
+  .app-home-postcode small,
+  .app-routes .wos-route-find label,
+  .app-routes .wos-route-find small,
+  .app-routes .wos-route-fit small,
+  .app-routes .wos-route-fit span {
+    color: var(--w-action-ink);
+  }
+  .app-routes .wos-route-toolbar > label > span {
+    color: var(--w-ink);
+  }
+  .app-routes .app-route-remove {
+    color: var(--w-danger);
+    background: transparent;
+  }
+  .app-routes .wos-route-list-row.selected {
+    background: var(--w-info-soft);
+  }
+  .app-routes .wos-route-state {
+    color: var(--w-success);
+  }
 
   /* Keep actual status and staff identity separate. No inferred job statuses. */
-  .mh-status, .app-home-status { --w-row-status: var(--w-neutral-strong); background: var(--w-row-status); color: var(--w-surface); }
-  .mh-status.complete, .app-home-status.completed { --w-row-status: var(--w-success); background: var(--w-row-status); }
-  .mh-status.booked, .app-home-status.work { --w-row-status: var(--w-upcoming); background: var(--w-row-status); }
-  .mh-status.quote, .app-home-status.quote { --w-row-status: var(--w-progress); background: var(--w-row-status); }
-  .mh-status.progress, .app-home-status.progress { background: var(--w-progress); }
-  .mh-status.problem, .app-home-status.problem { background: var(--w-danger); }
-  .mh-job-row, .app-diary-preview { box-shadow: inset 3px 0 var(--w-neutral-strong); }
-  .mh-job-row:has(.mh-status.complete), .app-diary-preview:has(.app-home-status.completed) { box-shadow: inset 3px 0 var(--w-success); }
-  .mh-job-row:has(.mh-status.booked), .app-diary-preview:has(.app-home-status.work) { box-shadow: inset 3px 0 var(--w-upcoming); }
-  .mh-job-row:has(.mh-status.quote), .app-diary-preview:has(.app-home-status.quote) { box-shadow: inset 3px 0 var(--w-progress); }
-  .mh-job-row:has(.mh-status.progress), .app-diary-preview:has(.app-home-status.progress) { box-shadow: inset 3px 0 var(--w-progress); }
-  .mh-job-row:has(.mh-status.problem), .app-diary-preview:has(.app-home-status.problem) { box-shadow: inset 3px 0 var(--w-danger); }
-  .w-engineer-name { color: var(--w-engineer-tone, var(--w-muted)); font-weight: 650; }
-  .mh-event { background: var(--w-info-soft); border-left-color: var(--w-upcoming); color: var(--w-info-deep); box-shadow: inset 0 -3px var(--w-engineer-tone, transparent); }
-  .mh-event.complete { background: var(--w-success-soft); border-left-color: var(--w-success); color: var(--w-success); }
-  .mh-event.quote { background: var(--w-progress-soft); border-left-color: var(--w-progress); color: var(--w-progress); }
-  .wos-job-pin, .wos-legend-chip { --pin: var(--w-upcoming); }
-  .wos-job-pin.completed, .wos-legend-chip.completed { --pin: var(--w-success); }
-  .wos-job-pin.quote, .wos-legend-chip.quote { --pin: var(--w-progress); }
-  .wos-job-pin.unknown, .wos-legend-chip.unknown { --pin: var(--w-neutral-strong); }
-  .wos-engineer-avatar { background-color: var(--w-engineer-tone, var(--w-info)) !important; color: var(--w-surface); }
-  .wos-route-stop-pin, .wos-route-number {
+  .mh-status,
+  .app-home-status {
+    --w-row-status: var(--w-neutral-strong);
+    background: var(--w-row-status);
+    color: var(--w-surface);
+  }
+  .mh-status.complete,
+  .app-home-status.completed {
+    --w-row-status: var(--w-success);
+    background: var(--w-row-status);
+  }
+  .mh-status.booked,
+  .app-home-status.work {
+    --w-row-status: var(--w-upcoming);
+    background: var(--w-row-status);
+  }
+  .mh-status.quote,
+  .app-home-status.quote {
+    --w-row-status: var(--w-progress);
+    background: var(--w-row-status);
+  }
+  .mh-status.progress,
+  .app-home-status.progress {
+    background: var(--w-progress);
+  }
+  .mh-status.problem,
+  .app-home-status.problem {
+    background: var(--w-danger);
+  }
+  .mh-job-row,
+  .app-diary-preview {
+    box-shadow: inset 3px 0 var(--w-neutral-strong);
+  }
+  .mh-job-row:has(.mh-status.complete),
+  .app-diary-preview:has(.app-home-status.completed) {
+    box-shadow: inset 3px 0 var(--w-success);
+  }
+  .mh-job-row:has(.mh-status.booked),
+  .app-diary-preview:has(.app-home-status.work) {
+    box-shadow: inset 3px 0 var(--w-upcoming);
+  }
+  .mh-job-row:has(.mh-status.quote),
+  .app-diary-preview:has(.app-home-status.quote) {
+    box-shadow: inset 3px 0 var(--w-progress);
+  }
+  .mh-job-row:has(.mh-status.progress),
+  .app-diary-preview:has(.app-home-status.progress) {
+    box-shadow: inset 3px 0 var(--w-progress);
+  }
+  .mh-job-row:has(.mh-status.problem),
+  .app-diary-preview:has(.app-home-status.problem) {
+    box-shadow: inset 3px 0 var(--w-danger);
+  }
+  .w-engineer-name {
+    color: var(--w-engineer-tone, var(--w-muted));
+    font-weight: 650;
+  }
+  .mh-event {
+    background: var(--w-info-soft);
+    border-left-color: var(--w-upcoming);
+    color: var(--w-info-deep);
+    box-shadow: inset 0 -3px var(--w-engineer-tone, transparent);
+  }
+  .mh-event.complete {
+    background: var(--w-success-soft);
+    border-left-color: var(--w-success);
+    color: var(--w-success);
+  }
+  .mh-event.quote {
+    background: var(--w-progress-soft);
+    border-left-color: var(--w-progress);
+    color: var(--w-progress);
+  }
+  .wos-job-pin,
+  .wos-legend-chip {
+    --pin: var(--w-upcoming);
+  }
+  .wos-job-pin.completed,
+  .wos-legend-chip.completed {
+    --pin: var(--w-success);
+  }
+  .wos-job-pin.quote,
+  .wos-legend-chip.quote {
+    --pin: var(--w-progress);
+  }
+  .wos-job-pin.unknown,
+  .wos-legend-chip.unknown {
+    --pin: var(--w-neutral-strong);
+  }
+  .wos-engineer-avatar {
+    background-color: var(--w-engineer-tone, var(--w-info)) !important;
+    color: var(--w-surface);
+  }
+  .wos-route-stop-pin,
+  .wos-route-number {
     background: var(--w-upcoming) !important;
     color: var(--w-surface);
     box-shadow: 0 0 0 2px var(--w-engineer-tone, var(--w-upcoming));
   }
-  .wos-route-stop-pin.completed, .wos-route-number.completed { background: var(--w-success) !important; }
-  .wos-route-candidate-pin { color: var(--w-action-ink) !important; }
-  .wos-route-candidate-pin svg { background: var(--w-action-soft) !important; border-color: var(--w-action) !important; }
-  .wos-route-map-legend { color: var(--w-info); }
-  .wos-route-map-legend span:last-child { color: var(--w-action-ink); }
-  .mh-job-badge { background: var(--w-info); color: var(--w-surface); border-radius: var(--w-radius-pill); }
+  .wos-route-stop-pin.completed,
+  .wos-route-number.completed {
+    background: var(--w-success) !important;
+  }
+  .wos-route-candidate-pin {
+    color: var(--w-action-ink) !important;
+  }
+  .wos-route-candidate-pin svg {
+    background: var(--w-action-soft) !important;
+    border-color: var(--w-action) !important;
+  }
+  .wos-route-map-legend {
+    color: var(--w-info);
+  }
+  .wos-route-map-legend span:last-child {
+    color: var(--w-action-ink);
+  }
+  .mh-job-badge {
+    background: var(--w-info);
+    color: var(--w-surface);
+    border-radius: var(--w-radius-pill);
+  }
   /* Liquid glass tab bar. Keep legacy keyboard-hide rules intact by not
      overriding display on the outer bar. Only the tab track changes layout. */
   .workspace .mobile-tabbar {
@@ -242,7 +476,9 @@
     background: var(--w-glass-bar);
     border: 1px solid var(--w-glass-edge);
     color: var(--w-ink);
-    box-shadow: var(--w-glass-lift), inset 0 1px 0 var(--w-glass-edge);
+    box-shadow:
+      var(--w-glass-lift),
+      inset 0 1px 0 var(--w-glass-edge);
     -webkit-backdrop-filter: blur(20px) saturate(1.6);
     backdrop-filter: blur(20px) saturate(1.6);
     overflow: visible;
@@ -250,7 +486,7 @@
   .w-glass-track {
     --w-lens-scale: 1;
     display: grid;
-    grid-template-columns: repeat(5,minmax(0,1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     position: relative;
     isolation: isolate;
     touch-action: none;
@@ -258,7 +494,9 @@
     -webkit-user-select: none;
     min-width: 0;
   }
-  .w-glass-track.is-pressed { --w-lens-scale: 1.17; }
+  .w-glass-track.is-pressed {
+    --w-lens-scale: 1.17;
+  }
   .w-glass-lens {
     position: absolute;
     top: 0;
@@ -269,18 +507,32 @@
     z-index: 0;
     border-radius: var(--w-radius-pill);
     border: 1px solid transparent;
-    background: linear-gradient(var(--w-glass-lens),var(--w-glass-lens)) padding-box, linear-gradient(165deg,var(--w-glass-edge),transparent 65%) border-box;
+    background:
+      linear-gradient(var(--w-glass-lens), var(--w-glass-lens)) padding-box,
+      linear-gradient(165deg, var(--w-glass-edge), transparent 65%) border-box;
     -webkit-backdrop-filter: blur(20px) saturate(1.6);
     backdrop-filter: blur(20px) saturate(1.6);
-    box-shadow: var(--w-glass-shadow), inset 0 1px 2px var(--w-glass-edge);
-    transition: transform 340ms var(--w-spring), box-shadow 180ms ease, background 180ms ease;
+    box-shadow:
+      var(--w-glass-shadow),
+      inset 0 1px 2px var(--w-glass-edge);
+    transition:
+      transform 340ms var(--w-spring),
+      box-shadow 180ms ease,
+      background 180ms ease;
     will-change: transform;
   }
-  .w-glass-track.is-tracking .w-glass-lens { transition: transform 55ms ease-out, box-shadow 180ms ease, background 180ms ease; }
+  .w-glass-track.is-tracking .w-glass-lens {
+    transition:
+      transform 55ms ease-out,
+      box-shadow 180ms ease,
+      background 180ms ease;
+  }
   .w-glass-track.is-pressed .w-glass-lens {
     background: var(--w-glass-lens-pressed);
     border-color: var(--w-glass-edge);
-    box-shadow: var(--w-glass-lift), inset 0 1px 3px var(--w-glass-edge);
+    box-shadow:
+      var(--w-glass-lift),
+      inset 0 1px 3px var(--w-glass-edge);
   }
   .workspace .mobile-tabbar .w-glass-track button {
     position: relative;
@@ -293,17 +545,42 @@
     transition: color 120ms ease;
     transform: none;
   }
-  .workspace .mobile-tabbar .w-glass-track button.active { background: transparent; color: var(--w-action); font-weight: 700; }
-  .workspace .mobile-tabbar .w-glass-track button:focus-visible { outline: 2px solid var(--w-action); outline-offset: -2px; }
-  .workspace .mobile-tabbar .w-glass-track button span { font-size: clamp(9px, 2.7vw, 11px); }
-  .workspace { padding-bottom: calc(92px + env(safe-area-inset-bottom,0px)); }
+  .workspace .mobile-tabbar .w-glass-track button.active {
+    background: transparent;
+    color: var(--w-action);
+    font-weight: 700;
+  }
+  .workspace .mobile-tabbar .w-glass-track button:focus-visible {
+    outline: 2px solid var(--w-action);
+    outline-offset: -2px;
+  }
+  .workspace .mobile-tabbar .w-glass-track button span {
+    font-size: clamp(9px, 2.7vw, 11px);
+  }
+  .workspace {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  }
   @media (prefers-reduced-motion: reduce) {
-    .w-glass-track.is-pressed { --w-lens-scale: 1; }
-    .w-glass-track .w-glass-lens, .w-glass-track.is-tracking .w-glass-lens,
-    .workspace .mobile-tabbar .w-glass-track button { transition: none; }
+    .w-glass-track.is-pressed {
+      --w-lens-scale: 1;
+    }
+    .w-glass-track .w-glass-lens,
+    .w-glass-track.is-tracking .w-glass-lens,
+    .workspace .mobile-tabbar .w-glass-track button {
+      transition: none;
+    }
   }
   @media (prefers-reduced-transparency: reduce) {
-    .workspace .mobile-tabbar { background: var(--w-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
-    .w-glass-track .w-glass-lens, .w-glass-track.is-pressed .w-glass-lens { background: var(--w-action-soft); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .workspace .mobile-tabbar {
+      background: var(--w-surface);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .w-glass-track .w-glass-lens,
+    .w-glass-track.is-pressed .w-glass-lens {
+      background: var(--w-action-soft);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
   }
 }
