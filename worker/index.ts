@@ -123,7 +123,8 @@ export default {
       if (!(await verifyStaffAccess(request, env)))
         return json({ error: 'staff_sign_in_required' }, 401)
       env = await beginProviderRequest(env)
-      if (url.searchParams.get('fresh') === '1') env = { ...env, SM8_FRESH: true }
+      if (url.searchParams.get('fresh') === '1')
+        env = { ...env, SM8_FRESH: true }
       if (pathname === '/api/servicem8/mobile-records') {
         const result = await mobileRecords(env, url)
         return json(result.data, result.status)

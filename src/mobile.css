@@ -1628,55 +1628,287 @@
 }
 
 /* Functional colour and native mobile workspace spacing. */
-.app-home-sync {display:flex;align-items:center;gap:7px}
-.app-home-sync button {display:grid;place-items:center;width:44px;height:44px;border:0;background:#e1ebf4;color:#245b87;border-radius:50%;flex-shrink:0}
-.app-home-sync button:disabled {opacity:.5}
-.app-route-metrics {margin:10px 0;color:#627078;font-size:13px}
-.app-route-metrics summary {cursor:pointer;padding:10px 12px}
-.app-routes .app-route-modes {display:grid;grid-template-columns:1fr 1fr;width:100%;margin-bottom:18px}
-.app-route-modes button {display:flex;align-items:center;justify-content:center;gap:8px}
-.app-routes .app-route-add {background:#27794a;color:#fff}
-.app-routes .app-route-remove {color:#b64141;background:#fbe8e7}
-@media (max-width:800px) {
- .workspace:has(.app-routes) .topbar {display:none}
- .workspace:has(.app-routes)>main {padding-top:calc(16px + env(safe-area-inset-top,0px))}
- .workspace .app-routes .page-heading {margin:0 0 18px}
- .app-routes .page-heading .page-description {display:none}
- .app-routes .app-route-modes {padding:4px;border-radius:17px;background:#e1e6e9}
- .app-routes .app-route-modes button {min-height:48px;line-height:1.25;padding:8px 5px;white-space:normal;font-size:14px}
- .app-routes .app-route-modes button[aria-pressed=true] {background:#fff;color:#245b87;box-shadow:0 1px 4px #26343a12}
- .app-routes .wos-route-toolbar {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start;background:white;border-radius:17px;padding:16px}
- .app-routes .wos-route-toolbar>label {display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;margin:0}
- .app-routes .wos-route-toolbar>label>span {display:flex;align-items:center;gap:6px;height:24px;font-size:13px;font-weight:650;color:#45545c}
- .app-routes .wos-route-toolbar>label>span svg {color:#245b87;flex-shrink:0}
- .app-routes .wos-route-toolbar select,.app-routes .wos-route-toolbar input {width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:46px;font-size:14px;border:1px solid #dce3e7;border-radius:11px;padding:8px;background:#f8fafb}
- .app-routes .wos-route-date-actions {grid-column:1/-1;display:grid;grid-template-columns:44px 1fr 44px 44px;gap:8px;margin:0}
- .app-routes .wos-route-date-actions button {min-height:44px;padding:6px;justify-content:center}
- .app-routes .wos-route-find {margin-top:14px;padding:16px;background:#fff0df;border:0;border-radius:17px}
- .app-routes .wos-route-find label {display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700;color:#87470f}
- .app-routes .wos-route-find>div {display:flex;gap:8px;align-items:center}
- .app-routes .wos-route-find input {flex:1;min-width:0;min-height:46px;font-size:16px;border-radius:11px;padding:10px 12px;background:#fff;border:1px solid #e6ccb1}
- .app-routes .wos-route-find-button {background:#9a591c;color:white;min-height:46px;padding:10px;flex-shrink:0}
- .app-routes .wos-route-find small {display:block;color:#75461f;font-size:12px;line-height:1.4}
- .app-routes .wos-route-view {display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
- .app-routes .wos-route-view .wos-tabs {flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr}
- .app-routes .wos-geographic-map {border-radius:17px;overflow:hidden}
- .app-routes .wos-route-fit {background:#fff0df;border-color:#e7ccb1}
- .app-routes .wos-route-list {padding:16px;border-radius:17px;background:#fff}
- .app-routes .wos-route-list header {flex-wrap:wrap;gap:8px}
- .app-routes .wos-route-list-row {gap:10px;padding:14px 0}
- .app-routes .wos-route-list-row>div {min-width:0;overflow-wrap:anywhere}
- .app-routes .tool-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
- .app-routes .tool-stack {display:grid;gap:16px;min-width:0}
- .workspace main .app-routes .app-route-panel {padding:16px;min-width:0;border-radius:17px;overflow:hidden}
- .app-routes .app-route-panel .panel-head {padding:0 0 14px;margin:0 0 12px;border-bottom:1px solid #e6eaed}
- .app-routes .tool-fields,.app-routes .tool-fields.two {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
- .app-routes .tool-fields label,.app-routes .tool-block-label {display:grid;gap:7px;font-size:14px;font-weight:600;margin:0;min-width:0}
- .app-routes .tool-fields input,.app-routes .tool-block-label textarea {width:100%;min-width:0;max-width:100%;box-sizing:border-box;border-radius:11px;min-height:46px;padding:12px;font-size:16px}
- .app-routes .tool-block-label {margin-top:18px}
- .app-routes .app-route-panel .button {min-height:44px;padding:10px 14px;margin-top:8px}
- .app-routes .app-route-technical {font-size:12px}
- .app-routes .foundation-notice.app-route-technical {display:none}
- .app-routes .route-summary {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .app-routes .route-step {gap:8px;min-width:0}
+.app-home-sync {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.app-home-sync button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: #e1ebf4;
+  color: #245b87;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.app-home-sync button:disabled {
+  opacity: 0.5;
+}
+.app-route-metrics {
+  margin: 10px 0;
+  color: #627078;
+  font-size: 13px;
+}
+.app-route-metrics summary {
+  cursor: pointer;
+  padding: 10px 12px;
+}
+.app-routes .app-route-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  margin-bottom: 18px;
+}
+.app-route-modes button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.app-routes .app-route-add {
+  background: #27794a;
+  color: #fff;
+}
+.app-routes .app-route-remove {
+  color: #b64141;
+  background: #fbe8e7;
+}
+@media (max-width: 800px) {
+  .workspace:has(.app-routes) .topbar {
+    display: none;
+  }
+  .workspace:has(.app-routes) > main {
+    padding-top: calc(16px + env(safe-area-inset-top, 0px));
+  }
+  .workspace .app-routes .page-heading {
+    margin: 0 0 18px;
+  }
+  .app-routes .page-heading .page-description {
+    display: none;
+  }
+  .app-routes .app-route-modes {
+    padding: 4px;
+    border-radius: 17px;
+    background: #e1e6e9;
+  }
+  .app-routes .app-route-modes button {
+    min-height: 48px;
+    line-height: 1.25;
+    padding: 8px 5px;
+    white-space: normal;
+    font-size: 14px;
+  }
+  .app-routes .app-route-modes button[aria-pressed='true'] {
+    background: #fff;
+    color: #245b87;
+    box-shadow: 0 1px 4px #26343a12;
+  }
+  .app-routes .wos-route-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+    background: white;
+    border-radius: 17px;
+    padding: 16px;
+  }
+  .app-routes .wos-route-toolbar > label {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+  }
+  .app-routes .wos-route-toolbar > label > span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    font-size: 13px;
+    font-weight: 650;
+    color: #45545c;
+  }
+  .app-routes .wos-route-toolbar > label > span svg {
+    color: #245b87;
+    flex-shrink: 0;
+  }
+  .app-routes .wos-route-toolbar select,
+  .app-routes .wos-route-toolbar input {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    min-height: 46px;
+    font-size: 14px;
+    border: 1px solid #dce3e7;
+    border-radius: 11px;
+    padding: 8px;
+    background: #f8fafb;
+  }
+  .app-routes .wos-route-date-actions {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: 44px 1fr 44px 44px;
+    gap: 8px;
+    margin: 0;
+  }
+  .app-routes .wos-route-date-actions button {
+    min-height: 44px;
+    padding: 6px;
+    justify-content: center;
+  }
+  .app-routes .wos-route-find {
+    margin-top: 14px;
+    padding: 16px;
+    background: #fff0df;
+    border: 0;
+    border-radius: 17px;
+  }
+  .app-routes .wos-route-find label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 17px;
+    font-weight: 700;
+    color: #87470f;
+  }
+  .app-routes .wos-route-find > div {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .app-routes .wos-route-find input {
+    flex: 1;
+    min-width: 0;
+    min-height: 46px;
+    font-size: 16px;
+    border-radius: 11px;
+    padding: 10px 12px;
+    background: #fff;
+    border: 1px solid #e6ccb1;
+  }
+  .app-routes .wos-route-find-button {
+    background: #9a591c;
+    color: white;
+    min-height: 46px;
+    padding: 10px;
+    flex-shrink: 0;
+  }
+  .app-routes .wos-route-find small {
+    display: block;
+    color: #75461f;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .app-routes .wos-route-view {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin: 14px 0;
+  }
+  .app-routes .wos-route-view .wos-tabs {
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .app-routes .wos-geographic-map {
+    border-radius: 17px;
+    overflow: hidden;
+  }
+  .app-routes .wos-route-fit {
+    background: #fff0df;
+    border-color: #e7ccb1;
+  }
+  .app-routes .wos-route-list {
+    padding: 16px;
+    border-radius: 17px;
+    background: #fff;
+  }
+  .app-routes .wos-route-list header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .app-routes .wos-route-list-row {
+    gap: 10px;
+    padding: 14px 0;
+  }
+  .app-routes .wos-route-list-row > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .app-routes .tool-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .app-routes .tool-stack {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+  }
+  .workspace main .app-routes .app-route-panel {
+    padding: 16px;
+    min-width: 0;
+    border-radius: 17px;
+    overflow: hidden;
+  }
+  .app-routes .app-route-panel .panel-head {
+    padding: 0 0 14px;
+    margin: 0 0 12px;
+    border-bottom: 1px solid #e6eaed;
+  }
+  .app-routes .tool-fields,
+  .app-routes .tool-fields.two {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    min-width: 0;
+  }
+  .app-routes .tool-fields label,
+  .app-routes .tool-block-label {
+    display: grid;
+    gap: 7px;
+    font-size: 14px;
+    font-weight: 600;
+    margin: 0;
+    min-width: 0;
+  }
+  .app-routes .tool-fields input,
+  .app-routes .tool-block-label textarea {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    border-radius: 11px;
+    min-height: 46px;
+    padding: 12px;
+    font-size: 16px;
+  }
+  .app-routes .tool-block-label {
+    margin-top: 18px;
+  }
+  .app-routes .app-route-panel .button {
+    min-height: 44px;
+    padding: 10px 14px;
+    margin-top: 8px;
+  }
+  .app-routes .app-route-technical {
+    font-size: 12px;
+  }
+  .app-routes .foundation-notice.app-route-technical {
+    display: none;
+  }
+  .app-routes .route-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .app-routes .route-step {
+    gap: 8px;
+    min-width: 0;
+  }
 }

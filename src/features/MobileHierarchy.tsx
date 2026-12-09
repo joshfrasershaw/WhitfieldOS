@@ -734,11 +734,21 @@ export function EngineerDiary() {
   const r = useDispatchData(date, date)
   const people = visibleStaff(r.data?.staff || [], loadDiaryPreferences())
   const requested = new URLSearchParams(location.search).get('engineers')
-  const chosenIds = requested !== null ? requested.split(',').filter(Boolean) : staffId === 'all' ? null : [staffId]
-  const staff = people.filter(s=>chosenIds===null||chosenIds.includes(s.id))
-  const [picker,setPicker]=useState(false)
-  const [draft,setDraft]=useState<string[]>([])
-  function openPicker(){setDraft(staff.map(s=>s.id));setPicker(true)}
+  const chosenIds =
+    requested !== null
+      ? requested.split(',').filter(Boolean)
+      : staffId === 'all'
+        ? null
+        : [staffId]
+  const staff = people.filter(
+    (s) => chosenIds === null || chosenIds.includes(s.id),
+  )
+  const [picker, setPicker] = useState(false)
+  const [draft, setDraft] = useState<string[]>([])
+  function openPicker() {
+    setDraft(staff.map((s) => s.id))
+    setPicker(true)
+  }
   const ids = new Set(staff.map((s) => s.id))
   const jobs = new Map((r.data?.jobs || []).filter(isJob).map((j) => [j.id, j]))
   const activities = (r.data?.activities || [])
@@ -761,7 +771,7 @@ export function EngineerDiary() {
           description: j?.description || j?.title || '',
           time: timeLabel(a.start),
           staff:
-            (chosenIds === null || staff.length > 1)
+            chosenIds === null || staff.length > 1
               ? engineerName(staff.find((s) => s.id === a.staffId)?.name || '')
               : '',
           value: j?.valuePence,
@@ -804,7 +814,9 @@ export function EngineerDiary() {
   const title =
     chosenIds === null || (people.length > 1 && staff.length === people.length)
       ? 'All engineers'
-      : staff.length > 1 ? staff.length + ' engineers' : engineerName(staff[0]?.name || 'Engineer diary')
+      : staff.length > 1
+        ? staff.length + ' engineers'
+        : engineerName(staff[0]?.name || 'Engineer diary')
   const actualView =
     new URLSearchParams(location.search).get('view') === 'map' ? 'map' : view
   const navigate = useNavigate()
@@ -821,7 +833,19 @@ export function EngineerDiary() {
   }
   return (
     <Screen
-      title={<button type="button" className="mh-engineer-title" aria-label={'Select engineers: '+title} aria-expanded={picker} disabled={!people.length} onClick={openPicker}>{title}<ChevronDown size={19}/></button>}
+      title={
+        <button
+          type="button"
+          className="mh-engineer-title"
+          aria-label={'Select engineers: ' + title}
+          aria-expanded={picker}
+          disabled={!people.length}
+          onClick={openPicker}
+        >
+          {title}
+          <ChevronDown size={19} />
+        </button>
+      }
       back="/diary"
       action={
         <button
@@ -833,12 +857,73 @@ export function EngineerDiary() {
         </button>
       }
     >
-      {picker&&<section className="mh-engineer-picker" aria-label="Choose engineers">
-        <div className="mh-picker-heading"><strong>Choose engineers</strong><button type="button" className="mh-text-button" onClick={()=>setPicker(false)}>Cancel</button></div>
-        <button type="button" className="mh-picker-row" aria-pressed={people.every(s=>draft.includes(s.id))} onClick={()=>setDraft(people.every(s=>draft.includes(s.id))?[]:people.map(s=>s.id))}><Users size={21}/><span>All engineers</span>{people.every(s=>draft.includes(s.id))&&<Check size={20}/>}</button>
-        {people.map(s=><label key={s.id} className="mh-picker-row"><HardHat size={21}/><span>{engineerName(s.name)||s.name}</span><input type="checkbox" checked={draft.includes(s.id)} onChange={e=>setDraft(v=>e.target.checked?[...v,s.id]:v.filter(id=>id!==s.id))}/></label>)}
-        <button type="button" className="mh-primary" disabled={!draft.length} onClick={()=>{const params=new URLSearchParams(location.search);params.set('date',date);if(people.every(s=>draft.includes(s.id)))params.delete('engineers');else params.set('engineers',draft.join(','));navigate({pathname:'/diary/all',search:params.toString()},{replace:true,state:location.state});setSelected('');setPicker(false)}}>Show {draft.length} {draft.length===1?'engineer':'engineers'}</button>
-      </section>}
+      {picker && (
+        <section className="mh-engineer-picker" aria-label="Choose engineers">
+          <div className="mh-picker-heading">
+            <strong>Choose engineers</strong>
+            <button
+              type="button"
+              className="mh-text-button"
+              onClick={() => setPicker(false)}
+            >
+              Cancel
+            </button>
+          </div>
+          <button
+            type="button"
+            className="mh-picker-row"
+            aria-pressed={people.every((s) => draft.includes(s.id))}
+            onClick={() =>
+              setDraft(
+                people.every((s) => draft.includes(s.id))
+                  ? []
+                  : people.map((s) => s.id),
+              )
+            }
+          >
+            <Users size={21} />
+            <span>All engineers</span>
+            {people.every((s) => draft.includes(s.id)) && <Check size={20} />}
+          </button>
+          {people.map((s) => (
+            <label key={s.id} className="mh-picker-row">
+              <HardHat size={21} />
+              <span>{engineerName(s.name) || s.name}</span>
+              <input
+                type="checkbox"
+                checked={draft.includes(s.id)}
+                onChange={(e) =>
+                  setDraft((v) =>
+                    e.target.checked
+                      ? [...v, s.id]
+                      : v.filter((id) => id !== s.id),
+                  )
+                }
+              />
+            </label>
+          ))}
+          <button
+            type="button"
+            className="mh-primary"
+            disabled={!draft.length}
+            onClick={() => {
+              const params = new URLSearchParams(location.search)
+              params.set('date', date)
+              if (people.every((s) => draft.includes(s.id)))
+                params.delete('engineers')
+              else params.set('engineers', draft.join(','))
+              navigate(
+                { pathname: '/diary/all', search: params.toString() },
+                { replace: true, state: location.state },
+              )
+              setSelected('')
+              setPicker(false)
+            }}
+          >
+            Show {draft.length} {draft.length === 1 ? 'engineer' : 'engineers'}
+          </button>
+        </section>
+      )}
       <div className="mh-context">
         <div className="mh-segments" aria-label="Diary view">
           {(

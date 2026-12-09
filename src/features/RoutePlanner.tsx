@@ -56,19 +56,21 @@ export default function RoutePlanner() {
         description="Plan a real engineer diary, improve the order and test additional work."
       />
       <div
-        className="wos-tabs app-route-modes" role="group" aria-label="Route planning mode"
+        className="wos-tabs app-route-modes"
+        role="group"
+        aria-label="Route planning mode"
       >
         <button
           aria-pressed={mode === 'diary'}
           onClick={() => setMode('diary')}
         >
-          <CalendarDays size={20}/> Engineer diary
+          <CalendarDays size={20} /> Engineer diary
         </button>
         <button
           aria-pressed={mode === 'manual'}
           onClick={() => setMode('manual')}
         >
-          <MapPin size={20}/> Build a route
+          <MapPin size={20} /> Build a route
         </button>
       </div>
       {mode === 'diary' ? <DailyRoutePlanner /> : <ManualRoutePlanner />}
@@ -212,7 +214,10 @@ function ManualRoutePlanner() {
       </div>
       <div className="tool-grid">
         <div className="tool-stack">
-          <Panel title="Start and finish" className="app-route-panel route-endpoints">
+          <Panel
+            title="Start and finish"
+            className="app-route-panel route-endpoints"
+          >
             <div className="tool-fields two">
               <label>
                 Start postcode
@@ -344,7 +349,10 @@ function ManualRoutePlanner() {
               </p>
             )}
           </Panel>
-          <Panel title="Postcode accuracy · optional" className="app-route-panel app-route-technical">
+          <Panel
+            title="Postcode accuracy · optional"
+            className="app-route-panel app-route-technical"
+          >
             <p className="tool-help">
               <strong>
                 {OUTCODE_COUNT.toLocaleString('en-GB')} postcode districts
@@ -499,7 +507,10 @@ function ManualRoutePlanner() {
               </>
             )}
           </Panel>
-          <Panel title="How the optimiser works" className="app-route-panel app-route-technical">
+          <Panel
+            title="How the optimiser works"
+            className="app-route-panel app-route-technical"
+          >
             <div className="tool-explainer">
               <p>
                 <strong>Pure code:</strong> for up to ten jobs, the shortest

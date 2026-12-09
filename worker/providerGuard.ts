@@ -1,6 +1,10 @@
 // Worker-internal only. No customer data is persisted in the shared edge cache.
 type Guard = { scope: string; remaining: number; cooldown: boolean }
-export type GuardedEnv = { SERVICEM8_API_KEY?: string; SM8_GUARD?: Guard; SM8_FRESH?: boolean }
+export type GuardedEnv = {
+  SERVICEM8_API_KEY?: string
+  SM8_GUARD?: Guard
+  SM8_FRESH?: boolean
+}
 const aggregates = new Map<string, { expires: number; value: unknown }>()
 const states = new Map<string, { until: number; calls: number[] }>()
 function state(scope: string) {

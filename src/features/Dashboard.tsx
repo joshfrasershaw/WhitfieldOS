@@ -109,10 +109,16 @@ export default function Dashboard() {
   const dateQuery = '?date=' + date
   const diaryLink = '/diary/all' + dateQuery
   const revenueLink = '/revenue-performance' + dateQuery
-  const { data, loading, enriching, error, reload } = useDispatchData(date, date)
-  const [syncVersion,setSyncVersion] = useState(0)
+  const { data, loading, enriching, error, reload } = useDispatchData(
+    date,
+    date,
+  )
+  const [syncVersion, setSyncVersion] = useState(0)
   const comparisonFresh = useRef(0)
-  function sync(){ reload(); setSyncVersion(v=>v+1) }
+  function sync() {
+    reload()
+    setSyncVersion((v) => v + 1)
+  }
   const summary = bookedSummary(data, date, date)
   const [period, setPeriod] = useState<PeriodKey>('day')
   const reportDate = period === 'day' ? date : date > today ? today : date
@@ -138,7 +144,8 @@ export default function Dashboard() {
       try {
         const params = new URLSearchParams({ date: reportDate, period })
         if (period === 'day') params.set('priorOnly', '1')
-        if(syncVersion>comparisonFresh.current && period!=='day') params.set('fresh','1')
+        if (syncVersion > comparisonFresh.current && period !== 'day')
+          params.set('fresh', '1')
         const result = await readApi<{ periods: PeriodResult[] }>(
           '/api/servicem8/revenue-comparison?' + params,
           controller.signal,
@@ -160,7 +167,7 @@ export default function Dashboard() {
         if (!controller.signal.aborted)
           setComparison({ key: reportKey, result: null })
       } finally {
-        if(!controller.signal.aborted) comparisonFresh.current=syncVersion
+        if (!controller.signal.aborted) comparisonFresh.current = syncVersion
         window.clearTimeout(timer)
       }
     }
@@ -169,7 +176,16 @@ export default function Dashboard() {
       controller.abort()
       window.clearTimeout(timer)
     }
-  }, [mobile, period, reportDate, reportKey, ready, syncVersion, loading, enriching])
+  }, [
+    mobile,
+    period,
+    reportDate,
+    reportKey,
+    ready,
+    syncVersion,
+    loading,
+    enriching,
+  ])
   const compared = comparison?.key === reportKey ? comparison.result : null
   const priorRevenue = compared?.priorMetrics.revenue ?? null
   const heroRevenue =
@@ -385,20 +401,31 @@ export default function Dashboard() {
               })}
             </p>
           </div>
-          <div className="app-home-sync"><span className="app-source" role="status">
-            {loading || enriching
-              ? 'Updating…'
-              : connected &&
-                  data?.checkedAt &&
-                  Number.isFinite(Date.parse(data.checkedAt))
-                ? 'Synced ' +
-                  new Date(data.checkedAt).toLocaleTimeString('en-GB', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    timeZone: 'Europe/London',
-                  })
-                : 'Data unavailable'}
-          </span><button type="button" aria-label="Refresh Home" title="Refresh from ServiceM8" disabled={loading||enriching} onClick={sync}><RefreshCw size={19}/></button></div>
+          <div className="app-home-sync">
+            <span className="app-source" role="status">
+              {loading || enriching
+                ? 'Updating…'
+                : connected &&
+                    data?.checkedAt &&
+                    Number.isFinite(Date.parse(data.checkedAt))
+                  ? 'Synced ' +
+                    new Date(data.checkedAt).toLocaleTimeString('en-GB', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      timeZone: 'Europe/London',
+                    })
+                  : 'Data unavailable'}
+            </span>
+            <button
+              type="button"
+              aria-label="Refresh Home"
+              title="Refresh from ServiceM8"
+              disabled={loading || enriching}
+              onClick={sync}
+            >
+              <RefreshCw size={19} />
+            </button>
+          </div>
         </header>
         <div
           className="app-home-date"

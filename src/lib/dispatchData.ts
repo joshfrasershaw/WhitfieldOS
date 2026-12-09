@@ -202,7 +202,9 @@ export function useDispatchData(start: string, end: string, enabled = true) {
     const run = async () => {
       try {
         const initial = await readApi<DispatchData>(
-          '/api/servicem8/dispatch?' + new URLSearchParams({ start, end }) + fresh,
+          '/api/servicem8/dispatch?' +
+            new URLSearchParams({ start, end }) +
+            fresh,
           controller.signal,
         )
         if (
@@ -242,7 +244,8 @@ export function useDispatchData(start: string, end: string, enabled = true) {
             errors: { id: string; code: string }[]
           }>(
             '/api/servicem8/dispatch/jobs?' +
-              new URLSearchParams({ ids: ids.join(',') }) + fresh,
+              new URLSearchParams({ ids: ids.join(',') }) +
+              fresh,
             controller.signal,
           )
           pending = pending.slice(ids.length)

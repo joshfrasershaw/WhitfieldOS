@@ -85,8 +85,12 @@ test('mobile workspace has its own home, floating navigation and retained diary 
   await expect(page.locator('.desktop-build')).toBeHidden()
   await expect(page.locator('.app-revenue-hero strong')).toHaveText('£199.00')
   await expect(page.locator('.topbar')).toBeHidden()
-  const refreshed = page.waitForRequest(req=>req.url().includes('/api/servicem8/dispatch?')&&new URL(req.url()).searchParams.get('fresh')==='1')
-  await page.getByRole('button',{name:'Refresh Home'}).click()
+  const refreshed = page.waitForRequest(
+    (req) =>
+      req.url().includes('/api/servicem8/dispatch?') &&
+      new URL(req.url()).searchParams.get('fresh') === '1',
+  )
+  await page.getByRole('button', { name: 'Refresh Home' }).click()
   await refreshed
   await expect(page.locator('.app-revenue-hero strong')).toHaveText('£199.00')
   await page.getByLabel('Home reporting date').fill('2026-12-09')
@@ -198,15 +202,19 @@ test('mobile workspace has its own home, floating navigation and retained diary 
     .getByRole('link', { name: 'George Whitfield', exact: true })
     .click()
   await page.getByLabel('Diary date', { exact: true }).fill('2026-12-10')
-  await page.getByRole('button',{name:/Select engineers:/}).click()
-  await page.getByRole('checkbox',{name:'Jove Roberts'}).check()
-  await page.getByRole('button',{name:'Show 2 engineers'}).click()
-  await expect(page.getByRole('button',{name:'Select engineers: All engineers'})).toBeVisible()
+  await page.getByRole('button', { name: /Select engineers:/ }).click()
+  await page.getByRole('checkbox', { name: 'Jove Roberts' }).check()
+  await page.getByRole('button', { name: 'Show 2 engineers' }).click()
+  await expect(
+    page.getByRole('button', { name: 'Select engineers: All engineers' }),
+  ).toBeVisible()
   await expect(page.getByLabel('Diary date')).toHaveValue('2026-12-10')
-  await page.getByRole('button',{name:/Select engineers:/}).click()
-  await page.getByRole('checkbox',{name:'Jove Roberts'}).uncheck()
-  await page.getByRole('button',{name:'Show 1 engineer'}).click()
-  await expect(page.getByRole('button',{name:'Select engineers: George Whitfield'})).toBeVisible()
+  await page.getByRole('button', { name: /Select engineers:/ }).click()
+  await page.getByRole('checkbox', { name: 'Jove Roberts' }).uncheck()
+  await page.getByRole('button', { name: 'Show 1 engineer' }).click()
+  await expect(
+    page.getByRole('button', { name: 'Select engineers: George Whitfield' }),
+  ).toBeVisible()
   await page.getByRole('link').filter({ hasText: 'Test appointment' }).click()
   await expect(page.getByRole('heading', { name: 'Job #7000' })).toBeVisible()
   await page.getByRole('button', { name: 'Back', exact: true }).click()

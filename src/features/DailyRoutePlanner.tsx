@@ -305,7 +305,9 @@ export default function DailyRoutePlanner() {
     <section className="wos-geographic-planner">
       <div className="wos-route-toolbar">
         <label>
-          <span><HardHat size={17}/> Engineer</span>
+          <span>
+            <HardHat size={17} /> Engineer
+          </span>
           <select
             aria-label="Route engineer"
             value={engineer?.id || ''}
@@ -323,7 +325,9 @@ export default function DailyRoutePlanner() {
           </select>
         </label>
         <label>
-          <span><CalendarDays size={17}/> Date</span>
+          <span>
+            <CalendarDays size={17} /> Date
+          </span>
           <input
             type="date"
             aria-label="Planning date"
@@ -368,7 +372,9 @@ export default function DailyRoutePlanner() {
           void locate()
         }}
       >
-        <label htmlFor="route-customer-postcode"><MapPin size={20}/> Check a postcode</label>
+        <label htmlFor="route-customer-postcode">
+          <MapPin size={20} /> Check a postcode
+        </label>
         <div>
           <input
             id="route-customer-postcode"
@@ -404,9 +410,7 @@ export default function DailyRoutePlanner() {
             </button>
           )}
         </div>
-        <small>
-          See where the new job fits into this engineer’s day.
-        </small>
+        <small>See where the new job fits into this engineer’s day.</small>
         {searchError && (
           <p role="status" className="wos-warning">
             {searchError}
@@ -454,33 +458,35 @@ export default function DailyRoutePlanner() {
           selectedId={selected}
         />
       </div>
-      <details className="app-route-metrics"><summary>Route estimates</summary><div className="wos-route-quick-summary" role="status">
-        <strong>
-          {road
-            ? minutes(road.seconds) +
-              ' driving · ' +
-              miles(road.metres / 1000) +
-              ' mi'
-            : complete
-              ? miles(routeLength(order)) + ' mi straight line'
-              : 'Route pending'}
-        </strong>
-        <span>
-          {roadPending
-            ? 'Calculating road estimates…'
-            : road
-              ? 'Estimated driving time · excludes live traffic'
-              : roadState.error === 'road_routing_not_configured'
-                ? 'Road distances unavailable'
-                : 'Road estimates unavailable'}
-        </span>
-        {road?.insertion && (
-          <strong className="wos-detour-highlight">
-            {road.insertion.extraSeconds > 0 ? '+' : ''}
-            {minutes(road.insertion.extraSeconds)} additional driving
+      <details className="app-route-metrics">
+        <summary>Route estimates</summary>
+        <div className="wos-route-quick-summary" role="status">
+          <strong>
+            {road
+              ? minutes(road.seconds) +
+                ' driving · ' +
+                miles(road.metres / 1000) +
+                ' mi'
+              : complete
+                ? miles(routeLength(order)) + ' mi straight line'
+                : 'Route pending'}
           </strong>
-        )}
-      </div>
+          <span>
+            {roadPending
+              ? 'Calculating road estimates…'
+              : road
+                ? 'Estimated driving time · excludes live traffic'
+                : roadState.error === 'road_routing_not_configured'
+                  ? 'Road distances unavailable'
+                  : 'Road estimates unavailable'}
+          </span>
+          {road?.insertion && (
+            <strong className="wos-detour-highlight">
+              {road.insertion.extraSeconds > 0 ? '+' : ''}
+              {minutes(road.insertion.extraSeconds)} additional driving
+            </strong>
+          )}
+        </div>
       </details>
       {selectedStop && (
         <div className="wos-route-selected">
