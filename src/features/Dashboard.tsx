@@ -21,18 +21,19 @@ import {
   ClipboardCheck,
 } from 'lucide-react'
 import { Panel, Empty, PageHeader } from '../components/ui'
+import { bookedSummary, isJob, londonDay, money, timeLabel, useDispatchData } from '../lib/dispatchData'
 const kpis = [
   {
     title: 'Active Jobs Today',
-    detail: 'Jobs scheduled for today',
+    detail: 'Distinct jobs scheduled for today',
     icon: Wrench,
-    to: 'jobs',
+    to: 'dispatch',
   },
   {
     title: 'Expected Revenue Today',
-    detail: 'Value of jobs scheduled for today',
+    detail: 'Scheduled completion-day value, ex VAT',
     icon: Wallet,
-    to: 'jobs',
+    to: 'revenue-performance',
   },
   {
     title: 'Engineer Utilisation',
@@ -67,6 +68,15 @@ const kpis = [
 ]
 export default function Dashboard() {
   const now = new Date()
+  const date=londonDay()
+  const {data,loading,enriching,error}=useDispatchData(date,date)
+  const summary=bookedSummary(data,date,date)
+  const jobs=new Map(data?.jobs.map(j=>[j.id,j]))
+  const activities=(data?.activities||[]).filter(a=>!jobs.get(a.jobId)?.excluded)
+  const activeCount=data&&!data.scheduleError?new Set(activities.map(a=>a.jobId)).size:null
+  const connected=!!data&&!data.scheduleError
+  const liveValue=(title:string)=>title==='Active Jobs Today'?(activeCount===null?'—':String(activeCount)):title==='Expected Revenue Today'?money(summary.total):'—'
+  const liveStatus=(title:string)=>['Active Jobs Today','Expected Revenue Today'].includes(title)?loading||enriching?'Loading':connected?(title==='Expected Revenue Today'&&!summary.complete?'Incomplete billing':'ServiceM8'):'Unavailable':'Not connected'
   return (
     <>
       <PageHeader
@@ -109,7 +119,7 @@ export default function Dashboard() {
       <div className="section-label">
         <h2>Business at a glance</h2>
         <span>
-          <span className="hollow-dot" /> Awaiting connected data
+          <span className="hollow-dot" /> {connected?'Operational data available':loading?'Checking ServiceM8':'Awaiting connected data'}
         </span>
       </div>
       <div className="kpi-grid">
@@ -120,7 +130,7 @@ export default function Dashboard() {
               <k.icon size={16} strokeWidth={1.6} />
             </div>
             <div className="kpi-value">
-              —<span>Not connected</span>
+              {liveValue(k.title)}<span>{liveStatus(k.title)}</span>
             </div>
             <p>{k.detail}</p>
             <ArrowUpRight className="kpi-arrow" size={14} />
@@ -153,15 +163,12 @@ export default function Dashboard() {
                   <th>Status</th>
                 </tr>
               </thead>
+              <tbody>{activities.slice(0,10).map(a=>{const j=jobs.get(a.jobId);return <tr key={a.id}><td>{isJob(j)?'#'+j.number+' · '+(j.title||j.area):'Job details pending'}</td><td>{data?.staff.find(s=>s.id===a.staffId)?.name||'Unavailable'}</td><td>{timeLabel(a.start)}</td><td>{isJob(j)?j.status:'Scheduled'}</td></tr>})}</tbody>
             </table>
           </div>
-          <Empty
-            icon={Wrench}
-            title="Ready for the day’s work"
-            description="Your scheduled jobs will appear here when your field operations system is connected."
-          />
+          {!activities.length&&<Empty icon={Wrench} title={connected?'No appointments returned':'Diary unavailable'} description={loading?'Loading today’s bookings…':error||data?.scheduleError||'No scheduled work in the returned data.'}/>}
           <div className="panel-foot">
-            <span className="hollow-dot" /> ServiceM8 not connected{' '}
+            <span className="hollow-dot" /> {connected?'ServiceM8 diary':'ServiceM8 diary unavailable'}{' '}
             <Link to="/jobs">
               Explore jobs <ArrowRight size={13} />
             </Link>
@@ -171,7 +178,7 @@ export default function Dashboard() {
           title="Engineer Locations"
           action={{ label: 'Open dispatch', to: '/dispatch' }}
         >
-          <div className="location-frame">
+          {data?.staff.some(s=>s.point)?<div style={{padding:16}}>{data.staff.filter(s=>s.point&&!s.hidden).map(s=><p key={s.id} style={{marginBottom:10}}><strong>{s.name}</strong><br/><small>Last reported {s.locationAt||'timestamp unavailable'}</small></p>)}<Link to="/dispatch">Open dispatch to see positions</Link></div>:<div className="location-frame">
             <div className="map-grid" />
             <div className="map-road road-one" />
             <div className="map-road road-two" />
@@ -190,7 +197,7 @@ export default function Dashboard() {
                 LOCATION PREVIEW · NO LIVE DATA
               </span>
             </div>
-          </div>
+          </div>}
         </Panel>
         <Panel
           title="Management Attention"
