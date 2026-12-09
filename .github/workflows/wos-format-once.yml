@@ -1,0 +1,36 @@
+name: Format ServiceM8 workspace once
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/wos-format-once.yml']
+permissions:
+  contents: write
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Format changed source files
+        run: |
+          npx prettier --write src/components/Layout.tsx src/config/navigation.ts src/features/Dashboard.tsx src/features/dispatch.css src/features/Dispatch.tsx src/features/DispatchMap.tsx src/features/RevenuePerformance.tsx src/features/ServiceM8Connection.tsx src/lib/dispatchData.ts src/lib/revenue.test.ts src/lib/revenue.ts src/main.tsx vite.config.ts worker/dispatch.test.ts worker/dispatch.ts worker/index.ts worker/servicem8.ts wrangler.jsonc
+          git diff --check
+      - name: Commit formatting only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/components/Layout.tsx src/config/navigation.ts src/features/Dashboard.tsx src/features/dispatch.css src/features/Dispatch.tsx src/features/DispatchMap.tsx src/features/RevenuePerformance.tsx src/features/ServiceM8Connection.tsx src/lib/dispatchData.ts src/lib/revenue.test.ts src/lib/revenue.ts src/main.tsx vite.config.ts worker/dispatch.test.ts worker/dispatch.ts worker/index.ts worker/servicem8.ts wrangler.jsonc
+          if ! git diff --cached --quiet; then
+            git commit -m "Format ServiceM8 dispatch and reporting source"
+            git push origin HEAD:main
+          fi
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
