@@ -6,7 +6,7 @@ export function project(lat: number, lng: number, z: number): Point {
   const a = (Math.max(-85, Math.min(85, lat)) * Math.PI) / 180
   return {
     x: ((lng + 180) / 360) * scale(z),
-    y: ((1 - Math.log(Math.tan(a) + 1 / Math.cos(a))) / Math.PI / 2) * scale(z),
+    y: ((1 - Math.log(Math.tan(a) + 1 / Math.cos(a)) / Math.PI) / 2) * scale(z),
   }
 }
 export function unproject(p: Point, z: number) {
