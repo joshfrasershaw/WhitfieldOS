@@ -592,3 +592,11 @@
     font-size: clamp(9px, 2.7vw, 12px);
   }
 }
+
+.mh-edit-value { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:44px; padding:4px 0; border:0; background:transparent; color:inherit; font:inherit; text-align:left; }
+.mh-edit-value>span:first-child { white-space:pre-line; overflow-wrap:anywhere; min-width:0; }
+.mh-edit-icon { display:flex; align-items:center; color:#245b87; font-size:12px; flex-shrink:0; gap:3px; }
+.mh-edit-form { display:grid; gap:12px; padding-top:6px; }
+.mh-edit-form input,.mh-edit-form textarea { width:100%; min-width:0; box-sizing:border-box; border:1px solid #cbd6db; border-radius:12px; padding:12px; font:inherit; background:#fff; color:#26343a; font-size:16px; }
+.mh-edit-buttons { display:flex; justify-content:flex-end; gap:8px; }
+.mh-edit-buttons button { min-height:44px; border-radius:12px; padding:9px 16px; }
