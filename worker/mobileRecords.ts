@@ -17,6 +17,7 @@ const pence = (v: unknown) => {
   return n === null ? null : Math.round(n * 100)
 }
 const clean = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, '')
+const phoneDigits = (v: string) => v.replace(/\D/g, '').replace(/^0044/, '0').replace(/^44(?=\d{10}$)/, '0')
 const client = (r: Row) => ({
   id: id(r.uuid),
   name: text(r.name, 200),
@@ -109,6 +110,21 @@ export async function mobileRecords(
       const query = (url.searchParams.get('q') || '').trim()
       if (query.length > 100)
         return { status: 400, data: { error: 'invalid_search' } }
+      if (/^[+\d\s().-]+$/.test(query) && phoneDigits(query).length >= 7) {
+        const digits = phoneDigits(query)
+        const p = await page(env, 'companycontact', 'active eq 1', cursor)
+        const ids = [...new Set(p.rows.filter(r =>
+          [r.phone,r.mobile].some(v=>phoneDigits(str(v)).includes(digits))
+        ).map(r=>id(r.company_uuid)).filter(Boolean))]
+        if (ids.length > 10) return {status:400,data:{error:'phone_search_too_broad'}}
+        const clients: ReturnType<typeof client>[] = []
+        for (const companyId of ids) {
+          const record = await page(env,'company',"active eq 1 and uuid eq '"+companyId+"'")
+          const row = record.rows.find(r=>id(r.uuid)===companyId)
+          if (row) clients.push(client(row))
+        }
+        return {status:200,data:{clients,next:p.next}}
+      }
       // Provider supports equality and ranges, not substring queries. Scan bounded pages only, with explicit continuation.
       let next = cursor
       const matches: ReturnType<typeof client>[] = []
