@@ -41,6 +41,8 @@ export type MapRoutePlan = {
   stops: RouteMapPoint[]
   candidate?: RouteMapPoint
   insertionIndex?: number
+  roadGeometry?: {lat:number;lng:number}[][]
+  roadDetour?: {lat:number;lng:number}[][]
 }
 function routeCamera(
   route: MapRoutePlan,
@@ -271,7 +273,7 @@ export default function DispatchMap({
       h.includes(kind) ? h.filter((x) => x !== kind) : [...h, kind],
     )
   }
-  const screenPoint = (p: RouteMapPoint) => {
+  const screenPoint = (p: {lat:number;lng:number}) => {
     const v = project(p.lat, p.lng, zoom)
     return { x: v.x - left, y: v.y - top }
   }
@@ -285,6 +287,10 @@ export default function DispatchMap({
       .at(-1) ?? 0.05
   const scaleWidth = (scaleMiles * 1609.344) / metresPerPixel
   const routePoints = routePlan?.stops.map(screenPoint) ?? []
+  const drawLines = (lines: {lat:number;lng:number}[][]) => lines.map(line=>line.map((p,i)=>{const v=screenPoint(p);return (i===0?'M':'L')+v.x+' '+v.y}).join(' ')).join(' ')
+  const roadPath=routePlan?.roadGeometry?.length?drawLines(routePlan.roadGeometry):''
+  const detourPath=routePlan?.roadDetour?.length?drawLines(routePlan.roadDetour):''
+  const selectedRouteStop=routePlan?.stops.find(s=>s.id===selectedId)
   const newPoint = routePlan?.candidate
     ? screenPoint(routePlan.candidate)
     : null
@@ -311,7 +317,7 @@ export default function DispatchMap({
     >
       {routePlan ? (
         <div className="wos-route-map-controls">
-          <span>Diary route · straight-line guide</span>
+          <span>{routePlan.roadGeometry ? 'Road route · estimated' : 'Diary route · straight-line guide'}</span>
           <button
             className="wos-control icon"
             type="button"
@@ -530,6 +536,11 @@ export default function DispatchMap({
               viewBox={'0 0 ' + size.w + ' ' + size.h}
               aria-hidden="true"
             >
+              {roadPath ? <>
+                <path d={roadPath} fill="none" stroke="#fff" strokeWidth={compactRoute?3.5:4.5} strokeLinejoin="round" strokeLinecap="round"/>
+                <path d={roadPath} fill="none" stroke="#2869a6" strokeWidth={compactRoute?1.8:2.5} strokeLinejoin="round" strokeLinecap="round"/>
+                {detourPath&&<path d={detourPath} fill="none" stroke="#d17b22" strokeWidth={compactRoute?2.5:3} strokeDasharray="5 4" strokeLinejoin="round" strokeLinecap="round"/>}
+              </> : <>
               <polyline
                 points={routePoints.map((p) => p.x + ',' + p.y).join(' ')}
                 fill="none"
@@ -557,6 +568,7 @@ export default function DispatchMap({
                   strokeLinejoin="round"
                 />
               )}
+              </>}
             </svg>
             {routePlan.stops.map((stop, i) => (
               <button
@@ -736,6 +748,7 @@ export default function DispatchMap({
             <Minus size={18} />
           </button>
         </div>
+        {selectedRouteStop&&<div className="wos-route-map-selection"><strong>{selectedRouteStop.label}</strong><button type="button" aria-label="Clear selected stop" onClick={()=>onSelect('')}><X size={14}/></button></div>}
         {(selected || clusterIds.length > 0) && (
           <div className="wos-map-info">
             <header>
@@ -787,7 +800,7 @@ export default function DispatchMap({
         )}
         {routePlan ? (
           <div className="wos-map-legend wos-route-map-legend">
-            <span>● Diary route</span>
+            <span>● {routePlan.roadGeometry ? 'Road route' : 'Diary route'}</span>
             {routePlan.candidate && <span>– – Prospective detour</span>}
           </div>
         ) : (
@@ -816,6 +829,7 @@ export default function DispatchMap({
             <i style={{ width: Math.max(1, scaleWidth) }} />
           </div>
         )}
+        {routePlan?.roadGeometry&&<a className="wos-road-attribution" href="https://www.geoapify.com/" target="_blank" rel="noreferrer">Routing by Geoapify</a>}
         <a
           className="wos-map-attribution"
           href="https://www.openstreetmap.org/copyright"
