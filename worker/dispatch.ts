@@ -62,7 +62,7 @@ export async function dispatchData(env: ServiceM8Env, start: string, end: string
     return {ok:false as const,status:400,code:'invalid_date_range'}
   try {
     const [staff, activities] = await Promise.all([
-      read(env,'staff','active eq 1'),
+      read(env,'staff','active eq 1').then(rows => ({rows, error: null as string | null})).catch((e: unknown) => ({rows: [] as RecordRow[], error: e instanceof Error ? e.message : 'staff_unavailable'})),
       read(env,'jobactivity',"active eq 1 and start_date lt '" + shift(end,1) + " 00:00:00' and end_date gt '" + start + " 00:00:00' and activity_was_scheduled eq 1"),
     ])
     const selected = activities.filter(a => validId(a.uuid) && validId(a.job_uuid) && validId(a.staff_uuid) && str(a.start_date) && str(a.end_date))
@@ -90,11 +90,12 @@ export async function dispatchData(env: ServiceM8Env, start: string, end: string
     const jobIds = new Set(jobs.map(j => j.id))
     return {ok:true as const,data:{
       checkedAt:new Date().toISOString(),
-      staff: staff.filter(s => validId(s.uuid)).map(s => ({
+      staffError: staff.error,
+      staff: [...staff.rows.filter(s => validId(s.uuid)).map(s => ({
         id:str(s.uuid), name:[str(s.first),str(s.last)].filter(Boolean).join(' ') || 'Unnamed staff',
-        point:location(s.gps_latitude,s.gps_longitude),
-        locationAt:str(s.gps_last_updated), status:str(s.status_message).slice(0,100),
-      })),
+        point:location(s.lat,s.lng),
+        locationAt:str(s.geo_timestamp), status:str(s.status_message).slice(0,100),
+      })), ...[...new Set(selected.map(a=>str(a.staff_uuid)))].filter(id=>!staff.rows.some(s=>s.uuid===id)).map((id,i)=>({id,name:'Engineer '+(i+1),point:null,locationAt:'',status:'Staff details unavailable'}))],
       activities:[...new Map(selected.filter(a=>jobIds.has(str(a.job_uuid))).map(a=>[str(a.uuid),{id:str(a.uuid),jobId:str(a.job_uuid),staffId:str(a.staff_uuid),start:str(a.start_date),end:str(a.end_date)}])).values()],
       jobs,
     }}
