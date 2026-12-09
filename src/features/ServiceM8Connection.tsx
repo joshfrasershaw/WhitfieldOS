@@ -64,6 +64,10 @@ export default function ServiceM8Connection({
   const [searching, setSearching] = useState(false)
   const [clients, setClients] = useState<Client[] | null>(null)
   const [searchMessage, setSearchMessage] = useState('')
+  const [audit,setAudit]=useState<{resource:string;ok:boolean;httpStatus?:number;elapsedMs?:number;error?:string;samplePresent?:boolean;observedFields?:string[]}[]|null>(null)
+  const [auditing,setAuditing]=useState(false)
+  const [auditError,setAuditError]=useState('')
+  async function checkResources(){setAuditing(true);setAudit(null);setAuditError('');try{const r=await fetch('/api/servicem8/reporting-audit',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(60000)});const b=await r.json();if(!r.ok||!Array.isArray(b.checks))throw new Error(b.error||'Audit unavailable');setAudit(b.checks)}catch(e){setAuditError(e instanceof Error?e.message:'Audit unavailable')}finally{setAuditing(false)}}
 
   async function checkConnection() {
     setStatus('checking')
@@ -194,6 +198,9 @@ export default function ServiceM8Connection({
           KPIs or automatic caller matching have been connected.
         </p>
       )}
+      <button type="button" className="button secondary" disabled={auditing} onClick={()=>void checkResources()}>{auditing?'Checking resources…':'Test reporting and dispatch resources'}</button>
+      {auditError&&<p role="alert" className="tool-error">{auditError}</p>}
+      {audit&&<div className="sm8-results">{audit.map(c=><div key={c.resource} className="sm8-result"><strong>{c.resource}: {c.ok?'Accessible':'Unavailable'}</strong><span>{c.httpStatus?'HTTP '+c.httpStatus+' · ':''}{c.elapsedMs!==undefined?c.elapsedMs+' ms · ':''}{c.error|| (c.samplePresent?'Sample fields verified':'No sample records')}</span>{c.observedFields&&<small>{c.observedFields.join(', ')}</small>}</div>)}</div>}
       {showSearch && (
         <>
           <div className="sm8-section">
