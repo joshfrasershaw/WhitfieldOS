@@ -802,7 +802,7 @@ export function EngineerDiary() {
   ]
   const chosen = activities.find((a) => a.jobId === selected)
   const title =
-    chosenIds === null || (people.length > 0 && staff.length === people.length)
+    chosenIds === null || (people.length > 1 && staff.length === people.length)
       ? 'All engineers'
       : staff.length > 1 ? staff.length + ' engineers' : engineerName(staff[0]?.name || 'Engineer diary')
   const actualView =
@@ -835,7 +835,7 @@ export function EngineerDiary() {
     >
       {picker&&<section className="mh-engineer-picker" aria-label="Choose engineers">
         <div className="mh-picker-heading"><strong>Choose engineers</strong><button type="button" className="mh-text-button" onClick={()=>setPicker(false)}>Cancel</button></div>
-        <button type="button" className="mh-picker-row" aria-pressed={people.every(s=>draft.includes(s.id))} onClick={()=>setDraft(people.map(s=>s.id))}><Users size={21}/><span>All engineers</span>{people.every(s=>draft.includes(s.id))&&<Check size={20}/>}</button>
+        <button type="button" className="mh-picker-row" aria-pressed={people.every(s=>draft.includes(s.id))} onClick={()=>setDraft(people.every(s=>draft.includes(s.id))?[]:people.map(s=>s.id))}><Users size={21}/><span>All engineers</span>{people.every(s=>draft.includes(s.id))&&<Check size={20}/>}</button>
         {people.map(s=><label key={s.id} className="mh-picker-row"><HardHat size={21}/><span>{engineerName(s.name)||s.name}</span><input type="checkbox" checked={draft.includes(s.id)} onChange={e=>setDraft(v=>e.target.checked?[...v,s.id]:v.filter(id=>id!==s.id))}/></label>)}
         <button type="button" className="mh-primary" disabled={!draft.length} onClick={()=>{const params=new URLSearchParams(location.search);params.set('date',date);if(people.every(s=>draft.includes(s.id)))params.delete('engineers');else params.set('engineers',draft.join(','));navigate({pathname:'/diary/all',search:params.toString()},{replace:true,state:location.state});setSelected('');setPicker(false)}}>Show {draft.length} {draft.length===1?'engineer':'engineers'}</button>
       </section>}
