@@ -76,7 +76,7 @@ async function jobSummary(env:ServiceM8Env,id:string) {
   if(!job)throw new Error('invalid_response')
   if(!allowedStatus(job))return {id,excluded:true as const}
   const bill=await settled(read(env,'jobmaterial',"active eq 1 and job_uuid eq '"+id+"'"))
-  const value=bill.value?netPence(bill.value):null
+  const value=bill.value?(!bill.value.length&&str(job.status)==='Completed'&&num(job.total_invoice_amount)===0?0:netPence(bill.value)):null
   return {
     id,excluded:false as const,number:str(job.generated_job_id),status:str(job.status),
     address:str(job.job_address).slice(0,250),area:str(job.geo_city),
@@ -86,6 +86,8 @@ async function jobSummary(env:ServiceM8Env,id:string) {
     completionDay:str(job.completion_date).slice(0,10),
     scheduledEndDay:str(job.job_is_scheduled_until_stamp).slice(0,10),
     invoiceDay:str(job.invoice_date).slice(0,10),
+    invoiceSent:Number(job.invoice_sent)===1,paid:Number(job.payment_received)===1,
+    grossPence:num(job.total_invoice_amount)===null?null:Math.round(Number(job.total_invoice_amount)*100),
   }
 }
 export async function dispatchJobs(env:ServiceM8Env,rawIds:string) {
@@ -125,4 +127,13 @@ export async function dispatchData(env: ServiceM8Env, start: string, end: string
     pendingJobIds:ids.slice(8),
     billingIncomplete:ids.length>8||errors.length>0||jobs.some(j=>!j.excluded&&j.valuePence===null),
   }}
+}
+
+/** Invoice-date selection is independent of scheduling. No VAT-rate assumption. */
+export async function invoiceIndex(env:ServiceM8Env,start:string,end:string) {
+  if(!safeDate(start)||!safeDate(end)||end<start||end>shift(start,30))return {ok:false as const,status:400,code:'invalid_date_range'}
+  const result=await settled(read(env,'job',"active eq 1 and invoice_date ge '"+start+" 00:00:00' and invoice_date lt '"+shift(end,1)+" 00:00:00'"))
+  if(!result.value)return {ok:false as const,status:502,code:result.error||'invoice_index_unavailable'}
+  const rows=[...new Map(result.value.filter(j=>validId(j.uuid)&&allowedStatus(j)&&str(j.invoice_date).slice(0,10)>=start&&str(j.invoice_date).slice(0,10)<=end).map(j=>[str(j.uuid),j])).values()]
+  return {ok:true as const,data:{checkedAt:new Date().toISOString(),ids:rows.map(j=>str(j.uuid)),count:rows.length}}
 }
