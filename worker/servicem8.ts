@@ -19,7 +19,7 @@ async function readServiceM8<T>(
   try {
     const response = await fetch(url, {
       method: 'GET',
-      redirect: 'error',
+      redirect: 'manual',
       headers: {
         'X-API-Key': key,
         Accept: 'application/json',
