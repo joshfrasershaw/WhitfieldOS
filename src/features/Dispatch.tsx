@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useViewState } from '../lib/useViewState'
 import {
   CalendarDays,
   ChevronLeft,
@@ -93,20 +95,24 @@ function JobCard({
   )
 }
 export default function Dispatch() {
-  const [start, setStart] = useState(londonDay)
-  const [days, setDays] = useState(1)
-  const [staffId, setStaffId] = useState('')
+  const [start, setStart] = useViewState('diary.date', londonDay)
+  const [days, setDays] = useViewState('diary.days', 1)
+  const [staffId, setStaffId] = useViewState('diary.staff','')
   const [preferences,setPreferences] = useState(loadDiaryPreferences)
   const [editingStaff,setEditingStaff] = useState(false)
   const [preferenceError,setPreferenceError] = useState(false)
-  const [mobileTimeline,setMobileTimeline] = useState(false)
+  const [mobileTimeline,setMobileTimeline] = useViewState('diary.timeline',false)
   function changePreferences(next: DiaryPreferences) {
     setPreferences(next)
     setPreferenceError(!saveDiaryPreferences(next))
     setStaffId('')
     setSelected('')
   }
-  const [view, setView] = useState<'schedule' | 'map'>('schedule')
+  const location = useLocation()
+  const [rememberedView, setView] = useViewState<'schedule' | 'map'>('diary.view','schedule')
+  const view = new URLSearchParams(location.search).get('view') === 'map' ? 'map' : new URLSearchParams(location.search).get('view') === 'schedule' ? 'schedule' : rememberedView
+  const navigate = useNavigate()
+  function switchView(next: 'schedule' | 'map') { setView(next); if(location.search) navigate('/dispatch', {replace:true}) }
   const [showList, setShowList] = useState(false)
   const [selected, setSelected] = useState('')
   const [liveStaff, setLiveStaff] = useState<{
@@ -317,15 +323,16 @@ export default function Dispatch() {
           <span>{summary.unknown} unresolved billing/date records</span>
         </div>
       </div>
+      <div className="app-date-strip" aria-label="Select diary day">{Array.from({length:7},(_,i)=>shiftDay(start,i-3)).map(d=><button type="button" key={d} aria-pressed={d===start} aria-label={dayLabel(d)} onClick={()=>{setStart(d);setDays(1);setSelected('')}}><span>{new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',timeZone:'UTC'})}</span><strong>{Number(d.slice(-2))}</strong><small>{new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{month:'short',timeZone:'UTC'})}</small></button>)}</div>
       <div className="wos-toolbar">
         <div className="wos-tabs">
           <button
             aria-pressed={view === 'schedule'}
-            onClick={() => setView('schedule')}
+            onClick={() => switchView('schedule')}
           >
             <CalendarDays size={17} /> Calendar
           </button>
-          <button aria-pressed={view === 'map'} onClick={() => setView('map')}>
+          <button aria-pressed={view === 'map'} onClick={() => switchView('map')}>
             <MapPin size={17} /> Dispatch map
           </button>
         </div>
