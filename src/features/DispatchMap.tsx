@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { resolvePostcode } from '../lib/routing'
-import { LocateFixed, Minus, Plus, Search } from 'lucide-react'
+import { LocateFixed, Minus, Plus, Search, X, HardHat } from 'lucide-react'
 
 export type MapMarker = {
   id: string
@@ -9,253 +9,157 @@ export type MapMarker = {
   lng: number
   kind: 'staff' | 'job'
   detail: string
+  status?: string
+  locationAt?: string
 }
 type Point = { x: number; y: number }
-const region = { lat: 52.78, lng: -2.67 }
+type Camera = { lat: number; lng: number; zoom: number }
+const region = { lat: 52.78, lng: -2.67, zoom: 10 }
 const scale = (z: number) => 256 * 2 ** z
+const clampZoom = (z: number) => Math.max(3, Math.min(18, z))
 function project(lat: number, lng: number, z: number): Point {
   const a = (Math.max(-85, Math.min(85, lat)) * Math.PI) / 180
   return {
     x: ((lng + 180) / 360) * scale(z),
-    y: ((1 - Math.log(Math.tan(a) + 1 / Math.cos(a)) / Math.PI) / 2) * scale(z),
+    y: ((1 - Math.log(Math.tan(a) + 1 / Math.cos(a))) / Math.PI) / 2 * scale(z),
   }
 }
 function unproject(p: Point, z: number) {
   return {
     lng: (p.x / scale(z)) * 360 - 180,
-    lat:
-      (Math.atan(Math.sinh(Math.PI * (1 - (2 * p.y) / scale(z)))) * 180) /
-      Math.PI,
+    lat: (Math.atan(Math.sinh(Math.PI * (1 - (2 * p.y) / scale(z)))) * 180) / Math.PI,
   }
 }
-export default function DispatchMap({
-  markers,
-  onSelect,
-}: {
-  markers: MapMarker[]
-  onSelect: (id: string) => void
-}) {
+export function zoomAt(camera: Camera, nextZoom: number, offset: Point): Camera {
+  const zoom = clampZoom(nextZoom)
+  const c = project(camera.lat, camera.lng, camera.zoom)
+  const ratio = 2 ** (zoom - camera.zoom)
+  return { ...unproject({ x: (c.x + offset.x) * ratio - offset.x, y: (c.y + offset.y) * ratio - offset.y }, zoom), zoom }
+}
+export function markerStatus(status?: string) {
+  if (status === 'Completed') return { code: 'C', name: 'Completed', className: 'completed' }
+  if (status === 'Quote') return { code: 'Q', name: 'Quote', className: 'quote' }
+  if (status === 'Work Order') return { code: 'W', name: 'Booked work', className: 'work' }
+  return { code: '?', name: 'Unknown status', className: 'unknown' }
+}
+export const engineerName = (name: string) => name.replace(/^\([^)]*\)\s*-?\s*/, '').trim()
+const shortName = (name: string) => engineerName(name).split(/\s+/)[0] || 'Engineer'
+function Avatar({ marker }: { marker: MapMarker }) {
+  const palette = ['#375e8a', '#276b65', '#795b8e', '#94613c']
+  const hue = [...marker.id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % palette.length
+  return <span className="wos-engineer-avatar" style={{ backgroundColor: palette[hue] }}><HardHat size={21} strokeWidth={2} aria-hidden="true"/><b>{shortName(marker.label).slice(0, 1).toUpperCase()}</b></span>
+}
+export default function DispatchMap({ markers, onSelect, selectedId }: { markers: MapMarker[]; onSelect: (id: string) => void; selectedId?: string }) {
   const host = useRef<HTMLDivElement>(null)
-  const drag = useRef<{ x: number; y: number; center: Point } | null>(null)
+  const drag = useRef<{ x: number; y: number; center: Point; zoom: number } | null>(null)
   const [size, setSize] = useState({ w: 800, h: 560 })
-  const [center, setCenter] = useState(region)
-  const [zoom, setZoom] = useState(10)
+  const [camera, setCamera] = useState<Camera>(region)
   const [postcode, setPostcode] = useState('')
   const [notice, setNotice] = useState('')
+  const [simple, setSimple] = useState(true)
+  const [searchPoint, setSearchPoint] = useState<{lat:number;lng:number;label:string}|null>(null)
+  const [clusterIds, setClusterIds] = useState<string[]>([])
+  const [hidden, setHidden] = useState<string[]>([])
+  const selected = markers.find(m => m.id === selectedId)
   useEffect(() => {
     const el = host.current
     if (!el) return
-    const observer = new ResizeObserver(() =>
-      setSize({ w: el.clientWidth, h: el.clientHeight }),
-    )
+    const observer = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }))
     observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
-  const c = project(center.lat, center.lng, zoom)
-  const left = c.x - size.w / 2,
-    top = c.y - size.h / 2
-  const tiles: { x: number; y: number; url: string }[] = []
-  const n = 2 ** zoom
-  for (
-    let y = Math.max(0, Math.floor(top / 256));
-    y <= Math.min(n - 1, Math.floor((top + size.h) / 256));
-    y++
-  ) {
-    for (
-      let x = Math.floor(left / 256);
-      x <= Math.floor((left + size.w) / 256);
-      x++
-    ) {
-      tiles.push({
-        x: x * 256 - left,
-        y: y * 256 - top,
-        url:
-          'https://tile.openstreetmap.org/' +
-          zoom +
-          '/' +
-          (((x % n) + n) % n) +
-          '/' +
-          y +
-          '.png',
-      })
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault()
+      if (drag.current || e.deltaY === 0) return
+      const rect = el.getBoundingClientRect()
+      const offset = { x: e.clientX - rect.left - rect.width / 2, y: e.clientY - rect.top - rect.height / 2 }
+      const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 240 : 1)
+      // Requested direction: wheel up zooms out, wheel down zooms in.
+      setCamera(c => zoomAt(c, c.zoom + Math.max(-0.8, Math.min(0.8, delta / 180)), offset))
     }
+    el.addEventListener('wheel', wheel, { passive: false })
+    return () => { observer.disconnect(); el.removeEventListener('wheel', wheel) }
+  }, [])
+  const { zoom } = camera
+  const c = project(camera.lat, camera.lng, zoom)
+  const left = c.x - size.w / 2, top = c.y - size.h / 2
+  // Muted standard tiles preserve readable town names. At street zoom the
+  // optional overview uses one lower source level to reduce minor-road clutter.
+  const tileZoom = Math.max(0, Math.min(18, Math.floor(zoom) - (simple && zoom >= 13 ? 1 : 0)))
+  const tileSize = 256 * 2 ** (zoom - tileZoom)
+  const tiles: { x: number; y: number; url: string; key: string }[] = []
+  const n = 2 ** tileZoom
+  for (let y = Math.max(0, Math.floor(top / tileSize)); y <= Math.min(n - 1, Math.floor((top + size.h) / tileSize)); y++) {
+    for (let x = Math.floor(left / tileSize); x <= Math.floor((left + size.w) / tileSize); x++) {
+      const url = 'https://tile.openstreetmap.org/' + tileZoom + '/' + (((x % n) + n) % n) + '/' + y + '.png'
+      tiles.push({ x: x * tileSize - left, y: y * tileSize - top, url, key: tileZoom + '/' + x + '/' + y })
+    }
+  }
+  const visible = markers.filter(m => !hidden.includes(m.kind === 'staff' ? 'staff' : markerStatus(m.status).className))
+  const positioned = visible.map(m => { const p = project(m.lat, m.lng, zoom); return { marker: m, x: p.x - left, y: p.y - top } })
+  const engineers = positioned.filter(p => p.marker.kind === 'staff')
+  const groups: { x: number; y: number; items: typeof positioned }[] = []
+  for (const p of positioned.filter(p => p.marker.kind === 'job')) {
+    const existing = groups.find(g => Math.hypot(g.x - p.x, g.y - p.y) < 32)
+    if (existing) existing.items.push(p)
+    else groups.push({ x: p.x, y: p.y, items: [p] })
   }
   function fit() {
-    if (!markers.length) {
-      setCenter(region)
-      setZoom(10)
-      return
-    }
-    const ps = markers.map((m) => project(m.lat, m.lng, 0))
-    const minX = Math.min(...ps.map((p) => p.x)),
-      maxX = Math.max(...ps.map((p) => p.x)),
-      minY = Math.min(...ps.map((p) => p.y)),
-      maxY = Math.max(...ps.map((p) => p.y))
-    const z = Math.max(
-      3,
-      Math.min(
-        13,
-        Math.floor(
-          Math.log2(
-            Math.min(
-              Math.max(100, size.w - 150) / Math.max(0.01, maxX - minX),
-              Math.max(100, size.h - 150) / Math.max(0.01, maxY - minY),
-            ),
-          ),
-        ),
-      ),
-    )
-    setCenter(unproject({ x: (minX + maxX) / 2, y: (minY + maxY) / 2 }, 0))
-    setZoom(z)
+    setClusterIds([])
+    if (!visible.length) { setCamera(region); return }
+    const ps = visible.map(m => project(m.lat, m.lng, 0))
+    const minX = Math.min(...ps.map(p => p.x)), maxX = Math.max(...ps.map(p => p.x))
+    const minY = Math.min(...ps.map(p => p.y)), maxY = Math.max(...ps.map(p => p.y))
+    const z = Math.max(3, Math.min(14, Math.floor(Math.log2(Math.min(Math.max(100, size.w - 150) / Math.max(.001, maxX - minX), Math.max(100, size.h - 150) / Math.max(.001, maxY - minY))))))
+    setCamera({ ...unproject({ x: (minX + maxX) / 2, y: (minY + maxY) / 2 }, 0), zoom: z })
   }
+  function choose(id: string) { setClusterIds([]); onSelect(id) }
+  function toggle(kind: string) { setHidden(h => h.includes(kind) ? h.filter(x => x !== kind) : [...h, kind]) }
+  const legend = [{code:'W',name:'Booked',key:'work'},{code:'C',name:'Completed',key:'completed'},{code:'Q',name:'Quote',key:'quote'},{code:'',name:'Engineers',key:'staff'}]
   return (
     <div className="wos-map-shell">
-      <form
-        className="wos-map-search"
-        onSubmit={(e) => {
-          e.preventDefault()
-          const result = resolvePostcode(postcode)
-          if (!result) {
-            setNotice('Postcode district not recognised.')
-            return
-          }
-          setCenter({ lat: result.point.lat, lng: result.point.lon })
-          setZoom(12)
-          setNotice('Approximate postcode district centre.')
-        }}
-      >
-        <label>
-          <Search size={16} />
-          <input
-            value={postcode}
-            onChange={(e) => setPostcode(e.target.value)}
-            placeholder="Find postcode"
-            aria-label="Find postcode district"
-          />
-        </label>
-        <button className="wos-control" type="submit">
-          Find
-        </button>
-        <button className="wos-control" type="button" onClick={fit}>
-          <LocateFixed size={16} /> Fit locations
-        </button>
-        <button
-          className="wos-control"
-          type="button"
-          onClick={() => {
-            setCenter(region)
-            setZoom(10)
-          }}
-        >
-          Shropshire
-        </button>
+      <form className="wos-map-search" onSubmit={e => {
+        e.preventDefault()
+        const result = resolvePostcode(postcode)
+        if (!result) { setNotice('Postcode district not recognised.'); return }
+        const point = { lat: result.point.lat, lng: result.point.lon }
+        setSearchPoint({ ...point, label: postcode.toUpperCase() })
+        setCamera({ ...point, zoom: 12 })
+        setNotice('Approximate postcode district centre.')
+      }}>
+        <label><Search size={16}/><input value={postcode} onChange={e => setPostcode(e.target.value)} placeholder="Find postcode" aria-label="Find postcode district"/></label>
+        <button className="wos-control" type="submit">Find</button>
+        <button className="wos-control" type="button" onClick={fit}><LocateFixed size={16}/> Fit locations</button>
+        <button className="wos-control" type="button" onClick={() => setCamera(region)}>Shropshire</button>
         <span>{notice}</span>
+        <button className="wos-control wos-map-style" type="button" aria-pressed={simple} onClick={() => setSimple(v => !v)}>{simple ? 'Overview map' : 'Detailed map'}</button>
       </form>
-      <div
-        className="wos-map"
-        ref={host}
-        aria-label="Interactive street map"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          const directions: Record<string, Point> = {
-            ArrowLeft: { x: -100, y: 0 },
-            ArrowRight: { x: 100, y: 0 },
-            ArrowUp: { x: 0, y: -100 },
-            ArrowDown: { x: 0, y: 100 },
-          }
+      <div className={'wos-map '+(simple?'wos-map-muted':'')} ref={host} aria-label="Interactive street map" tabIndex={0}
+        onKeyDown={e => {
+          if (e.target !== e.currentTarget) return
+          const directions: Record<string, Point> = {ArrowLeft:{x:-100,y:0},ArrowRight:{x:100,y:0},ArrowUp:{x:0,y:-100},ArrowDown:{x:0,y:100}}
           const p = directions[e.key]
-          if (p) {
-            e.preventDefault()
-            setCenter(unproject({ x: c.x + p.x, y: c.y + p.y }, zoom))
-          }
+          if (p) { e.preventDefault(); setCamera(cam => { const v = project(cam.lat,cam.lng,cam.zoom); return {...unproject({x:v.x+p.x,y:v.y+p.y},cam.zoom),zoom:cam.zoom} }) }
+          else if (e.key === '+' || e.key === '=' || e.key === '-') { e.preventDefault(); setCamera(cam => zoomAt(cam,cam.zoom+(e.key==='-'?-1:1),{x:0,y:0})) }
         }}
-        onPointerDown={(e) => {
-          if ((e.target as HTMLElement).closest('button,a')) return
-          drag.current = { x: e.clientX, y: e.clientY, center: c }
+        onPointerDown={e => {
+          if (e.button !== 0 || (e.target as HTMLElement).closest('button,a,.wos-map-info')) return
+          drag.current = { x:e.clientX,y:e.clientY,center:c,zoom }
           e.currentTarget.setPointerCapture(e.pointerId)
         }}
-        onPointerMove={(e) => {
-          const d = drag.current
-          if (d)
-            setCenter(
-              unproject(
-                {
-                  x: d.center.x - (e.clientX - d.x),
-                  y: d.center.y - (e.clientY - d.y),
-                },
-                zoom,
-              ),
-            )
-        }}
-        onPointerUp={() => {
-          drag.current = null
-        }}
-        onPointerCancel={() => {
-          drag.current = null
-        }}
-      >
-        {tiles.map((t) => (
-          <img
-            key={t.url + '-' + t.x}
-            alt=""
-            draggable={false}
-            src={t.url}
-            width={256}
-            height={256}
-            style={{ position: 'absolute', left: t.x, top: t.y }}
-          />
-        ))}
-        {markers.map((m) => {
-          const p = project(m.lat, m.lng, zoom)
-          return (
-            <button
-              key={m.kind + m.id}
-              type="button"
-              className={'wos-map-pin ' + m.kind}
-              style={{ left: p.x - left, top: p.y - top }}
-              onClick={() => onSelect(m.id)}
-              title={m.detail}
-              aria-label={m.label + ' ' + m.detail}
-            >
-              <span>
-                {m.kind === 'staff'
-                  ? m.label
-                      .split(' ')
-                      .map((s) => s[0])
-                      .slice(0, 2)
-                      .join('')
-                  : '●'}
-              </span>
-              <small>{m.label}</small>
-            </button>
-          )
+        onPointerMove={e => {const d=drag.current;if(d)setCamera({...unproject({x:d.center.x-(e.clientX-d.x),y:d.center.y-(e.clientY-d.y)},d.zoom),zoom:d.zoom})}}
+        onPointerUp={() => {drag.current=null}} onPointerCancel={() => {drag.current=null}} onLostPointerCapture={() => {drag.current=null}}>
+        <div className="wos-map-tiles" aria-hidden="true">{tiles.map(t => <img key={t.key} alt="" draggable={false} src={t.url} style={{position:'absolute',left:t.x,top:t.y,width:tileSize+0.5,height:tileSize+0.5}}/>)}</div>
+        {groups.map(g => {
+          const m=g.items[0].marker
+          const status=markerStatus(m.status)
+          return g.items.length>1 ? <button key={g.items.map(p=>p.marker.id).join('|')} className="wos-job-pin cluster" type="button" style={{left:g.x,top:g.y}} aria-label={g.items.length+' nearby jobs'} onClick={()=>{setClusterIds(g.items.map(p=>p.marker.id));onSelect('')}}>{g.items.length}</button> :
+            <button key={m.id} className={'wos-job-pin '+status.className+(selectedId===m.id?' selected':'')} type="button" style={{left:g.x,top:g.y}} onClick={()=>choose(m.id)} title={status.name+' '+m.label+' · '+m.detail} aria-label={status.name+' '+m.label+' '+m.detail}><span>{status.code}</span><small>{m.label}</small></button>
         })}
-        <div className="wos-map-zoom">
-          <button
-            aria-label="Zoom in"
-            onClick={() => setZoom((z) => Math.min(17, z + 1))}
-          >
-            <Plus size={18} />
-          </button>
-          <button
-            aria-label="Zoom out"
-            onClick={() => setZoom((z) => Math.max(3, z - 1))}
-          >
-            <Minus size={18} />
-          </button>
-        </div>
-        <div className="wos-map-legend">
-          <span className="wos-dot staff" /> Engineer{' '}
-          <span className="wos-dot job" /> Job
-        </div>
-        <a
-          className="wos-map-attribution"
-          href="https://www.openstreetmap.org/copyright"
-          target="_blank"
-          rel="noreferrer"
-        >
-          © OpenStreetMap contributors
-        </a>
+        {engineers.map(({marker:m,x,y}) => <button key={m.id} type="button" className={'wos-engineer-pin'+(selectedId===m.id?' selected':'')} style={{left:x,top:y}} onClick={()=>choose(m.id)} title={m.label+' · '+m.detail} aria-label={m.label+' '+m.detail}><Avatar marker={m}/><small>{shortName(m.label)}</small></button>)}
+        {searchPoint&&(()=>{const p=project(searchPoint.lat,searchPoint.lng,zoom);return <div className="wos-postcode-pin" style={{left:p.x-left,top:p.y-top}}><LocateFixed size={22}/><small>{searchPoint.label} · approximate</small></div>})()}
+        <div className="wos-map-zoom"><button aria-label="Zoom in" onClick={()=>setCamera(c=>zoomAt(c,c.zoom+1,{x:0,y:0}))}><Plus size={18}/></button><button aria-label="Zoom out" onClick={()=>setCamera(c=>zoomAt(c,c.zoom-1,{x:0,y:0}))}><Minus size={18}/></button></div>
+        {(selected||clusterIds.length>0)&&<div className="wos-map-info"><header><strong>{selected?selected.kind==='staff'?engineerName(selected.label):markerStatus(selected.status).name+' '+selected.label:'Nearby jobs'}</strong><button type="button" aria-label="Close map details" onClick={()=>{setClusterIds([]);onSelect('')}}><X size={16}/></button></header>{selected?<p>{selected.detail}</p>:clusterIds.map(id=>{const m=markers.find(x=>x.id===id);return m&&<button className="wos-cluster-row" type="button" key={id} onClick={()=>choose(id)}><span className={'wos-legend-chip '+markerStatus(m.status).className}>{markerStatus(m.status).code}</span>{m.label} · {m.detail}</button>})}</div>}
+        <div className="wos-map-legend wos-map-filters">{legend.map(item=><button key={item.key} type="button" aria-pressed={!hidden.includes(item.key)} onClick={()=>toggle(item.key)}><span className={'wos-legend-chip '+item.key}>{item.key==='staff'?<HardHat size={13}/>:item.code}</span>{item.name}</button>)}</div>
+        <a className="wos-map-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
       </div>
     </div>
   )
