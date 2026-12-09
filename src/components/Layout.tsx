@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom'
 import {
   ArrowRight,
+  LayoutDashboard,
+  CalendarDays,
+  Route,
+  TrendingUp,
+  MoreHorizontal,
   Bell,
   ChevronDown,
   ChevronsLeft,
@@ -69,6 +74,7 @@ function LatestCommit() {
   }, [])
   return (
     <div
+      className="build-info"
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -84,7 +90,7 @@ function LatestCommit() {
       <span style={{ flexShrink: 0, fontWeight: 600 }}>
         Running build {runningCommit ? runningCommit.slice(0, 7) : 'unknown'}
       </span>
-      <span style={{ flexShrink: 0, color: '#657478' }}>· Latest main</span>
+      <span className="build-main-label" style={{ flexShrink: 0, color: '#657478' }}>· Latest main</span>
       {commit ? (
         <a
           href={
@@ -100,12 +106,12 @@ function LatestCommit() {
             color: '#315879',
           }}
         >
-          {commit.sha.slice(0, 7)} · {commit.message}
+          {commit.sha.slice(0, 7)}<span className="build-message"> · {commit.message}</span>
         </a>
       ) : (
         <span>{unavailable ? 'Unavailable' : 'Checking…'}</span>
       )}
-      <span style={{ flexShrink: 0, marginLeft: 'auto' }}>
+      <span className="build-status" style={{ flexShrink: 0, marginLeft: 'auto' }}>
         {unavailable
           ? 'GitHub check failed'
           : commit && runningCommit
@@ -113,7 +119,7 @@ function LatestCommit() {
               ? 'Up to date'
               : 'Newer code on main · reload after deployment'
             : 'Build not verified'}
-        {checkedAt ? ' · Checked ' + checkedAt : ''}
+        <span className="build-checked">{checkedAt ? ' · Checked ' + checkedAt : ''}</span>
       </span>
     </div>
   )
@@ -131,6 +137,14 @@ export default function Layout() {
   const sidebarRef = useRef<HTMLElement>(null)
   const menuRef = useRef<HTMLButtonElement>(null)
   const location = useLocation()
+  const mobileTriggerRef = useRef<HTMLElement | null>(null)
+  const [online, setOnline] = useState(() => navigator.onLine)
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine)
+    window.addEventListener('online', update)
+    window.addEventListener('offline', update)
+    return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update) }
+  }, [])
   useEffect(() => {
     const media = window.matchMedia('(max-width: 800px)')
     const onResize = () => {
@@ -141,7 +155,7 @@ export default function Layout() {
   }, [])
   useEffect(() => {
     if (!mobile) return
-    const menuButton = menuRef.current
+    const menuButton = mobileTriggerRef.current || menuRef.current
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     sidebarRef.current?.querySelector<HTMLElement>('a,button')?.focus()
@@ -333,7 +347,7 @@ export default function Layout() {
               aria-label="Open navigation"
               aria-expanded={mobile}
               aria-controls="sidebar"
-              onClick={() => setMobile(true)}
+              onClick={(event) => { mobileTriggerRef.current = event.currentTarget; setMobile(true) }}
             >
               <Menu size={21} />
             </button>
@@ -374,9 +388,19 @@ export default function Layout() {
           </div>
         </header>
         <LatestCommit />
+        {!online && <div className="offline-banner" role="status">Offline · reconnect to refresh live business data.</div>
         <main id="main" tabIndex={-1}>
           <Outlet />
         </main>
+        <nav className="mobile-tabbar" aria-label="Quick navigation">
+          {[
+            {to:'/',label:'Home',icon:LayoutDashboard},
+            {to:'/dispatch',label:'Diary',icon:CalendarDays},
+            {to:'/route-planner',label:'Routes',icon:Route},
+            {to:'/revenue-performance',label:'Revenue',icon:TrendingUp},
+          ].map(tab=><NavLink key={tab.to} to={tab.to} end={tab.to==='/'} className={({isActive})=>isActive?'active':''}><tab.icon size={22} strokeWidth={1.8}/><span>{tab.label}</span></NavLink>)}
+          <button type="button" aria-label="More workspaces" aria-expanded={mobile} aria-controls="sidebar" aria-current={!['/','/dispatch','/route-planner','/revenue-performance'].includes(location.pathname)?'page':undefined} onClick={event=>{mobileTriggerRef.current=event.currentTarget;setMobile(true)}}><MoreHorizontal size={23}/><span>More</span></button>
+        </nav>
         <footer className="app-footer">
           <span>
             WHITFIELD<span className="footer-os">OS</span>{' '}
@@ -466,9 +490,9 @@ export default function Layout() {
             <span className="profile-avatar large">W</span>
             <h3>Whitfield Plumbing, Heating & Cooling</h3>
             <p>
-              Foundation workspace · No user account connected. Authentication
-              and role-based access will be introduced in a future release.
+              Staff access is protected by Cloudflare Access. Individual workspace permissions are not yet configured.
             </p>
+            <p>Install WhitfieldOS on iPhone or iPad: open the website in Safari, tap Share, then Add to Home Screen. Enable Open as Web App if offered.</p>
             <Link
               className="button secondary"
               to="/settings"
