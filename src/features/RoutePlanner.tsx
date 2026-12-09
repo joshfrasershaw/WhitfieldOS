@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useViewState } from '../lib/useViewState'
 import DailyRoutePlanner from './DailyRoutePlanner'
 import {
   ArrowDown,
@@ -31,7 +32,7 @@ interface Job {
 }
 
 export default function RoutePlanner() {
-  const [mode, setMode] = useState<'diary' | 'manual'>('diary')
+  const [mode, setMode] = useViewState<'diary' | 'manual'>('routes.mode','diary')
   return (
     <>
       <PageHeader
