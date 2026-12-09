@@ -62,7 +62,7 @@ test('mobile workspace has its own home, floating navigation and retained diary 
     const date=params.get('date')!
     const prior=new Date(Date.parse(date+'T12:00:00Z')-364*86400000).toISOString().slice(0,10)
     const revenue=date==='2026-12-10'?25000:10000
-    return route.fulfill({json:{periods:[{key:params.get('period'),prior:{start:prior,end:prior},priorMetrics:{revenue},currentMetrics:{revenue:null}}],checkedAt:new Date().toISOString(),errors:[]}})
+    return route.fulfill({json:{periods:[{key:params.get('period'),current:{start:date,end:date},prior:{start:prior,end:prior},priorMetrics:{revenue},currentMetrics:{revenue:null}}],checkedAt:new Date().toISOString(),errors:[]}})
   })
   await page.goto('/')
   await expect(page.locator('.mobile-dashboard')).toBeVisible()
@@ -70,6 +70,7 @@ test('mobile workspace has its own home, floating navigation and retained diary 
   await expect(page.locator('.desktop-build')).toBeHidden()
   await expect(page.locator('.app-revenue-hero strong')).toHaveText('£199.00')
   await expect(page.locator('.topbar')).toBeHidden()
+  await page.getByLabel('Home reporting date').fill('2026-12-09')
   await expect(page.locator('.app-home-yoy')).toContainText('Last year £100.00')
   await expect(page.locator('.app-home-yoy .is-up')).toHaveText('+99.0%')
   await expect(
@@ -92,6 +93,7 @@ test('mobile workspace has its own home, floating navigation and retained diary 
       .filter({ hasText: 'Jove' })
       .locator('strong'),
   ).toHaveText('0')
+  await page.getByRole('button',{name:'Today',exact:true}).click()
   const today = await page.getByLabel('Home reporting date').inputValue()
   await page.getByRole('button', { name: 'Previous day' }).click()
   await expect(
