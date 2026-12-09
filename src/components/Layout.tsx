@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, Link, useLocation, useNavigationType, useNavigate } from 'react-router-dom'
+import {
+  NavLink,
+  Outlet,
+  Link,
+  useLocation,
+  useNavigationType,
+  useNavigate,
+} from 'react-router-dom'
 import {
   ArrowRight,
   LayoutDashboard,
@@ -148,17 +155,23 @@ export default function Layout() {
   const sidebarRef = useRef<HTMLElement>(null)
   const menuRef = useRef<HTMLButtonElement>(null)
   const location = useLocation()
-  const navigationType=useNavigationType()
-  const navigate=useNavigate()
-  const scrollPositions=useRef(new Map<string,number>())
-  useEffect(()=>{
-    const key=location.key
-    const target=navigationType==='POP'?(scrollPositions.current.get(key)||0):0
-    const frame=requestAnimationFrame(()=>window.scrollTo(0,target))
-    const save=()=>{scrollPositions.current.set(key,window.scrollY)}
-    window.addEventListener('scroll',save,{passive:true})
-    return()=>{cancelAnimationFrame(frame);window.removeEventListener('scroll',save)}
-  },[location.key,navigationType])
+  const navigationType = useNavigationType()
+  const navigate = useNavigate()
+  const scrollPositions = useRef(new Map<string, number>())
+  useEffect(() => {
+    const key = location.key
+    const target =
+      navigationType === 'POP' ? scrollPositions.current.get(key) || 0 : 0
+    const frame = requestAnimationFrame(() => window.scrollTo(0, target))
+    const save = () => {
+      scrollPositions.current.set(key, window.scrollY)
+    }
+    window.addEventListener('scroll', save, { passive: true })
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', save)
+    }
+  }, [location.key, navigationType])
   const mobileTriggerRef = useRef<HTMLElement | null>(null)
   const [online, setOnline] = useState(() => navigator.onLine)
   useEffect(() => {
@@ -218,7 +231,7 @@ export default function Layout() {
     const title = modules.find(
       (m) => location.pathname === (m.id ? `/${m.id}` : '/'),
     )?.title
-    document.title = `WhitfieldOS · ${title === 'Overview' ? 'Dashboard' : title || (location.pathname.startsWith('/diary')?'Diary':location.pathname.startsWith('/clients')?'Customers':location.pathname.startsWith('/records/job/')?'Job details':location.pathname==='/more'?'More':'Page not found')}`
+    document.title = `WhitfieldOS · ${title === 'Overview' ? 'Dashboard' : title || (location.pathname.startsWith('/diary') ? 'Diary' : location.pathname.startsWith('/clients') ? 'Customers' : location.pathname.startsWith('/records/job/') ? 'Job details' : location.pathname === '/more' ? 'More' : 'Page not found')}`
   }, [location.pathname])
   useEffect(() => {
     if (dialog) {
@@ -459,13 +472,43 @@ export default function Layout() {
               key={tab.to}
               to={tab.to}
               end={tab.to === '/'}
-              className={({ isActive }) => (isActive || (tab.to==='/diary' && (location.pathname==='/dispatch'||(location.pathname.startsWith('/records/job/')&&location.state?.mhOrigin!=='clients'))) ? 'active' : '')}
+              className={({ isActive }) =>
+                isActive ||
+                (tab.to === '/diary' &&
+                  (location.pathname === '/dispatch' ||
+                    (location.pathname.startsWith('/records/job/') &&
+                      location.state?.mhOrigin !== 'clients')))
+                  ? 'active'
+                  : ''
+              }
             >
               <tab.icon size={22} strokeWidth={1.8} />
               <span>{tab.label}</span>
             </NavLink>
           ))}
-          <NavLink to="/more" aria-label="More workspaces" className={({isActive})=>isActive||location.pathname.startsWith('/clients')||(location.pathname.startsWith('/records/job/')&&location.state?.mhOrigin==='clients')||(!['/','/dispatch','/route-planner','/revenue-performance'].includes(location.pathname)&&!location.pathname.startsWith('/diary')&&!location.pathname.startsWith('/records/job/'))?'active':''}><MoreHorizontal size={23}/><span>More</span></NavLink>
+          <NavLink
+            to="/more"
+            aria-label="More workspaces"
+            className={({ isActive }) =>
+              isActive ||
+              location.pathname.startsWith('/clients') ||
+              (location.pathname.startsWith('/records/job/') &&
+                location.state?.mhOrigin === 'clients') ||
+              (![
+                '/',
+                '/dispatch',
+                '/route-planner',
+                '/revenue-performance',
+              ].includes(location.pathname) &&
+                !location.pathname.startsWith('/diary') &&
+                !location.pathname.startsWith('/records/job/'))
+                ? 'active'
+                : ''
+            }
+          >
+            <MoreHorizontal size={23} />
+            <span>More</span>
+          </NavLink>
         </nav>
         <footer className="app-footer">
           <span>

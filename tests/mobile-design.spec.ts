@@ -66,20 +66,67 @@ test('mobile workspace has its own home, floating navigation and retained diary 
   await expect(nav).toHaveCSS('position', 'fixed')
   const bounds = await nav.boundingBox()
   expect(bounds?.x).toBeGreaterThan(0)
-  await page.route('**/api/servicem8/dispatch/staff',route=>route.fulfill({json:{staff:[{id:'george',name:'(1) - George Whitfield',point:null,locationAt:'',status:''},{id:'jove',name:'(2) - Jove Roberts',point:null,locationAt:'',status:''}],checkedAt:new Date().toISOString()}}))
-  await page.route('**/api/servicem8/mobile-records?*',route=>route.fulfill({json:{job:{id:'job',clientId:'client',number:'7000',status:'Work Order',address:'Test location',area:'Test area',description:'Test appointment',workDone:'',grossPence:23880,completionDate:'',invoiceDate:'',paid:false}}}))
-  await nav.getByRole('link',{name:'Diary',exact:true}).click()
-  await page.getByRole('link',{name:'George Whitfield',exact:true}).click()
-  await page.getByLabel('Diary date',{exact:true}).fill('2026-12-10')
-  await page.getByRole('link').filter({hasText:'Test appointment'}).click()
-  await expect(page.getByRole('heading',{name:'Job #7000'})).toBeVisible()
-  await page.getByRole('button',{name:'Back',exact:true}).click()
-  await expect(page.getByLabel('Diary date',{exact:true})).toHaveValue('2026-12-10')
-  await page.getByRole('button',{name:'calendar view',exact:true}).click()
+  await page.route('**/api/servicem8/dispatch/staff', (route) =>
+    route.fulfill({
+      json: {
+        staff: [
+          {
+            id: 'george',
+            name: '(1) - George Whitfield',
+            point: null,
+            locationAt: '',
+            status: '',
+          },
+          {
+            id: 'jove',
+            name: '(2) - Jove Roberts',
+            point: null,
+            locationAt: '',
+            status: '',
+          },
+        ],
+        checkedAt: new Date().toISOString(),
+      },
+    }),
+  )
+  await page.route('**/api/servicem8/mobile-records?*', (route) =>
+    route.fulfill({
+      json: {
+        job: {
+          id: 'job',
+          clientId: 'client',
+          number: '7000',
+          status: 'Work Order',
+          address: 'Test location',
+          area: 'Test area',
+          description: 'Test appointment',
+          workDone: '',
+          grossPence: 23880,
+          completionDate: '',
+          invoiceDate: '',
+          paid: false,
+        },
+      },
+    }),
+  )
+  await nav.getByRole('link', { name: 'Diary', exact: true }).click()
+  await page
+    .getByRole('link', { name: 'George Whitfield', exact: true })
+    .click()
+  await page.getByLabel('Diary date', { exact: true }).fill('2026-12-10')
+  await page.getByRole('link').filter({ hasText: 'Test appointment' }).click()
+  await expect(page.getByRole('heading', { name: 'Job #7000' })).toBeVisible()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByLabel('Diary date', { exact: true })).toHaveValue(
+    '2026-12-10',
+  )
+  await page.getByRole('button', { name: 'calendar view', exact: true }).click()
   await expect(page.locator('.mh-timeline')).toBeVisible()
-  await page.getByRole('button',{name:'list view',exact:true}).click()
-  await nav.getByRole('link',{name:'More workspaces'}).click()
-  await expect(page.getByRole('heading',{name:'More',exact:true})).toBeVisible()
+  await page.getByRole('button', { name: 'list view', exact: true }).click()
+  await nav.getByRole('link', { name: 'More workspaces' }).click()
+  await expect(
+    page.getByRole('heading', { name: 'More', exact: true }),
+  ).toBeVisible()
   await nav.getByRole('link', { name: 'Revenue', exact: true }).click()
   await page
     .locator('.app-period-tabs')

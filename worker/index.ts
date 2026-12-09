@@ -101,8 +101,8 @@ export default {
         return json({ error: 'staff_sign_in_required' }, 401)
       env = await beginProviderRequest(env)
       if (pathname === '/api/servicem8/mobile-records') {
-        const result=await mobileRecords(env,url)
-        return json(result.data,result.status)
+        const result = await mobileRecords(env, url)
+        return json(result.data, result.status)
       }
       if (pathname === '/api/servicem8/revenue-comparison') {
         const period = url.searchParams.get('period') || 'day'
