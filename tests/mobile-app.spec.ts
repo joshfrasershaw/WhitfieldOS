@@ -47,6 +47,10 @@ test('mobile shortcuts and navigation drawer work without horizontal overflow', 
   await expect(
     page.getByRole('heading', { name: 'Route Planner', exact: true }),
   ).toBeVisible()
+  await expect(page.locator('.topbar')).toBeHidden()
+  await page.getByRole('button',{name:'Build a route'}).click()
+  await expect(page.getByLabel('Start postcode',{exact:true})).toBeVisible()
+  await expect(page.getByLabel('Postcode',{exact:true})).toBeVisible()
   await navigation.getByRole('link', { name: 'More workspaces' }).click()
   await expect(
     page.getByRole('heading', { name: 'More', exact: true }),
