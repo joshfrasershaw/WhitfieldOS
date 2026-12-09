@@ -14,6 +14,7 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import DispatchMap from './DispatchMap'
+import AdaptiveSheet from '../components/AdaptiveSheet'
 import { defaultVisible, orderedStaff, visibleStaff, moveStaff, loadDiaryPreferences, saveDiaryPreferences, emptyPreferences } from '../lib/diaryPreferences'
 import type { DiaryPreferences } from '../lib/diaryPreferences'
 import { engineerName } from '../lib/dispatchMap'
@@ -610,7 +611,7 @@ export default function Dispatch() {
           )}
           {selected &&
             (selectedJob || selectedStaff || selectedActivities.length > 0) && (
-              <section className="wos-detail">
+              <AdaptiveSheet className="wos-detail" label="Appointment details" onClose={()=>setSelected('')}>
                 <div className="wos-detail-title">
                   <h2>
                     {selectedStaff?.name ||
@@ -669,7 +670,7 @@ export default function Dispatch() {
                     · {jobFor(a.jobId)?.title || 'Job details unavailable'}
                   </p>
                 ))}
-              </section>
+              </AdaptiveSheet>
             )}
         </div>
         {showList && (
