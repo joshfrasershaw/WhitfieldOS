@@ -8,7 +8,7 @@
   --w-action-pressed: #a63c08;
   --w-action-soft: #fff0e2;
   --w-action-ink: #87400c;
-  --w-info: #1f5b8a;
+  --w-info: var(--w-brand-blue);
   --w-info-deep: #164468;
   --w-info-soft: #e5eff7;
   --w-info-on: #ffffff;
@@ -28,8 +28,8 @@
   --w-danger-on-blue: #ffcdce;
   --w-progress: #946000;
   --w-progress-soft: #fff0d7;
-  --w-upcoming: #1f5b8a;
-  --w-upcoming-soft: #e5eff7;
+  --w-upcoming: var(--w-info);
+  --w-upcoming-soft: var(--w-info-soft);
   --w-engineer-george: #3757a4;
   --w-engineer-jove: #76458a;
   --w-engineer-3: #77512f;
@@ -42,7 +42,7 @@
   --w-radius-md: 12px;
   --w-radius-card: 17px;
   --w-radius-pill: 999px;
-  --w-glass-bar: rgba(255, 255, 255, 0.82);
+  --w-glass-bar: rgba(255, 255, 255, 0.92);
   --w-glass-lens: rgba(255, 255, 255, 0.65);
   --w-glass-lens-pressed: rgba(255, 255, 255, 0.82);
   --w-glass-edge: rgba(255, 255, 255, 0.98);
