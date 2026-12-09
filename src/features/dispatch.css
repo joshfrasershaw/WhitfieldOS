@@ -876,3 +876,35 @@
 .wos-job-pin.quote::after {
   display: none;
 }
+
+.wos-comparison { margin: 18px 0 24px; }
+.wos-comparison-heading { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.wos-comparison-heading h2, .wos-planning-heading { font-size: 18px; letter-spacing: -.025em; margin: 0 0 5px; }
+.wos-comparison-heading p, .wos-comparison-heading > span { color: #657478; font-size: 12px; margin: 0; }
+.wos-comparison-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.wos-comparison-card { background: white; border: 1px solid #dbe2e4; border-radius: 8px; min-width: 0; padding: 14px; }
+.wos-comparison-card h3 { font-size: 16px; margin: 0 0 10px; }
+.wos-comparison-dates { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; background: #f5f7f8; border-radius: 5px; padding: 9px; margin-bottom: 10px; }
+.wos-comparison-dates div { display: flex; flex-direction: column; gap: 4px; }
+.wos-comparison-dates span { font-size: 10px; color: #657478; }
+.wos-comparison-dates strong { font-size: 11px; line-height: 1.4; }
+.wos-comparison-card table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 12px; }
+.wos-comparison-card th,.wos-comparison-card td { padding: 9px 4px; text-align: right; border-bottom: 1px solid #e7ecee; vertical-align: middle; }
+.wos-comparison-card th:first-child { text-align: left; }
+.wos-comparison-card thead th { font-size: 10px; color: #657478; font-weight: 550; }
+.wos-comparison-card tbody th { font-weight: 600; }
+.wos-comparison-card td:last-child small { display: block; font-size: 10px; margin-top: 3px; }
+.wos-comparison-card tr:last-child > * { border-bottom: 0; }
+.wos-comparison-up { color: #24734e; }
+.wos-comparison-down { color: #a24444; }
+.wos-planning-heading { margin-top: 24px; }
+@media(max-width:1100px) { .wos-comparison-grid { grid-template-columns: minmax(0,1fr); } }
+@media(max-width:480px) {
+  .wos-comparison-card { padding: 10px; }
+  .wos-comparison-card table { font-size: 11px; }
+  .wos-comparison-card th,.wos-comparison-card td { padding: 9px 3px; overflow-wrap: anywhere; }
+  .wos-comparison-card td:last-child small { font-size: 9px; }
+  .wos-comparison-card thead th { font-size: 10px; }
+  .wos-revenue > .wos-toolbar > label { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,126px); width: 100%; font-size: 13px; gap: 10px; }
+  .wos-revenue > .wos-toolbar > label input { border: 1px solid #d2dcdf; border-radius: 6px; padding: 8px; width: 100%; min-height: 44px; background: #fff; }
+}
