@@ -40,6 +40,28 @@ describe('mobile record reads', () => {
       },
     ])
   })
+  it('finds a customer from a normalized UK contact number', async () => {
+    const fetcher=vi.fn(async (input:string)=>{
+      const u=new URL(input)
+      if(u.pathname.endsWith('/companycontact.json')) return Response.json([{company_uuid:id,mobile:'+44 7700 900123'}])
+      expect(u.searchParams.get('$filter')).toBe("active eq 1 and uuid eq '"+id+"'")
+      return Response.json([{uuid:id,name:'Test Client'}])
+    })
+    vi.stubGlobal('fetch',fetcher)
+    const result=await mobileRecords(env,url('clients','&q=07700900123'))
+    expect(result.status).toBe(200)
+    expect(result.data.clients).toEqual([{id,name:'Test Client',address:'',billingAddress:''}])
+  })
+  it('filters the inbox to SMS for the requested customer',async()=>{
+    vi.stubGlobal('fetch',vi.fn(async()=>Response.json({messages:[
+      {uuid:id,regarding_company_uuid:id,message_type:'sms',message_text:'Test message'},
+      {uuid:id,regarding_company_uuid:id,message_type:'email',message_text:'Not SMS'},
+      {uuid:id,regarding_company_uuid:'other',message_type:'sms',message_text:'Other customer'}
+    ],pagination:{has_more:false}})))
+    const result=await mobileRecords(env,url('messages'))
+    expect(result.status).toBe(200)
+    expect(result.data.messages).toEqual([expect.objectContaining({message:'Test message',clientId:id})])
+  })
   it('calculates itemised net value and keeps the fixed job filter', async () => {
     const fetcher = vi.fn(async (input: string) => {
       expect(new URL(input).searchParams.get('$filter')).toBe(
