@@ -1,5 +1,7 @@
 /** Strictly read-only, fixed-destination ServiceM8 requests. */
-export interface ServiceM8Env {
+import { guardedFetch } from './providerGuard'
+import type { GuardedEnv } from './providerGuard'
+export interface ServiceM8Env extends GuardedEnv {
   SERVICEM8_API_KEY?: string
 }
 const BASE_URL = 'https://api.servicem8.com/api_1.0/'
@@ -24,7 +26,7 @@ async function readServiceM8<T>(
     return { ok: false, status: 503, code: 'api_key_not_configured' }
   const url = BASE_URL + resource + (params ? '?' + params.toString() : '')
   try {
-    const response = await fetch(url, {
+    const response = await guardedFetch(env,url, {
       method: 'GET',
       redirect: 'manual',
       headers: {
@@ -127,7 +129,7 @@ export async function serviceM8Audit(env: ServiceM8Env) {
     }
     try {
       const params = new URLSearchParams({ cursor: '-1' })
-      const response = await fetch(BASE_URL + resource + '?' + params, {
+      const response = await guardedFetch(env,BASE_URL + resource + '?' + params, {
         method: 'GET',
         redirect: 'manual',
         headers: {
