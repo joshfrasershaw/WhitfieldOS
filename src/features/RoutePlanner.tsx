@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import DailyRoutePlanner from './DailyRoutePlanner'
 import {
   ArrowDown,
   ArrowUp,
@@ -30,6 +31,15 @@ interface Job {
 }
 
 export default function RoutePlanner() {
+  const [mode, setMode] = useState<'diary' | 'manual'>('diary')
+  return <>
+    <PageHeader title="Route Planner" description="Plan a real engineer diary, improve the order and test additional work." />
+    <div className="wos-tabs" style={{width:'fit-content',marginBottom:16}}><button aria-pressed={mode==='diary'} onClick={()=>setMode('diary')}>ServiceM8 diary</button><button aria-pressed={mode==='manual'} onClick={()=>setMode('manual')}>Manual route</button></div>
+    {mode==='diary'?<DailyRoutePlanner/>:<ManualRoutePlanner/>}
+  </>
+}
+
+function ManualRoutePlanner() {
   const [index, setIndex] = useState<Map<string, PostcodePoint>>(new Map())
   const [filename, setFilename] = useState('')
   const [start, setStart] = useState('')
@@ -154,11 +164,6 @@ export default function RoutePlanner() {
 
   return (
     <>
-      <PageHeader
-        title="Route Planner"
-        description="Enter your start, finish and job postcodes. Get an ordered engineer run instantly — no API keys or subscriptions."
-        kicker="OPERATIONS"
-      />
       <div className="foundation-notice">
         <Route size={15} />
         <span>Local postcode routing ready</span>
