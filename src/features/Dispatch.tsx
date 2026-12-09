@@ -8,7 +8,7 @@ import {
   List,
   X,
 } from 'lucide-react'
-import DispatchMap from './DispatchMap'
+import DispatchMap, { engineerName } from './DispatchMap'
 import type { MapMarker } from './DispatchMap'
 import {
   bookedSummary,
@@ -55,7 +55,7 @@ function JobCard({
 }) {
   return (
     <button
-      className={'wos-job ' + (job?.status === 'Completed' ? 'completed' : '')}
+      className={'wos-job ' + (job?.status === 'Completed' ? 'completed' : job?.status === 'Quote' ? 'quote' : '')}
       onClick={onSelect}
       type="button"
     >
@@ -63,7 +63,7 @@ function JobCard({
         <strong>
           {timeLabel(activity.start)}–{timeLabel(activity.end)}
         </strong>
-        <span>{job ? money(job.valuePence) : '—'}</span>
+        <span>{job?.status === 'Quote' ? 'Quote' : job ? money(job.valuePence) : '—'}</span>
       </span>
       <strong className="wos-job-title">
         {job?.title || job?.area || 'Scheduled job'}
@@ -105,6 +105,7 @@ export default function Dispatch() {
     ),
   ]
   const staff = allStaff.filter((s) => !staffId || s.id === staffId)
+  const mapStaff = staff.filter(s => !!s.point || data?.activities.some(a => a.staffId === s.id))
   const activities = (data?.activities || [])
     .filter(
       (a) =>
@@ -127,7 +128,7 @@ export default function Dispatch() {
     .map(jobFor)
     .filter((j): j is Job => !!j)
   const markers: MapMarker[] = [
-    ...staff.flatMap((s) =>
+    ...mapStaff.flatMap((s) =>
       s.point
         ? [
             {
@@ -135,9 +136,8 @@ export default function Dispatch() {
               label: s.name,
               ...s.point,
               kind: 'staff' as const,
-              detail: s.locationAt
-                ? 'Last reported ' + s.locationAt
-                : 'Location timestamp unavailable',
+              locationAt: s.locationAt,
+              detail: [s.navigatingTo && jobFor(s.navigatingTo) ? 'Navigating to #' + jobFor(s.navigatingTo)?.number : '', s.locationAt && !s.locationAt.startsWith('0000') ? 'Last reported ' + s.locationAt : 'Location timestamp unavailable'].filter(Boolean).join(' · '),
             },
           ]
         : [],
@@ -150,7 +150,8 @@ export default function Dispatch() {
               label: '#' + j.number,
               ...j.point,
               kind: 'job' as const,
-              detail: j.title + ' · ' + money(j.valuePence),
+              status: j.status,
+              detail: [j.title, j.area, j.status === 'Quote' ? 'Quote appointment · not booked revenue' : money(j.valuePence) + ' ex VAT'].filter(Boolean).join(' · '),
             },
           ]
         : [],
@@ -282,7 +283,7 @@ export default function Dispatch() {
           <small>Scheduled jobs</small>
           <strong>
             {data && !data.scheduleError
-              ? new Set(activities.map((a) => a.jobId)).size
+              ? new Set(activities.filter(a => jobFor(a.jobId)?.status !== 'Quote').map((a) => a.jobId)).size
               : '—'}
           </strong>
           <span>{summary.unknown} unresolved billing/date records</span>
@@ -389,15 +390,15 @@ export default function Dispatch() {
         <div className="wos-main">
           {view === 'map' ? (
             <>
-              <DispatchMap markers={markers} onSelect={setSelected} />
+              <DispatchMap markers={markers} onSelect={setSelected} selectedId={selected} />
               <div className="wos-location-list">
-                {staff.map((s) => (
+                {mapStaff.map((s) => (
                   <button key={s.id} onClick={() => setSelected(s.id)}>
-                    <strong>{s.name}</strong>
+                    <strong>{engineerName(s.name) || s.name}</strong>
                     <span>
                       {s.point ? 'Last known position' : 'Position unavailable'}
                     </span>
-                    <small>{s.locationAt || 'Timestamp unavailable'}</small>
+                    <small>{s.locationAt && !s.locationAt.startsWith('0000') ? s.locationAt : 'Timestamp unavailable'}</small>
                   </button>
                 ))}
               </div>
@@ -581,7 +582,7 @@ export default function Dispatch() {
                       #{selectedJob.number} · {selectedJob.status} ·{' '}
                       {selectedJob.address}
                     </p>
-                    <strong>{money(selectedJob.valuePence)} ex VAT</strong>
+                    <strong>{selectedJob.status === 'Quote' ? 'Quote appointment · not booked revenue' : money(selectedJob.valuePence) + ' ex VAT'}</strong>
                     <p>
                       <a
                         href={
