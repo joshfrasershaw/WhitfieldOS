@@ -423,7 +423,13 @@ export default function DailyRoutePlanner() {
       <section className="wos-route-list">
         <header>
           <div>
-            <h2>{allCompleted ? 'Completed diary order' : mode === 'suggested' ? 'Suggested run' : 'Booked run'}</h2>
+            <h2>
+              {allCompleted
+                ? 'Completed diary order'
+                : mode === 'suggested'
+                  ? 'Suggested run'
+                  : 'Booked run'}
+            </h2>
             <p>
               {complete
                 ? miles(routeLength(order)) +
@@ -483,7 +489,12 @@ export default function DailyRoutePlanner() {
                   {stop.postcode} · {stop.detail}
                   {stop.approximate ? ' · Approximate' : ''}
                 </small>
-                {i > 0 && <small className="wos-route-leg">{miles(distanceKm(order[i-1],stop))} mi from stop {i} · straight line</small>}
+                {i > 0 && (
+                  <small className="wos-route-leg">
+                    {miles(distanceKm(order[i - 1], stop))} mi from stop {i} ·
+                    straight line
+                  </small>
+                )}
               </div>
               {stop.completed ? (
                 <span className="wos-route-state">Completed</span>

@@ -8,7 +8,16 @@ import {
   engineerName,
 } from '../lib/dispatchMap'
 import type { Camera, Point } from '../lib/dispatchMap'
-import { LocateFixed, Minus, Plus, Search, X, HardHat, Maximize2, Minimize2 } from 'lucide-react'
+import {
+  LocateFixed,
+  Minus,
+  Plus,
+  Search,
+  X,
+  HardHat,
+  Maximize2,
+  Minimize2,
+} from 'lucide-react'
 
 export type MapMarker = {
   id: string
@@ -101,7 +110,11 @@ export default function DispatchMap({
   const refitOnResize = useRef(false)
   const [expanded, setExpanded] = useState(false)
   const touches = useRef(new Map<number, Point>())
-  const pinch = useRef<{ camera: Camera; distance: number; midpoint: Point } | null>(null)
+  const pinch = useRef<{
+    camera: Camera
+    distance: number
+    midpoint: Point
+  } | null>(null)
   const [camera, setCamera] = useState<Camera>(() =>
     routePlan ? routeCamera(routePlan, { w: 400, h: 400 }) : region,
   )
@@ -162,7 +175,12 @@ export default function DispatchMap({
   // optional overview uses one lower source level to reduce minor-road clutter.
   const tileZoom = Math.max(
     0,
-    Math.min(18, routePlan ? Math.round(zoom) : Math.floor(zoom) - (simple && zoom >= 13 ? 1 : 0)),
+    Math.min(
+      18,
+      routePlan
+        ? Math.round(zoom)
+        : Math.floor(zoom) - (simple && zoom >= 13 ? 1 : 0),
+    ),
   )
   const tileSize = 256 * 2 ** (zoom - tileZoom)
   const tiles: { x: number; y: number; url: string; key: string }[] = []
@@ -259,9 +277,13 @@ export default function DispatchMap({
   }
   const compactRoute = !!routePlan && size.w < 550
   const pinSize = compactRoute ? 20 : 24
-  const metresPerPixel = 40075016.686 * Math.cos(camera.lat * Math.PI / 180) / (256 * 2 ** zoom)
-  const scaleMiles = [0.05,0.1,0.25,0.5,1,2,5,10,20,50,100,200,500,1000].filter(m => m * 1609.344 / metresPerPixel <= 85).at(-1) ?? 0.05
-  const scaleWidth = scaleMiles * 1609.344 / metresPerPixel
+  const metresPerPixel =
+    (40075016.686 * Math.cos((camera.lat * Math.PI) / 180)) / (256 * 2 ** zoom)
+  const scaleMiles =
+    [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]
+      .filter((m) => (m * 1609.344) / metresPerPixel <= 85)
+      .at(-1) ?? 0.05
+  const scaleWidth = (scaleMiles * 1609.344) / metresPerPixel
   const routePoints = routePlan?.stops.map(screenPoint) ?? []
   const newPoint = routePlan?.candidate
     ? screenPoint(routePlan.candidate)
@@ -280,11 +302,28 @@ export default function DispatchMap({
     { code: '', name: 'Engineers', key: 'staff' },
   ]
   return (
-    <div className={'wos-map-shell' + (routePlan ? ' wos-route-map-shell' : '') + (expanded ? ' expanded' : '')}>
+    <div
+      className={
+        'wos-map-shell' +
+        (routePlan ? ' wos-route-map-shell' : '') +
+        (expanded ? ' expanded' : '')
+      }
+    >
       {routePlan ? (
         <div className="wos-route-map-controls">
           <span>Diary route · straight-line guide</span>
-          <button className="wos-control icon" type="button" aria-label={expanded ? 'Reduce map' : 'Expand map'} aria-expanded={expanded} onClick={()=>{refitOnResize.current=true;setExpanded(v=>!v)}}>{expanded?<Minimize2 size={16}/>:<Maximize2 size={16}/>}</button>
+          <button
+            className="wos-control icon"
+            type="button"
+            aria-label={expanded ? 'Reduce map' : 'Expand map'}
+            aria-expanded={expanded}
+            onClick={() => {
+              refitOnResize.current = true
+              setExpanded((v) => !v)
+            }}
+          >
+            {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+          </button>
           <button className="wos-control" type="button" onClick={fit}>
             <LocateFixed size={15} /> Fit route
           </button>
@@ -343,7 +382,11 @@ export default function DispatchMap({
         </form>
       )}
       <div
-        className={'wos-map ' + (simple ? 'wos-map-muted' : '') + (routePlan ? ' wos-route-map' : '')}
+        className={
+          'wos-map ' +
+          (simple ? 'wos-map-muted' : '') +
+          (routePlan ? ' wos-route-map' : '')
+        }
         ref={host}
         aria-label="Interactive street map"
         tabIndex={0}
@@ -378,27 +421,52 @@ export default function DispatchMap({
             (e.target as HTMLElement).closest('button,a,.wos-map-info')
           )
             return
-          if(e.pointerType==='touch') {
-            touches.current.set(e.pointerId,{x:e.clientX,y:e.clientY})
-            if(touches.current.size===2){
-              const [a,b]=[...touches.current.values()]
-              pinch.current={camera,distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),midpoint:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}}
-              drag.current=null
+          if (e.pointerType === 'touch') {
+            touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+            if (touches.current.size === 2) {
+              const [a, b] = [...touches.current.values()]
+              pinch.current = {
+                camera,
+                distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+                midpoint: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+              }
+              drag.current = null
             }
           }
-          if(!pinch.current) drag.current = { x: e.clientX, y: e.clientY, center: c, zoom }
+          if (!pinch.current)
+            drag.current = { x: e.clientX, y: e.clientY, center: c, zoom }
           e.currentTarget.setPointerCapture(e.pointerId)
         }}
         onPointerMove={(e) => {
-          if(touches.current.has(e.pointerId)) touches.current.set(e.pointerId,{x:e.clientX,y:e.clientY})
-          const p=pinch.current
-          if(p && touches.current.size===2){
-            const [a,b]=[...touches.current.values()]
-            const rect=e.currentTarget.getBoundingClientRect()
-            const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2}
-            const next=zoomAt(p.camera,p.camera.zoom+Math.log2(Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))/p.distance),{x:p.midpoint.x-rect.left-rect.width/2,y:p.midpoint.y-rect.top-rect.height/2})
-            const center=project(next.lat,next.lng,next.zoom)
-            setCamera({...unproject({x:center.x-(mid.x-p.midpoint.x),y:center.y-(mid.y-p.midpoint.y)},next.zoom),zoom:next.zoom})
+          if (touches.current.has(e.pointerId))
+            touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+          const p = pinch.current
+          if (p && touches.current.size === 2) {
+            const [a, b] = [...touches.current.values()]
+            const rect = e.currentTarget.getBoundingClientRect()
+            const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+            const next = zoomAt(
+              p.camera,
+              p.camera.zoom +
+                Math.log2(
+                  Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) / p.distance,
+                ),
+              {
+                x: p.midpoint.x - rect.left - rect.width / 2,
+                y: p.midpoint.y - rect.top - rect.height / 2,
+              },
+            )
+            const center = project(next.lat, next.lng, next.zoom)
+            setCamera({
+              ...unproject(
+                {
+                  x: center.x - (mid.x - p.midpoint.x),
+                  y: center.y - (mid.y - p.midpoint.y),
+                },
+                next.zoom,
+              ),
+              zoom: next.zoom,
+            })
             return
           }
           const d = drag.current
@@ -414,9 +482,21 @@ export default function DispatchMap({
               zoom: d.zoom,
             })
         }}
-        onPointerUp={(e) => { touches.current.delete(e.pointerId); drag.current=null; pinch.current=null }}
-        onPointerCancel={(e) => { touches.current.delete(e.pointerId); drag.current=null; pinch.current=null }}
-        onLostPointerCapture={(e) => { touches.current.delete(e.pointerId); drag.current=null; pinch.current=null }}
+        onPointerUp={(e) => {
+          touches.current.delete(e.pointerId)
+          drag.current = null
+          pinch.current = null
+        }}
+        onPointerCancel={(e) => {
+          touches.current.delete(e.pointerId)
+          drag.current = null
+          pinch.current = null
+        }}
+        onLostPointerCapture={(e) => {
+          touches.current.delete(e.pointerId)
+          drag.current = null
+          pinch.current = null
+        }}
       >
         <div className="wos-map-tiles" aria-hidden="true">
           {tiles.map((t) => (
@@ -727,7 +807,15 @@ export default function DispatchMap({
             ))}
           </div>
         )}
-        {routePlan && <div className="wos-route-scale" aria-label={scaleMiles+' mile scale'}><span>{scaleMiles} mi</span><i style={{width:Math.max(1,scaleWidth)}} /></div>}
+        {routePlan && (
+          <div
+            className="wos-route-scale"
+            aria-label={scaleMiles + ' mile scale'}
+          >
+            <span>{scaleMiles} mi</span>
+            <i style={{ width: Math.max(1, scaleWidth) }} />
+          </div>
+        )}
         <a
           className="wos-map-attribution"
           href="https://www.openstreetmap.org/copyright"

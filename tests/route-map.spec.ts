@@ -97,12 +97,17 @@ test('renders booked route and prospective postcode within the map', async ({
   ).toBeVisible()
   await expect(map.locator('.wos-route-scale')).toBeVisible()
   const marker = map.locator('.wos-route-stop-pin').first()
-  await expect.poll(async () => (await marker.boundingBox())?.width ?? 100).toBeLessThanOrEqual(24)
+  await expect
+    .poll(async () => (await marker.boundingBox())?.width ?? 100)
+    .toBeLessThanOrEqual(24)
   const originalHeight = (await map.boundingBox())!.height
-  await page.getByRole('button',{name:'Expand map'}).click()
-  await expect.poll(async()=> (await map.boundingBox())?.height ?? 0).toBeGreaterThan(originalHeight)
-  for (const pin of await map.locator('.wos-route-stop-pin').all()) await expectInsideMap(pin,map)
-  await page.getByRole('button',{name:'Reduce map'}).click()
+  await page.getByRole('button', { name: 'Expand map' }).click()
+  await expect
+    .poll(async () => (await map.boundingBox())?.height ?? 0)
+    .toBeGreaterThan(originalHeight)
+  for (const pin of await map.locator('.wos-route-stop-pin').all())
+    await expectInsideMap(pin, map)
+  await page.getByRole('button', { name: 'Reduce map' }).click()
   await page.getByLabel('Where is the new job?').fill('SY1 1AA')
   await page.getByRole('button', { name: 'Find', exact: true }).click()
   const candidate = map.getByRole('button', { name: 'Prospective job SY1 1AA' })
