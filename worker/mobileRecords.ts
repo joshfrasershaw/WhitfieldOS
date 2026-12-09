@@ -329,3 +329,45 @@ export async function mobileRecords(
     }
   }
 }
+
+/** Explicit, field-level edits only. Never accept arbitrary provider paths or payloads. */
+export async function updateMobileRecord(env: ServiceM8Env, request: Request): Promise<{status:number;data:Record<string,unknown>}> {
+  const fail=(status:number,error:string)=>({status,data:{error}})
+  if(!env.SERVICEM8_API_KEY) return fail(503,'api_key_not_configured')
+  if(request.headers.get('Origin')!==new URL(request.url).origin) return fail(403,'invalid_origin')
+  if(!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) return fail(415,'json_required')
+  let body:Row
+  try {
+    const raw=await request.text()
+    if(raw.length>4096) return fail(413,'request_too_large')
+    const parsed:unknown=JSON.parse(raw)
+    if(!parsed || typeof parsed!=='object' || Array.isArray(parsed)) return fail(400,'invalid_edit')
+    body=parsed as Row
+  } catch { return fail(400,'invalid_edit') }
+  const {kind,clientId,recordId,field,value,previous}=body
+  if(typeof clientId!=='string'||!uuid.test(clientId)||typeof recordId!=='string'||!uuid.test(recordId)||typeof field!=='string'||typeof value!=='string'||typeof previous!=='string') return fail(400,'invalid_edit')
+  const resource=kind==='client'?'company':kind==='contact'?'companycontact':null
+  const allowed=resource==='company'?['name','address','billing_address']:['email','phone','mobile']
+  if(!resource||!allowed.includes(field)||(resource==='company'&&clientId!==recordId)) return fail(400,'invalid_edit')
+  const next=value.trim()
+  const limit=field==='name'?100:field==='email'?200:['phone','mobile'].includes(field)?40:500
+  if(next.length>limit || (field==='name'&&!next) || (field==='email'&&next&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next)) || (['phone','mobile'].includes(field)&&next&&!/^[+\d\s().-]+$/.test(next))) return fail(400,'invalid_field_value')
+  try {
+    const before=await one(env,resource,recordId)
+    if(resource==='companycontact'&&id(before.company_uuid)!==clientId) return fail(404,'contact_not_found')
+    if(str(before[field])!==previous) return fail(409,'record_changed_refresh_first')
+    if(next===previous) return {status:200,data:{saved:true,value:next}}
+    // Client updates require name; preserve the current provider value.
+    const patch:Row=resource==='company'?{name:str(before.name),[field]:next}:{[field]:next}
+    const res=await guardedFetch(env,'https://api.servicem8.com/api_1.0/'+resource+'/'+recordId+'.json',{
+      method:'POST',redirect:'manual',headers:{'X-API-Key':env.SERVICEM8_API_KEY,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(patch),signal:AbortSignal.timeout(8000)
+    })
+    if(!res.ok) return fail(res.status===403||res.status===401?403:res.status===429?429:502,'servicem8_write_'+res.status)
+    // Never automatically retry a write; verify via a fresh read.
+    try {
+      const after=await one(env,resource,recordId)
+      if(str(after[field])!==next) return fail(409,'write_not_verified_refresh_record')
+      return {status:200,data:{saved:true,value:str(after[field])}}
+    } catch { return fail(503,'write_not_verified_refresh_record') }
+  } catch { return fail(503,'edit_unavailable_refresh_record') }
+}
