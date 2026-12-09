@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useViewState } from '../lib/useViewState'
+import { useViewState, useReportDate } from '../lib/useViewState'
 import { RefreshCw, Copy } from 'lucide-react'
 import {
   bookedSummary,
@@ -34,7 +34,7 @@ type Windows = {
   loading: boolean
 }
 export default function RevenuePerformance() {
-  const [date, setDate] = useViewState('revenue.date', londonDay)
+  const [date, setDate] = useReportDate('revenue.date', londonDay)
   const [revision, setRevision] = useState(0)
   const [forward, setForward] = useViewState('revenue.forward', 0)
   const [copied, setCopied] = useState(false)
