@@ -7,8 +7,13 @@ import {
   RefreshCw,
   List,
   X,
+  SlidersHorizontal,
+  ChevronUp,
+  ChevronDown,
 } from 'lucide-react'
 import DispatchMap from './DispatchMap'
+import { defaultVisible, orderedStaff, visibleStaff, moveStaff, loadDiaryPreferences, saveDiaryPreferences, emptyPreferences } from '../lib/diaryPreferences'
+import type { DiaryPreferences } from '../lib/diaryPreferences'
 import { engineerName } from '../lib/dispatchMap'
 import type { MapMarker } from './DispatchMap'
 import {
@@ -91,6 +96,16 @@ export default function Dispatch() {
   const [start, setStart] = useState(londonDay)
   const [days, setDays] = useState(1)
   const [staffId, setStaffId] = useState('')
+  const [preferences,setPreferences] = useState(loadDiaryPreferences)
+  const [editingStaff,setEditingStaff] = useState(false)
+  const [preferenceError,setPreferenceError] = useState(false)
+  const [mobileTimeline,setMobileTimeline] = useState(false)
+  function changePreferences(next: DiaryPreferences) {
+    setPreferences(next)
+    setPreferenceError(!saveDiaryPreferences(next))
+    setStaffId('')
+    setSelected('')
+  }
   const [view, setView] = useState<'schedule' | 'map'>('schedule')
   const [showList, setShowList] = useState(false)
   const [selected, setSelected] = useState('')
@@ -115,14 +130,17 @@ export default function Dispatch() {
       (s) => !activeStaff.some((x) => x.id === s.id),
     ),
   ]
-  const staff = allStaff.filter((s) => !staffId || s.id === staffId)
+  const ordered = orderedStaff(allStaff, preferences)
+  const visible = visibleStaff(allStaff, preferences)
+  const staff = visible.filter((s) => !staffId || s.id === staffId)
+  const displayedIds = new Set(staff.map(s=>s.id))
   const mapStaff = staff.filter(
     (s) => !!s.point || data?.activities.some((a) => a.staffId === s.id),
   )
   const activities = (data?.activities || [])
     .filter(
       (a) =>
-        (!staffId || a.staffId === staffId) && !jobMap.get(a.jobId)?.excluded,
+        displayedIds.has(a.staffId) && !jobMap.get(a.jobId)?.excluded,
     )
     .sort((a, b) => a.start.localeCompare(b.start))
   const jobFor = (id: string) => {
@@ -258,7 +276,7 @@ export default function Dispatch() {
       <div className="wos-kpis">
         <div>
           <small>
-            {staffId ? 'Associated job value' : 'Booked job value'} · ex VAT
+            {staffId ? 'Associated job value' : 'Company booked value'} · ex VAT
           </small>
           <strong>
             {summary.complete
@@ -286,7 +304,7 @@ export default function Dispatch() {
           <span>Outstanding scheduled work · ex VAT</span>
         </div>
         <div>
-          <small>Scheduled jobs</small>
+          <small>Visible scheduled jobs</small>
           <strong>
             {data && !data.scheduleError
               ? new Set(
@@ -360,13 +378,14 @@ export default function Dispatch() {
           value={staffId}
           onChange={(e) => setStaffId(e.target.value)}
         >
-          <option value="">All engineers</option>
-          {allStaff.map((s) => (
+          <option value="">All visible engineers</option>
+          {visible.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.name}
+              {engineerName(s.name) || s.name}
             </option>
           ))}
         </select>
+        <button className="wos-control" aria-expanded={editingStaff} aria-controls="diary-engineers" onClick={()=>setEditingStaff(v=>!v)}><SlidersHorizontal size={16}/> Engineers</button>
         <button
           className="wos-control"
           aria-expanded={showList}
@@ -375,6 +394,15 @@ export default function Dispatch() {
           <List size={17} /> Upcoming jobs
         </button>
       </div>
+      {editingStaff && <section className="wos-engineer-settings" id="diary-engineers" aria-label="Engineer display preferences">
+        <header><div><h2>Engineer display</h2><p>Choose who appears in your diary and dispatch map. Use the arrows to set the order.</p></div><button className="wos-control icon" aria-label="Close engineer display" onClick={()=>setEditingStaff(false)}><X size={17}/></button></header>
+        {ordered.map((s,i)=><div className="wos-engineer-setting-row" key={s.id}>
+          <label><input type="checkbox" checked={preferences.visibility[s.id] ?? defaultVisible(s)} onChange={e=>changePreferences({...preferences,visibility:{...preferences.visibility,[s.id]:e.target.checked}})}/><span>{engineerName(s.name)||s.name}</span></label>
+          <button className="wos-control icon" aria-label={'Move '+s.name+' up'} disabled={i===0} onClick={()=>changePreferences(moveStaff(allStaff,preferences,s.id,-1))}><ChevronUp size={18}/></button>
+          <button className="wos-control icon" aria-label={'Move '+s.name+' down'} disabled={i===ordered.length-1} onClick={()=>changePreferences(moveStaff(allStaff,preferences,s.id,1))}><ChevronDown size={18}/></button>
+        </div>)}
+        <footer><small>{visible.length} of {ordered.length} visible · {preferenceError?'Could not save on this device':'Saved on this device'}</small><button className="wos-control" onClick={()=>changePreferences(emptyPreferences)}>Reset defaults</button><button className="wos-control" onClick={()=>setEditingStaff(false)}>Done</button></footer>
+      </section>}
       <div className="wos-status" role="status">
         {loading
           ? 'Loading diary…'
@@ -427,8 +455,14 @@ export default function Dispatch() {
               </p>
             </>
           ) : days === 1 ? (
+            <>
+            <div className="wos-mobile-diary-switch"><span>{dayLabel(start)}</span><div className="wos-tabs"><button aria-pressed={!mobileTimeline} onClick={()=>setMobileTimeline(false)}>Agenda</button><button aria-pressed={mobileTimeline} onClick={()=>setMobileTimeline(true)}>Timeline</button></div></div>
+            <div className={'wos-mobile-agenda'+(mobileTimeline?' timeline-active':'')} aria-label="Engineer agenda">
+              {staff.map(s=>{const bookings=activities.filter(a=>a.staffId===s.id&&overlaps(a,start));return <section className="wos-agenda-group" key={s.id}><header><strong>{engineerName(s.name)||s.name}</strong><small>{bookings.length} {bookings.length===1?'job':'jobs'}</small></header>{bookings.length?bookings.map(a=><JobCard key={a.id} activity={a} job={jobFor(a.jobId)} onSelect={()=>selectJob(a.jobId)}/>):<p>No appointments booked</p>}</section>})}
+              {!staff.length&&<p className="wos-calendar-empty">{loading?'Loading diary…':'No visible engineers. Use Engineers to change your view.'}</p>}
+            </div>
             <div
-              className="wos-diary"
+              className={'wos-diary'+(mobileTimeline?' mobile-timeline-active':'')}
               role="region"
               aria-label="Time based engineer diary"
               tabIndex={0}
@@ -460,7 +494,7 @@ export default function Dispatch() {
                 return (
                   <div className="wos-diary-row" key={s.id}>
                     <div className="wos-engineer">
-                      <strong>{s.name}</strong>
+                      <strong>{engineerName(s.name)||s.name}</strong>
                       <small>
                         {bookings.length} appointment
                         {bookings.length === 1 ? '' : 's'}
@@ -513,10 +547,11 @@ export default function Dispatch() {
                     ? 'Loading engineer diary…'
                     : data?.scheduleError || error
                       ? 'Bookings unavailable. The diary remains ready for connection.'
-                      : 'No engineers returned for this period.'}
+                      : 'No visible engineers. Use Engineers to change your view.'}
                 </div>
               )}
             </div>
+            </>
           ) : (
             <div
               className="wos-multiday"
@@ -542,7 +577,7 @@ export default function Dispatch() {
                 <tbody>
                   {staff.map((s) => (
                     <tr key={s.id}>
-                      <th>{s.name}</th>
+                      <th>{engineerName(s.name)||s.name}</th>
                       {dates.map((d) => (
                         <td key={d}>
                           {activities
@@ -673,7 +708,7 @@ export default function Dispatch() {
       <p className="wos-help">
         Job billing is allocated once to expected completion day or actual
         completion day. A shared job's full value is associated with each
-        selected engineer, not additive across engineers.
+        selected engineer, not additive across engineers. Company totals include hidden engineers; diary and map visibility do not change revenue.
       </p>
     </section>
   )
