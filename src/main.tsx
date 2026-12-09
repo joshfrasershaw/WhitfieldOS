@@ -11,6 +11,7 @@ import { modules } from './config/navigation'
 import './styles.css'
 import './feature-styles.css'
 import './brand.css'
+import './mobile.css'
 class ErrorBoundary extends Component<
   { children: ReactNode },
   { failed: boolean }
@@ -79,3 +80,10 @@ createRoot(document.getElementById('root')!).render(
     </ErrorBoundary>
   </StrictMode>,
 )
+
+// Do not install a service worker in development. Authenticated data is never cached.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js').catch(() => { /* Online workspace remains available. */ })
+  }, { once: true })
+}
