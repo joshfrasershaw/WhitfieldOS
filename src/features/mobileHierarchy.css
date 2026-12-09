@@ -711,3 +711,30 @@
   object-fit: contain;
   background: #eef1f3;
 }
+
+.mh-engineer-title {display:inline-flex;align-items:center;justify-content:center;gap:5px;background:transparent;border:0;color:inherit;font:inherit;min-height:44px;max-width:100%;padding:4px}
+.mh-engineer-title svg {flex-shrink:0;color:#245b87}
+.mh-engineer-picker {background:white;padding:14px;border-radius:17px;border:1px solid #dbe4e9;display:grid;gap:6px}
+.mh-picker-heading {display:flex;align-items:center;justify-content:space-between;padding:0 3px 7px}
+.mh-picker-row {display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 12px;border:0;border-bottom:1px solid #e6eaed;background:transparent;color:#26343a;text-align:left;font:inherit}
+.mh-picker-row>span {flex:1}
+.mh-picker-row>svg {color:#245b87}
+.mh-picker-row input {width:23px;height:23px;accent-color:#245b87}
+.mh-picker-row[aria-pressed=true] {background:#e4edf5;border-radius:12px}
+.mh-engineer-picker .mh-primary {margin-top:8px}
+.mh-row-icon:has(.lucide-messages-square),.mh-contact-actions a:has(.lucide-messages-square) svg {color:#7455a7;background:#eee8f7}
+.mh-row-icon:has(.lucide-calendar-plus),.mh-contact-actions a:has(.lucide-calendar-plus) svg {color:#27794a;background:#e4f2e9}
+.mh-row-icon:has(.lucide-wallet) {color:#27794a;background:#e4f2e9}
+.mh-row-icon:has(.lucide-file-text) {color:#aa691d;background:#fff0d7}
+.mh-row-icon:has(.lucide-clock) {color:#65737a;background:#edf0f2}
+.mh-row-icon:has(.lucide-hard-hat) {color:#a96b19;background:#fff0d7}
+.mh-row-icon:has(.lucide-contact-round),.mh-row-icon:has(.lucide-users) {color:#245b87;background:#e4edf5}
+.mh-row-icon:has(.lucide-sliders-horizontal) {color:#63727a;background:#e9eef0}
+.mh-contact-actions a:has(.lucide-phone) svg {color:#27794a;background:#e4f2e9}
+.mh-contact-actions a:has(.lucide-mail) svg {color:#245b87;background:#e4edf5}
+.mh-row-icon {height:38px;width:38px;border-radius:11px}
+.mh-customer-hub .mh-row-icon {height:46px;width:46px}
+.mh-job-row {position:relative;padding-left:16px;gap:13px}
+.mh-job-row:has(.mh-status.complete) {box-shadow:inset 3px 0 #328652}
+.mh-job-row:has(.mh-status.booked) {box-shadow:inset 3px 0 #3477c9}
+.mh-job-row:has(.mh-status.quote) {box-shadow:inset 3px 0 #c87a24}
