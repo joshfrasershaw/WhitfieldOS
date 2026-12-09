@@ -1,4 +1,4 @@
-name: Format ServiceM8 workspace once
+name: Format and validate WhitfieldOS mobile app
 on:
   push:
     branches: [main]
@@ -19,6 +19,8 @@ jobs:
         run: |
           npx prettier --write index.html package.json eslint.config.js public/manifest.webmanifest public/sw.js scripts/pwa-icons.mjs src/mobile.css tests/mobile-app.spec.ts src/components/Layout.tsx src/config/navigation.ts src/features/Dashboard.tsx src/features/DailyRoutePlanner.tsx src/features/RoutePlanner.tsx src/lib/dailyRoute.ts src/lib/dailyRoute.test.ts src/features/dispatch.css src/features/Dispatch.tsx src/features/DispatchMap.tsx src/features/RevenuePerformance.tsx src/features/ServiceM8Connection.tsx src/lib/dispatchData.ts src/lib/dispatchMap.ts src/lib/dispatchMap.test.ts src/lib/revenue.test.ts src/lib/revenue.ts src/main.tsx vite.config.ts worker/dispatch.test.ts worker/dispatch.ts worker/index.ts worker/servicem8.ts wrangler.jsonc
           git diff --check
+      - name: Verify production build before committing formatting
+        run: npm run build
       - name: Commit formatting only
         run: |
           git config user.name "github-actions[bot]"
