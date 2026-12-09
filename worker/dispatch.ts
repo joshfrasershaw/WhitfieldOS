@@ -333,9 +333,9 @@ export async function invoiceIndex(
     read(
       env,
       'job',
-      "active eq 1 and invoice_date ge '" +
-        start +
-        " 00:00:00' and invoice_date lt '" +
+      "active eq 1 and invoice_date gt '" +
+        shift(start, -1) +
+        " 23:59:59' and invoice_date lt '" +
         shift(end, 1) +
         " 00:00:00'",
     ),
@@ -395,4 +395,14 @@ export async function invoiceBilling(env: ServiceM8Env, rawIds: string) {
     }
   })
   return { ok: true as const, data: { rows } }
+}
+
+/** Aggregate only, no customer records leave the Worker for this metric. */
+export async function dashboardCounts(env: ServiceM8Env) {
+  const result = await settled(read(env, 'job', "active eq 1 and status eq 'Quote' and quote_sent eq 1"))
+  return {
+    outstandingQuotes: result.value ? new Set(result.value.filter(j => validId(j.uuid) && str(j.status) === 'Quote' && Number(j.quote_sent) === 1).map(j => str(j.uuid))).size : null,
+    quoteError: result.error,
+    checkedAt: new Date().toISOString(),
+  }
 }
