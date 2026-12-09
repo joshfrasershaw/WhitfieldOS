@@ -1,10 +1,11 @@
+import { useEffect, useState } from 'react'
+import { invoiceTotal, loadInvoices } from '../lib/revenue'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   ArrowUpRight,
   CalendarDays,
   Wrench,
-  Users,
   Wallet,
   PhoneIncoming,
   FileText,
@@ -28,10 +29,12 @@ import {
   money,
   timeLabel,
   useDispatchData,
+  readApi,
+  shiftDay,
 } from '../lib/dispatchData'
 const kpis = [
   {
-    title: 'Active Jobs Today',
+    title: 'Jobs Scheduled Today',
     detail: 'Distinct jobs scheduled for today',
     icon: Wrench,
     to: 'dispatch',
@@ -43,16 +46,16 @@ const kpis = [
     to: 'revenue-performance',
   },
   {
-    title: 'Engineer Utilisation',
-    detail: 'Available capacity in view',
-    icon: Users,
+    title: 'Jobs Remaining Today',
+    detail: 'Scheduled work orders not completed',
+    icon: Clock3,
     to: 'dispatch',
   },
   {
     title: 'Revenue — Month to Date',
-    detail: 'A connected financial picture',
+    detail: 'Invoice-dated job billing, ex VAT',
     icon: Wallet,
-    to: 'finance',
+    to: 'revenue-performance',
   },
   {
     title: 'New Enquiries',
@@ -62,7 +65,7 @@ const kpis = [
   },
   {
     title: 'Outstanding Quotations',
-    detail: 'Work awaiting a decision',
+    detail: 'Sent quotes still in Quote status',
     icon: FileText,
     to: 'quotes',
   },
@@ -78,34 +81,56 @@ export default function Dashboard() {
   const date = londonDay()
   const { data, loading, enriching, error } = useDispatchData(date, date)
   const summary = bookedSummary(data, date, date)
+  const [commercial,setCommercial]=useState<{day:string;quotes:number|null;quoteStatus:string;month:number|null;monthStatus:string}>({day:'',quotes:null,quoteStatus:'Loading',month:null,monthStatus:'Loading'})
+  useEffect(()=>{
+    const controller=new AbortController()
+    const update=(patch:Partial<typeof commercial>)=>{if(!controller.signal.aborted)setCommercial(previous=>({...previous,...patch,day:date}))}
+    async function counts(){try{const result=await readApi<{outstandingQuotes:number|null;quoteError?:string}>('/api/servicem8/dashboard-counts',controller.signal);update({quotes:result.outstandingQuotes,quoteStatus:result.outstandingQuotes===null?'Unavailable':'ServiceM8'})}catch{update({quotes:null,quoteStatus:'Unavailable'})}}
+    async function month(){
+      let sum=0
+      try{
+        for(let start=date.slice(0,7)+'-01';start<=date;start=shiftDay(start,7)){
+          const end=shiftDay(start,6)<date?shiftDay(start,6):date
+          const result=await loadInvoices(start,end,controller.signal)
+          const total=invoiceTotal(result,start,end)
+          if(total===null){update({month:null,monthStatus:'Incomplete billing'});return}
+          sum+=total
+        }
+        update({month:sum,monthStatus:'ServiceM8'})
+      }catch{update({month:null,monthStatus:'Unavailable'})}
+    }
+    void counts();void month()
+    return()=>controller.abort()
+  },[date])
   const jobs = new Map(data?.jobs.map((j) => [j.id, j]))
   const activities = (data?.activities || []).filter((a) => {
     const j = jobs.get(a.jobId)
     return !j?.excluded && (!isJob(j) || j.status !== 'Quote')
   })
-  const activeCount =
-    data && !data.scheduleError
-      ? new Set(activities.map((a) => a.jobId)).size
-      : null
+  const resolved = !!data && !data.scheduleError && !loading && !enriching &&
+    (data.activities || []).every(a => jobs.has(a.jobId))
+  const work = activities.filter(a=>isJob(jobs.get(a.jobId)))
+  const activeCount = resolved ? new Set(work.map(a=>a.jobId)).size : null
+  const remainingCount = resolved ? new Set(work.filter(a=>{const j=jobs.get(a.jobId);return isJob(j)&&j.status==='Work Order'}).map(a=>a.jobId)).size : null
   const connected = !!data && !data.scheduleError
-  const liveValue = (title: string) =>
-    title === 'Active Jobs Today'
-      ? activeCount === null
-        ? '—'
-        : String(activeCount)
-      : title === 'Expected Revenue Today'
-        ? money(summary.total)
-        : '—'
-  const liveStatus = (title: string) =>
-    ['Active Jobs Today', 'Expected Revenue Today'].includes(title)
-      ? loading || enriching
-        ? 'Loading'
-        : connected
-          ? title === 'Expected Revenue Today' && !summary.complete
-            ? 'Incomplete billing'
-            : 'ServiceM8'
-          : 'Unavailable'
-      : 'Not connected'
+  const current = commercial.day===date?commercial:{quotes:null,quoteStatus:'Loading',month:null,monthStatus:'Loading'}
+  const liveValue = (title:string) => {
+    switch(title){
+      case 'Jobs Scheduled Today':return activeCount===null?'—':String(activeCount)
+      case 'Jobs Remaining Today':return remainingCount===null?'—':String(remainingCount)
+      case 'Expected Revenue Today':return money(summary.total)
+      case 'Revenue — Month to Date':return money(current.month)
+      case 'Outstanding Quotations':return current.quotes===null?'—':String(current.quotes)
+      default:return '—'
+    }
+  }
+  const liveStatus = (title:string) => {
+    if(title==='Revenue — Month to Date')return current.monthStatus
+    if(title==='Outstanding Quotations')return current.quoteStatus
+    if(title==='Expected Revenue Today')return loading||enriching?'Loading':summary.complete?'ServiceM8':connected?'Incomplete billing':'Unavailable'
+    if(title==='Jobs Scheduled Today'||title==='Jobs Remaining Today')return loading||enriching?'Loading':resolved?'ServiceM8':'Unavailable'
+    return 'Source not connected'
+  }
   return (
     <>
       <PageHeader
@@ -130,8 +155,7 @@ export default function Dashboard() {
         <div>
           <h2>A clear view starts here.</h2>
           <p>
-            Your workspace is ready to grow with you. Connect your systems when
-            you’re ready to bring the picture to life.
+            Your operational overview, drawing on the ServiceM8 diary and billing records where available.
           </p>
         </div>
         <Link to="/integrations">
@@ -302,7 +326,7 @@ export default function Dashboard() {
         </Panel>
       </div>
       <Panel
-        title="Forward Diary & Capacity"
+        title="Forward Diary"
         eyebrow="AHEAD OF THE CURVE"
         action={{ label: 'Service planning', to: '/service-planning' }}
         className="capacity-panel"
@@ -312,16 +336,16 @@ export default function Dashboard() {
             <CalendarDays size={22} />
             <h3>Make room for what’s next.</h3>
             <p>
-              See upcoming workload alongside available engineering capacity.
+              Review forward bookings and identify gaps in the diary.
             </p>
-            <span className="subtle-label">AWAITING SCHEDULING DATA</span>
+            <span className="subtle-label">FORWARD REPORTING NOT YET CONNECTED</span>
           </div>
           <div
             className="capacity-chart"
-            aria-label="Empty capacity chart, no scheduling data"
+            aria-label="Forward diary placeholder, no forward figures"
           >
             <div className="capacity-axis">
-              <span>Capacity</span>
+              <span>Booked work</span>
               <span>—</span>
               <span>—</span>
             </div>
@@ -431,7 +455,7 @@ export default function Dashboard() {
               },
               {
                 label: 'Plan an engineer route',
-                detail: 'Offline route planner',
+                detail: 'ServiceM8 diary and route scenarios',
                 to: 'route-planner',
                 icon: Route,
               },
