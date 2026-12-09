@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { metricChange } from '../lib/periodComparison'
 import { useViewState } from '../lib/useViewState'
 import { engineerName, markerStatus } from '../lib/dispatchMap'
 import { loadDiaryPreferences, visibleStaff } from '../lib/diaryPreferences'
@@ -28,6 +29,7 @@ import {
 import { Panel, Empty, PageHeader } from '../components/ui'
 import {
   bookedSummary,
+  comparableDay,
   shiftDay,
   isJob,
   londonDay,
@@ -108,6 +110,28 @@ export default function Dashboard() {
   const revenueLink = '/revenue-performance' + dateQuery
   const { data, loading, enriching, error } = useDispatchData(date, date)
   const summary = bookedSummary(data, date, date)
+  const priorDate = comparableDay(date)
+  const [prior,setPrior] = useState<{date:string;revenue:number|null}|null>(null)
+  useEffect(() => {
+    if (!mobile || loading || enriching || !data || data.scheduleError) return
+    const controller = new AbortController()
+    const timer = window.setTimeout(()=>{if(!controller.signal.aborted)setPrior({date,revenue:null});controller.abort()},30000)
+    async function run(){
+      try {
+        const result = await readApi<{periods:{key:string;prior:{start:string;end:string};priorMetrics:{revenue:number|null}}[]}>('/api/servicem8/revenue-comparison?'+new URLSearchParams({date,period:'day',priorOnly:'1'}),controller.signal)
+        const p=result.periods.find(p=>p.key==='day'&&p.prior.start===priorDate&&p.prior.end===priorDate)
+        const n=p?.priorMetrics.revenue
+        if(!controller.signal.aborted)setPrior({date,revenue:typeof n==='number'&&Number.isFinite(n)?n:null})
+      } catch { if(!controller.signal.aborted)setPrior({date,revenue:null}) }
+      finally { window.clearTimeout(timer) }
+    }
+    void run()
+    return ()=>{controller.abort();window.clearTimeout(timer)}
+  },[date,priorDate,mobile,loading,enriching,data])
+  const priorRevenue=prior?.date===date?prior.revenue:null
+  const growth=metricChange(loading||enriching?null:summary.total,priorRevenue).percent
+  const growthText=growth===null?'—':(Math.abs(growth)<0.05?'0.0':(growth>0?'+':'')+growth.toFixed(1))+'%'
+  const priorLoading=prior?.date!==date && !error && !data?.scheduleError
   const [commercial, setCommercial] = useState<{
     day: string
     quotes: number | null
@@ -370,8 +394,9 @@ export default function Dashboard() {
               <small>ex VAT</small>
             </span>
             <strong>{liveValue('Expected Revenue Today')}</strong>
-            <small>
-              {liveStatus('Expected Revenue Today')} · completion-day value{' '}
+            <small className="app-home-yoy" title={'Equivalent weekday '+priorDate+' · last year’s invoiced revenue vs selected day’s booked completion-day value, ex VAT'}>
+              <span>Last year {priorLoading?'…':money(priorRevenue)}</span>
+              <b className={growth===null||Math.abs(growth)<0.05?'is-neutral':growth>0?'is-up':'is-down'} aria-label={growth===null?'Percentage change unavailable':growthText+' versus last year'}>{growthText}</b>
               <ChevronRight size={17} />
             </small>
           </Link>
