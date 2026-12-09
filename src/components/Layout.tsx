@@ -148,6 +148,7 @@ export default function Layout() {
   const sidebarRef = useRef<HTMLElement>(null)
   const menuRef = useRef<HTMLButtonElement>(null)
   const location = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [location.pathname])
   const mobileTriggerRef = useRef<HTMLElement | null>(null)
   const [online, setOnline] = useState(() => navigator.onLine)
   useEffect(() => {
@@ -279,6 +280,7 @@ export default function Layout() {
         >
           <X size={18} />
         </button>
+        <div className="mobile-sheet-title"><span className="app-sheet-handle" aria-hidden="true"/><h2>More</h2><p>Whitfield workspace</p></div>
         <div className="workspace-label">
           <span className="workspace-avatar">W</span>
           <span>
@@ -368,9 +370,10 @@ export default function Layout() {
             >
               <Menu size={21} />
             </button>
+            <Link to="/" className="mobile-wordmark" aria-label="WhitfieldOS home"><img src="/icons/whitfield-180.png" width={30} height={30} alt="" /><strong>WhitfieldOS</strong></Link>
             <span className="breadcrumb-brand">Workspace</span>
             <span className="breadcrumb-slash">/</span>
-            <span>
+            <span className="breadcrumb-page">
               {modules.find((m) => location.pathname === `/${m.id}`)?.title ||
                 'Page not found'}
             </span>
@@ -404,7 +407,7 @@ export default function Layout() {
             </button>
           </div>
         </header>
-        <LatestCommit />
+        <div className="desktop-build"><LatestCommit /></div>
         {!online && (
           <div className="offline-banner" role="status">
             Offline · reconnect to refresh live business data.
@@ -546,6 +549,7 @@ export default function Layout() {
               Staff access is protected by Cloudflare Access. Individual
               workspace permissions are not yet configured.
             </p>
+            {dialog === 'profile' && <details className="app-build-details"><summary>Build & deployment</summary><LatestCommit /></details>}
             <p>
               Install WhitfieldOS on iPhone or iPad: open the website in Safari,
               tap Share, then Add to Home Screen. Enable Open as Web App if
