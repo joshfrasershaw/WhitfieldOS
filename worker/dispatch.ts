@@ -27,8 +27,13 @@ const shift = (value: string, days: number) =>
   new Date(Date.parse(value) + days * 86400000).toISOString().slice(0, 10)
 type Resource = 'staff' | 'jobactivity' | 'job' | 'jobmaterial'
 // Plain response data only: never share pending fetches or Response objects across requests.
-const recentReads=new Map<string,{expires:number;rows:RecordRow[]}>()
-const ttl=(resource:Resource,filter:string)=>resource==='staff'||resource==='jobactivity'?30000:resource==='jobmaterial'&&filter==='active eq 1'?0:90000
+const recentReads = new Map<string, { expires: number; rows: RecordRow[] }>()
+const ttl = (resource: Resource, filter: string) =>
+  resource === 'staff' || resource === 'jobactivity'
+    ? 30000
+    : resource === 'jobmaterial' && filter === 'active eq 1'
+      ? 0
+      : 90000
 async function read(
   env: ServiceM8Env,
   resource: Resource,
@@ -36,11 +41,12 @@ async function read(
   options: { maxPages?: number; consume?: (page: RecordRow[]) => void } = {},
 ): Promise<RecordRow[]> {
   if (!env.SERVICEM8_API_KEY) throw new Error('api_key_not_configured')
-  const scope=env.SM8_GUARD?.scope
-  const key=scope && !options.consume ? scope+'|'+resource+'|'+filter : ''
-  const cached=key ? recentReads.get(key):undefined
-  if(cached && cached.expires>Date.now())return cached.rows
-  if(cached)recentReads.delete(key)
+  const scope = env.SM8_GUARD?.scope
+  const key =
+    scope && !options.consume ? scope + '|' + resource + '|' + filter : ''
+  const cached = key ? recentReads.get(key) : undefined
+  if (cached && cached.expires > Date.now()) return cached.rows
+  if (cached) recentReads.delete(key)
   const rows: RecordRow[] = []
   let cursor = '-1'
   for (let page = 0; page < (options.maxPages ?? 5); page++) {
@@ -48,7 +54,8 @@ async function read(
     const started = Date.now()
     let response: Response
     try {
-      response = await guardedFetch(env,
+      response = await guardedFetch(
+        env,
         'https://api.servicem8.com/api_1.0/' + resource + '.json?' + params,
         {
           method: 'GET',
@@ -98,9 +105,15 @@ async function read(
     const next = response.headers.get('x-next-cursor')
     if (!next) {
       // Short-lived cache stays inside the authenticated worker, not browser or CDN.
-      if(key && rows.length<=100 && JSON.stringify(rows).length<=60000){
-        if(recentReads.size>=200){const first=recentReads.keys().next().value;if(first)recentReads.delete(first)}
-        recentReads.set(key,{expires:Date.now()+ttl(resource,filter),rows})
+      if (key && rows.length <= 100 && JSON.stringify(rows).length <= 60000) {
+        if (recentReads.size >= 200) {
+          const first = recentReads.keys().next().value
+          if (first) recentReads.delete(first)
+        }
+        recentReads.set(key, {
+          expires: Date.now() + ttl(resource, filter),
+          rows,
+        })
       }
       return rows
     }
@@ -442,15 +455,20 @@ export async function dashboardCounts(env: ServiceM8Env) {
 
 /** One bounded bulk line-item scan, not thousands of per-job requests.
  * Only aggregate financial metrics are returned to authenticated staff. */
-export async function revenueComparison(env: ServiceM8Env, date: string, period = 'day') {
+export async function revenueComparison(
+  env: ServiceM8Env,
+  date: string,
+  period = 'day',
+) {
   if (
     !safeDate(date) ||
     date < '2001-01-01' ||
     date > new Date().toISOString().slice(0, 10)
   )
     return { ok: false as const, status: 400, code: 'invalid_reporting_date' }
-  const periods = comparisonPeriods(date).filter(p=>p.key===period)
-  if(!periods.length)return {ok:false as const,status:400,code:'invalid_reporting_period'}
+  const periods = comparisonPeriods(date).filter((p) => p.key === period)
+  if (!periods.length)
+    return { ok: false as const, status: 400, code: 'invalid_reporting_period' }
   function envelope(ranges: DateRange[]): DateRange {
     return {
       start: ranges.map((r) => r.start).sort()[0],
@@ -500,10 +518,16 @@ export async function revenueComparison(env: ServiceM8Env, date: string, period 
   const errors = [current.error, prior.error].filter((e): e is string => !!e)
   let billingComplete = true
   if (jobs.size && jobs.size <= 20) {
-    for(const id of jobs.keys()) {
-      const result=await settled(read(env,'jobmaterial',"active eq 1 and job_uuid eq '"+id+"'"))
-      if(result.error){errors.push(result.error);if(result.error.endsWith('_429'))break;continue}
-      if(result.value)byJob.set(id,result.value)
+    for (const id of jobs.keys()) {
+      const result = await settled(
+        read(env, 'jobmaterial', "active eq 1 and job_uuid eq '" + id + "'"),
+      )
+      if (result.error) {
+        errors.push(result.error)
+        if (result.error.endsWith('_429')) break
+        continue
+      }
+      if (result.value) byJob.set(id, result.value)
     }
   } else if (jobs.size) {
     const scan = await settled(
@@ -535,7 +559,7 @@ export async function revenueComparison(env: ServiceM8Env, date: string, period 
     const lines = byJob.get(id) ?? []
     values.set(
       id,
-      !billingComplete || (jobs.size<=20 && !byJob.has(id))
+      !billingComplete || (jobs.size <= 20 && !byJob.has(id))
         ? null
         : lines.length
           ? netPence(lines)

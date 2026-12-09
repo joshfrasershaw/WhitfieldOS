@@ -38,7 +38,7 @@ export default function RevenuePerformance() {
   const [revision, setRevision] = useState(0)
   const [forward, setForward] = useViewState('revenue.forward', 0)
   const [copied, setCopied] = useState(false)
-  const [forecastOpen,setForecastOpen] = useState(false)
+  const [forecastOpen, setForecastOpen] = useState(false)
   const start = monday(date),
     end = shiftDay(start, 6),
     priorStart = comparableDay(start),
@@ -50,7 +50,11 @@ export default function RevenuePerformance() {
   const futureStart = shiftDay(date, 1)
   const nextDays = workingDays(futureStart, shiftDay(futureStart, 30))
   const futureEnd = nextDays[Math.max(0, forward - 1)] || futureStart
-  const outlook = useDispatchData(futureStart, futureEnd, forecastOpen && forward > 0)
+  const outlook = useDispatchData(
+    futureStart,
+    futureEnd,
+    forecastOpen && forward > 0,
+  )
   const [windows, setWindows] = useState<Windows>({
     current: null,
     prior: null,
@@ -60,7 +64,7 @@ export default function RevenuePerformance() {
     loading: true,
   })
   useEffect(() => {
-    if(!forecastOpen)return
+    if (!forecastOpen) return
     const c = new AbortController()
     const timeout = window.setTimeout(() => {
       if (!c.signal.aborted) {
@@ -290,204 +294,216 @@ export default function RevenuePerformance() {
         </label>
       </div>
       <PeriodComparison date={date} revision={revision} />
-      <button className="wos-control wos-forecast-toggle" aria-expanded={forecastOpen} onClick={()=>setForecastOpen(v=>!v)}>{forecastOpen?"Hide":"Load"} booked work & growth forecast</button>
-      {forecastOpen && <>
-      <h2 className="wos-planning-heading">Booked work & growth forecast</h2>
-      <p className="wos-help" role="status">
-        {schedule.loading || schedule.enriching || w.loading
-          ? 'Retrieving schedule and invoice billing…'
-          : 'Reporting data retrieved where available.'}{' '}
-        {schedule.error} {schedule.data?.scheduleError} {w.error}
-      </p>
-      <div className="wos-kpis">
-        {metric(
-          'Expected booked value',
-          money(daily.total),
-          daily.complete
-            ? 'Completion-day attribution'
-            : daily.unknown + ' unresolved records',
-        )}
-        {metric(
-          'Equivalent day last year',
-          money(dailyPrior),
-          comparableDay(date),
-        )}
-        {metric(
-          'Expected daily variance',
-          money(
-            daily.total === null || dailyPrior === null
-              ? null
-              : daily.total - dailyPrior,
-          ),
-          'Booked value less prior-year billing',
-        )}
-        {metric(
-          'Expected daily growth',
-          percent(dailyGrowth),
-          comparableDay(date) + ' · invoice-date comparison',
-        )}
-      </div>
-      <div className="wos-kpis">
-        {metric(
-          'Weekly closing forecast',
-          money(weekly.forecast),
-          'Invoice-dated actual + uninvoiced scheduled work',
-        )}
-        {metric(
-          'Comparable week last year',
-          money(prior),
-          'Full equivalent trading week',
-        )}
-        {metric(
-          'Additional bookings to beat last year',
-          money(weeklyGap),
-          'Growth gap beyond existing forecast',
-        )}
-        {metric(
-          'Forecast growth',
-          percent(weekly.forecastGrowth),
-          'Against 52-week earlier baseline',
-        )}
-      </div>
-      <section className="wos-report-panel">
-        <h2>
-          Trading week · {dayLabel(start)}–{dayLabel(end)}
-        </h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Measure</th>
-              <th>Ex VAT</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[
-              ['Invoice-dated billing to date', money(actual)],
-              ['Equivalent elapsed weekdays last year', money(priorWtd)],
-              ['Remaining scheduled uninvoiced value', money(remaining)],
-              ['Prior-year comparable full week', money(prior)],
-              ['Last week invoice-dated billing', money(last)],
-              ['Additional billing to beat last year', money(actualGap)],
-            ].map(([label, value]) => (
-              <tr key={label}>
-                <td>{label}</td>
-                <td>
-                  <strong>{value}</strong>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="wos-help">
-          52-week weekday alignment; Christmas, bank holidays and 53-week
-          trading-year exceptions require an agreed trading calendar. Invoice
-          date can be populated at completion; totals use current billing lines
-          and are not reconciled to Xero or credit notes. Pre-invoiced jobs are
-          excluded from the remaining forecast to prevent duplication; staged
-          invoices require reconciliation.
-        </p>
-      </section>
-      <section className="wos-report-panel">
-        <h2>Daily booked revenue</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Booked</th>
-              <th>Last year</th>
-              <th>Variance</th>
-            </tr>
-          </thead>
-          <tbody>
-            {Array.from({ length: 7 }, (_, i) => shiftDay(start, i)).map(
-              (d) => {
-                const sum = bookedSummary(schedule.data, d, d)
-                const p = invoiceTotal(
-                  w.prior,
-                  comparableDay(d),
-                  comparableDay(d),
-                )
-                return (
-                  <tr key={d}>
-                    <td>{dayLabel(d)}</td>
-                    <td>{money(sum.total)}</td>
-                    <td>{money(p)}</td>
+      <button
+        className="wos-control wos-forecast-toggle"
+        aria-expanded={forecastOpen}
+        onClick={() => setForecastOpen((v) => !v)}
+      >
+        {forecastOpen ? 'Hide' : 'Load'} booked work & growth forecast
+      </button>
+      {forecastOpen && (
+        <>
+          <h2 className="wos-planning-heading">
+            Booked work & growth forecast
+          </h2>
+          <p className="wos-help" role="status">
+            {schedule.loading || schedule.enriching || w.loading
+              ? 'Retrieving schedule and invoice billing…'
+              : 'Reporting data retrieved where available.'}{' '}
+            {schedule.error} {schedule.data?.scheduleError} {w.error}
+          </p>
+          <div className="wos-kpis">
+            {metric(
+              'Expected booked value',
+              money(daily.total),
+              daily.complete
+                ? 'Completion-day attribution'
+                : daily.unknown + ' unresolved records',
+            )}
+            {metric(
+              'Equivalent day last year',
+              money(dailyPrior),
+              comparableDay(date),
+            )}
+            {metric(
+              'Expected daily variance',
+              money(
+                daily.total === null || dailyPrior === null
+                  ? null
+                  : daily.total - dailyPrior,
+              ),
+              'Booked value less prior-year billing',
+            )}
+            {metric(
+              'Expected daily growth',
+              percent(dailyGrowth),
+              comparableDay(date) + ' · invoice-date comparison',
+            )}
+          </div>
+          <div className="wos-kpis">
+            {metric(
+              'Weekly closing forecast',
+              money(weekly.forecast),
+              'Invoice-dated actual + uninvoiced scheduled work',
+            )}
+            {metric(
+              'Comparable week last year',
+              money(prior),
+              'Full equivalent trading week',
+            )}
+            {metric(
+              'Additional bookings to beat last year',
+              money(weeklyGap),
+              'Growth gap beyond existing forecast',
+            )}
+            {metric(
+              'Forecast growth',
+              percent(weekly.forecastGrowth),
+              'Against 52-week earlier baseline',
+            )}
+          </div>
+          <section className="wos-report-panel">
+            <h2>
+              Trading week · {dayLabel(start)}–{dayLabel(end)}
+            </h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Measure</th>
+                  <th>Ex VAT</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  ['Invoice-dated billing to date', money(actual)],
+                  ['Equivalent elapsed weekdays last year', money(priorWtd)],
+                  ['Remaining scheduled uninvoiced value', money(remaining)],
+                  ['Prior-year comparable full week', money(prior)],
+                  ['Last week invoice-dated billing', money(last)],
+                  ['Additional billing to beat last year', money(actualGap)],
+                ].map(([label, value]) => (
+                  <tr key={label}>
+                    <td>{label}</td>
                     <td>
-                      {money(
-                        sum.total === null || p === null ? null : sum.total - p,
-                      )}
+                      <strong>{value}</strong>
                     </td>
                   </tr>
-                )
-              },
+                ))}
+              </tbody>
+            </table>
+            <p className="wos-help">
+              52-week weekday alignment; Christmas, bank holidays and 53-week
+              trading-year exceptions require an agreed trading calendar.
+              Invoice date can be populated at completion; totals use current
+              billing lines and are not reconciled to Xero or credit notes.
+              Pre-invoiced jobs are excluded from the remaining forecast to
+              prevent duplication; staged invoices require reconciliation.
+            </p>
+          </section>
+          <section className="wos-report-panel">
+            <h2>Daily booked revenue</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Booked</th>
+                  <th>Last year</th>
+                  <th>Variance</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Array.from({ length: 7 }, (_, i) => shiftDay(start, i)).map(
+                  (d) => {
+                    const sum = bookedSummary(schedule.data, d, d)
+                    const p = invoiceTotal(
+                      w.prior,
+                      comparableDay(d),
+                      comparableDay(d),
+                    )
+                    return (
+                      <tr key={d}>
+                        <td>{dayLabel(d)}</td>
+                        <td>{money(sum.total)}</td>
+                        <td>{money(p)}</td>
+                        <td>
+                          {money(
+                            sum.total === null || p === null
+                              ? null
+                              : sum.total - p,
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  },
+                )}
+              </tbody>
+            </table>
+          </section>
+          <section className="wos-report-panel">
+            <h2>Forward bookings</h2>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {[5, 10, 20].map((n) => (
+                <button
+                  key={n}
+                  className="wos-control"
+                  aria-pressed={forward === n}
+                  onClick={() => setForward(n)}
+                >
+                  Next {n} working days
+                </button>
+              ))}
+            </div>
+            {forward > 0 ? (
+              <p>
+                {outlook.loading || outlook.enriching
+                  ? 'Loading forward bookings…'
+                  : money(future.total) +
+                    ' booked · ' +
+                    money(forwardPrior) +
+                    ' equivalent period last year · ' +
+                    percent(growthPercent(future.total, forwardPrior)) +
+                    ' expected growth. ' +
+                    (forwardBaseline.key !== forwardKey
+                      ? 'Loading historical comparison…'
+                      : forwardBaseline.error ||
+                        (future.complete
+                          ? 'Additional bookings to beat last year: ' +
+                            money(growthGap(future.total, forwardPrior))
+                          : future.unknown + ' unresolved records.'))}{' '}
+                {outlook.error}
+              </p>
+            ) : (
+              <p className="wos-help">
+                Choose a horizon to retrieve future work without unnecessary
+                upstream requests.
+              </p>
             )}
-          </tbody>
-        </table>
-      </section>
-      <section className="wos-report-panel">
-        <h2>Forward bookings</h2>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {[5, 10, 20].map((n) => (
-            <button
-              key={n}
-              className="wos-control"
-              aria-pressed={forward === n}
-              onClick={() => setForward(n)}
-            >
-              Next {n} working days
-            </button>
-          ))}
-        </div>
-        {forward > 0 ? (
-          <p>
-            {outlook.loading || outlook.enriching
-              ? 'Loading forward bookings…'
-              : money(future.total) +
-                ' booked · ' +
-                money(forwardPrior) +
-                ' equivalent period last year · ' +
-                percent(growthPercent(future.total, forwardPrior)) +
-                ' expected growth. ' +
-                (forwardBaseline.key !== forwardKey
-                  ? 'Loading historical comparison…'
-                  : forwardBaseline.error ||
-                    (future.complete
-                      ? 'Additional bookings to beat last year: ' +
-                        money(growthGap(future.total, forwardPrior))
-                      : future.unknown + ' unresolved records.'))}{' '}
-            {outlook.error}
-          </p>
-        ) : (
-          <p className="wos-help">
-            Choose a horizon to retrieve future work without unnecessary
-            upstream requests.
-          </p>
-        )}
-      </section>
-      <section className="wos-report-panel">
-        <div className="wos-detail-title">
-          <h2>Management briefing for George</h2>
-          <button
-            className="wos-control"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(report)
-                setCopied(true)
-              } catch {
-                setCopied(false)
-              }
-            }}
-          >
-            <Copy size={16} /> {copied ? 'Copied' : 'Copy briefing'}
-          </button>
-        </div>
-        <textarea
-          readOnly
-          aria-label="Daily management briefing"
-          value={report}
-        />
-      </section>
-      </>}
+          </section>
+          <section className="wos-report-panel">
+            <div className="wos-detail-title">
+              <h2>Management briefing for George</h2>
+              <button
+                className="wos-control"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(report)
+                    setCopied(true)
+                  } catch {
+                    setCopied(false)
+                  }
+                }}
+              >
+                <Copy size={16} /> {copied ? 'Copied' : 'Copy briefing'}
+              </button>
+            </div>
+            <textarea
+              readOnly
+              aria-label="Daily management briefing"
+              value={report}
+            />
+          </section>
+        </>
+      )}
     </section>
   )
 }

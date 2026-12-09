@@ -560,11 +560,18 @@ export default function Dispatch() {
               : 'Connection not verified'}
         {error && <span className="wos-warning">{error}</span>}
         {data?.scheduleError && (
-          <span className="wos-warning">{data.scheduleError.includes('_429')?'ServiceM8 request limit reached. Please avoid repeated refreshes.':'Calendar unavailable: '+data.scheduleError}</span>
+          <span className="wos-warning">
+            {data.scheduleError.includes('_429')
+              ? 'ServiceM8 request limit reached. Please avoid repeated refreshes.'
+              : 'Calendar unavailable: ' + data.scheduleError}
+          </span>
         )}
         {(liveStaff?.staffError || data?.staffError) && (
           <span className="wos-warning">
-            {(liveStaff?.staffError || data?.staffError || '').includes('_429')?'Staff retrieval temporarily limited.':'Staff unavailable: '+(liveStaff?.staffError || data?.staffError)}
+            {(liveStaff?.staffError || data?.staffError || '').includes('_429')
+              ? 'Staff retrieval temporarily limited.'
+              : 'Staff unavailable: ' +
+                (liveStaff?.staffError || data?.staffError)}
           </span>
         )}
       </div>
@@ -656,7 +663,9 @@ export default function Dispatch() {
                   <p className="wos-calendar-empty">
                     {loading
                       ? 'Loading diary…'
-                      : (data?.staffError || data?.scheduleError || error ? 'Engineer diary unavailable. No conclusion can be drawn about bookings.' : 'No visible engineers. Use Engineers to change your view.')}
+                      : data?.staffError || data?.scheduleError || error
+                        ? 'Engineer diary unavailable. No conclusion can be drawn about bookings.'
+                        : 'No visible engineers. Use Engineers to change your view.'}
                   </p>
                 )}
               </div>
@@ -749,7 +758,9 @@ export default function Dispatch() {
                       ? 'Loading engineer diary…'
                       : data?.scheduleError || error
                         ? 'Bookings unavailable. The diary remains ready for connection.'
-                        : (data?.staffError || data?.scheduleError || error ? 'Engineer diary unavailable. No conclusion can be drawn about bookings.' : 'No visible engineers. Use Engineers to change your view.')}
+                        : data?.staffError || data?.scheduleError || error
+                          ? 'Engineer diary unavailable. No conclusion can be drawn about bookings.'
+                          : 'No visible engineers. Use Engineers to change your view.'}
                   </div>
                 )}
               </div>

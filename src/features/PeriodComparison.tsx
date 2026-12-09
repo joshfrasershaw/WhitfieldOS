@@ -38,8 +38,8 @@ export default function PeriodComparison({
   const [period, setPeriod] = useViewState<PeriodKey>('revenue.period', 'day')
   const location = useLocation()
   const requested = new URLSearchParams(location.search).get('period')
-  const [override,setOverride] = useState<PeriodKey|null>(null)
-  const selected = override || (requested==='month'?'month':period)
+  const [override, setOverride] = useState<PeriodKey | null>(null)
+  const selected = override || (requested === 'month' ? 'month' : period)
   const key = date + '|' + revision + '|' + selected
   const [state, setState] = useState<{
     key: string
@@ -62,10 +62,15 @@ export default function PeriodComparison({
     async function run() {
       try {
         const result = await readApi<ResponseData>(
-          '/api/servicem8/revenue-comparison?' + new URLSearchParams({ date, period:selected }),
+          '/api/servicem8/revenue-comparison?' +
+            new URLSearchParams({ date, period: selected }),
           controller.signal,
         )
-        if (!Array.isArray(result.periods) || result.periods.length !== 1 || result.periods[0].key !== selected)
+        if (
+          !Array.isArray(result.periods) ||
+          result.periods.length !== 1 ||
+          result.periods[0].key !== selected
+        )
           throw new Error('Invalid comparison response')
         if (active && !controller.signal.aborted)
           setState({ key, data: result, error: '' })
@@ -88,8 +93,14 @@ export default function PeriodComparison({
     }
   }, [date, key, selected])
   const current = state.key === key ? state : null
-  const periods =
-    comparisonPeriods(date).map(p=>current?.data?.periods.find(result=>result.key===p.key) || {...p,currentMetrics:empty,priorMetrics:empty})
+  const periods = comparisonPeriods(date).map(
+    (p) =>
+      current?.data?.periods.find((result) => result.key === p.key) || {
+        ...p,
+        currentMetrics: empty,
+        priorMetrics: empty,
+      },
+  )
   return (
     <section
       className="wos-comparison"
@@ -115,12 +126,16 @@ export default function PeriodComparison({
       </div>
       {current?.error && (
         <p className="wos-warning" role="alert">
-          {current.error.includes('429') || current.error.includes('rate limit') ? 'ServiceM8 is temporarily limiting requests. Please leave the app open without refreshing for a minute.' : current.error}
+          {current.error.includes('429') || current.error.includes('rate limit')
+            ? 'ServiceM8 is temporarily limiting requests. Please leave the app open without refreshing for a minute.'
+            : current.error}
         </p>
       )}
       {!!current?.data?.errors.length && (
         <p className="wos-warning" role="alert">
-          {current.data.errors.some(e=>e.includes('_429')) ? 'ServiceM8 is temporarily limiting requests. Available figures are shown; please avoid repeated refreshes.' : 'Some source records could not be retrieved. Incomplete totals are not shown.'}
+          {current.data.errors.some((e) => e.includes('_429'))
+            ? 'ServiceM8 is temporarily limiting requests. Available figures are shown; please avoid repeated refreshes.'
+            : 'Some source records could not be retrieved. Incomplete totals are not shown.'}
         </p>
       )}
       <div className="app-period-tabs" aria-label="Reporting period">
@@ -128,83 +143,88 @@ export default function PeriodComparison({
           <button
             key={p.key}
             aria-pressed={selected === p.key}
-            onClick={() => {setPeriod(p.key);setOverride(p.key)}}
+            onClick={() => {
+              setPeriod(p.key)
+              setOverride(p.key)
+            }}
           >
             {{ day: 'Day', week: 'Week', month: 'Month', year: 'Year' }[p.key]}
           </button>
         ))}
       </div>
       <div className="wos-comparison-grid">
-        {periods.filter(p=>p.key===selected).map((p) => (
-          <article
-            className={
-              'wos-comparison-card' +
-              (selected === p.key ? ' app-period-active' : '')
-            }
-            key={p.key}
-          >
-            <h3>{p.label}</h3>
-            <div className="wos-comparison-dates">
-              <div>
-                <span>This year</span>
-                <strong>{rangeLabel(p.current)}</strong>
+        {periods
+          .filter((p) => p.key === selected)
+          .map((p) => (
+            <article
+              className={
+                'wos-comparison-card' +
+                (selected === p.key ? ' app-period-active' : '')
+              }
+              key={p.key}
+            >
+              <h3>{p.label}</h3>
+              <div className="wos-comparison-dates">
+                <div>
+                  <span>This year</span>
+                  <strong>{rangeLabel(p.current)}</strong>
+                </div>
+                <div>
+                  <span>Last year</span>
+                  <strong>{rangeLabel(p.prior)}</strong>
+                </div>
               </div>
-              <div>
-                <span>Last year</span>
-                <strong>{rangeLabel(p.prior)}</strong>
-              </div>
-            </div>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Metric</th>
-                  <th scope="col">Current</th>
-                  <th scope="col">Prior year</th>
-                  <th scope="col">Change</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(
-                  [
-                    { key: 'revenue', label: 'Revenue', format: money },
-                    { key: 'jobs', label: 'Jobs', format: count },
-                    { key: 'ajv', label: 'AJV', format: money },
-                  ] as const
-                ).map((metric) => {
-                  const now = p.currentMetrics[metric.key],
-                    before = p.priorMetrics[metric.key]
-                  const change = metricChange(now, before)
-                  return (
-                    <tr key={metric.key}>
-                      <th scope="row">{metric.label}</th>
-                      <td>
-                        <strong>{metric.format(now)}</strong>
-                      </td>
-                      <td>{metric.format(before)}</td>
-                      <td
-                        className={
-                          change.absolute === null || change.absolute === 0
-                            ? ''
-                            : change.absolute > 0
-                              ? 'wos-comparison-up'
-                              : 'wos-comparison-down'
-                        }
-                      >
-                        <strong>{pct(change.percent)}</strong>
-                        <small>
-                          {change.absolute === null
-                            ? '—'
-                            : (change.absolute > 0 ? '+' : '') +
-                              metric.format(change.absolute)}
-                        </small>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </article>
-        ))}
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Metric</th>
+                    <th scope="col">Current</th>
+                    <th scope="col">Prior year</th>
+                    <th scope="col">Change</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(
+                    [
+                      { key: 'revenue', label: 'Revenue', format: money },
+                      { key: 'jobs', label: 'Jobs', format: count },
+                      { key: 'ajv', label: 'AJV', format: money },
+                    ] as const
+                  ).map((metric) => {
+                    const now = p.currentMetrics[metric.key],
+                      before = p.priorMetrics[metric.key]
+                    const change = metricChange(now, before)
+                    return (
+                      <tr key={metric.key}>
+                        <th scope="row">{metric.label}</th>
+                        <td>
+                          <strong>{metric.format(now)}</strong>
+                        </td>
+                        <td>{metric.format(before)}</td>
+                        <td
+                          className={
+                            change.absolute === null || change.absolute === 0
+                              ? ''
+                              : change.absolute > 0
+                                ? 'wos-comparison-up'
+                                : 'wos-comparison-down'
+                          }
+                        >
+                          <strong>{pct(change.percent)}</strong>
+                          <small>
+                            {change.absolute === null
+                              ? '—'
+                              : (change.absolute > 0 ? '+' : '') +
+                                metric.format(change.absolute)}
+                          </small>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </article>
+          ))}
       </div>
       <p className="wos-help">
         Day and week use the equivalent weekday 52 weeks earlier. Month and year

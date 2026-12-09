@@ -1,5 +1,9 @@
 /** Cloudflare Worker server runtime. Never import this into browser code. */
-import { beginProviderRequest, readAggregate, storeAggregate } from './providerGuard'
+import {
+  beginProviderRequest,
+  readAggregate,
+  storeAggregate,
+} from './providerGuard'
 import { accessConfigured, verifyStaffAccess } from './access'
 import { roadRouting } from './roadRouting'
 import {
@@ -97,27 +101,43 @@ export default {
       if (pathname === '/api/servicem8/revenue-comparison') {
         const period = url.searchParams.get('period') || 'day'
         const date = url.searchParams.get('date') || ''
-        if (!['day','week','month','year'].includes(period)) return json({error:'invalid_reporting_period'},400)
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return json({error:'invalid_reporting_date'},400)
-        const key = 'comparison/'+date+'/'+period
-        const cached = await readAggregate<Extract<Awaited<ReturnType<typeof revenueComparison>>, {ok:true}>['data']>(env,key)
-        if(cached)return json(cached)
-        if(url.searchParams.get('cached')==='1')return json({error:'comparison_not_cached'},404)
-        const result = await revenueComparison(
-          env,
-          date,
-          period,
+        if (!['day', 'week', 'month', 'year'].includes(period))
+          return json({ error: 'invalid_reporting_period' }, 400)
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date))
+          return json({ error: 'invalid_reporting_date' }, 400)
+        const key = 'comparison/' + date + '/' + period
+        const cached = await readAggregate<
+          Extract<
+            Awaited<ReturnType<typeof revenueComparison>>,
+            { ok: true }
+          >['data']
+        >(env, key)
+        if (cached) return json(cached)
+        if (url.searchParams.get('cached') === '1')
+          return json({ error: 'comparison_not_cached' }, 404)
+        const result = await revenueComparison(env, date, period)
+        if (
+          result.ok &&
+          !result.data.errors.length &&
+          result.data.periods.every(
+            (p) =>
+              p.currentMetrics.revenue !== null &&
+              p.priorMetrics.revenue !== null,
+          )
         )
-        if(result.ok && !result.data.errors.length && result.data.periods.every(p=>p.currentMetrics.revenue!==null && p.priorMetrics.revenue!==null)) await storeAggregate(env,key,result.data)
+          await storeAggregate(env, key, result.data)
         return result.ok
           ? json(result.data)
           : json({ error: result.code }, result.status)
       }
       if (pathname === '/api/servicem8/dashboard-counts') {
-        const cached=await readAggregate<Awaited<ReturnType<typeof dashboardCounts>>>(env,'dashboard-counts')
-        if(cached)return json(cached)
-        const data=await dashboardCounts(env)
-        if(!data.quoteError) await storeAggregate(env,'dashboard-counts',data,120)
+        const cached = await readAggregate<
+          Awaited<ReturnType<typeof dashboardCounts>>
+        >(env, 'dashboard-counts')
+        if (cached) return json(cached)
+        const data = await dashboardCounts(env)
+        if (!data.quoteError)
+          await storeAggregate(env, 'dashboard-counts', data, 120)
         return json(data)
       }
       if (pathname === '/api/servicem8/status') {
