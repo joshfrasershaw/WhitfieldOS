@@ -9,7 +9,7 @@ type Result<T> =
 
 async function readServiceM8<T>(
   env: ServiceM8Env,
-  resource: 'vendor.json' | 'company.json',
+  resource: 'vendor.json' | 'company.json' | 'job.json' | 'jobactivity.json' | 'jobmaterial.json' | 'jobpayment.json',
   params?: URLSearchParams,
 ): Promise<Result<T>> {
   const key = env.SERVICEM8_API_KEY
@@ -99,4 +99,25 @@ export async function searchServiceM8Customers(
     }))
     .filter((client) => !!client.uuid && !!client.name)
   return { ok: true as const, data: { matches } }
+}
+
+
+/** A bounded, staff-only probe. No financial or customer records are returned. */
+export async function serviceM8ReportingAudit(env: ServiceM8Env) {
+  const resources = ['job.json', 'jobactivity.json', 'jobmaterial.json', 'jobpayment.json'] as const
+  const checks = await Promise.all(resources.map(async (resource) => {
+    const result = await readServiceM8<Array<Record<string, unknown>>>(
+      env, resource, new URLSearchParams({ $filter: 'active eq 1', $top: '1' }),
+    )
+    if (!result.ok) return { resource, accessible: false, error: result.code }
+    const record = result.data.find((item) => item && typeof item === 'object')
+    const fields = ['uuid', 'job_uuid', 'start_date', 'end_date', 'invoice_date', 'total_invoice_amount', 'payment_amount', 'payment_date', 'quantity', 'price', 'tax_rate', 'status']
+    return {
+      resource,
+      accessible: true,
+      samplePresent: !!record,
+      observedFields: fields.filter((field) => record && Object.hasOwn(record, field)),
+    }
+  }))
+  return { ok: true as const, data: { checks, checkedAt: new Date().toISOString() } }
 }
