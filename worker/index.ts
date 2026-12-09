@@ -5,7 +5,7 @@ import {
   storeAggregate,
 } from './providerGuard'
 import { accessConfigured, verifyStaffAccess } from './access'
-import { mobileRecords } from './mobileRecords'
+import { mobileRecords, updateMobileRecord } from './mobileRecords'
 import { roadRouting } from './roadRouting'
 import {
   dispatchData,
@@ -65,6 +65,13 @@ export default {
         : response
     }
 
+    if(pathname==='/api/servicem8/mobile-edit'){
+      if(request.method!=='POST') return json({error:'Method not allowed'},405,{Allow:'POST'})
+      if(!accessConfigured(env)) return json({error:'staff_access_not_configured'},503)
+      if(!(await verifyStaffAccess(request,env))) return json({error:'staff_sign_in_required'},401)
+      const result=await updateMobileRecord(await beginProviderRequest(env),request)
+      return json(result.data,result.status)
+    }
     if (pathname === '/api/routing/road') {
       if (request.method !== 'POST')
         return json({ error: 'Method not allowed' }, 405, { Allow: 'POST' })
