@@ -17,7 +17,7 @@ async function read(env: ServiceM8Env, resource: Resource, filter: string): Prom
     const started = Date.now()
     let response: Response
     try { response = await fetch('https://api.servicem8.com/api_1.0/' + resource + '.json?' + params, {
-      method: 'GET', redirect: 'error', signal: AbortSignal.timeout(8000),
+      method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(8000),
       headers: { 'X-API-Key': env.SERVICEM8_API_KEY, Accept: 'application/json' },
     })
     } catch (e) {
