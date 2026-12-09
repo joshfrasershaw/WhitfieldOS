@@ -772,3 +772,6 @@
 .wos-postcode-pin small { background: #fff; padding: 3px; border-radius: 3px; white-space: nowrap; font-size: 10px; }
 .wos-job.quote { background: #fff1df; border-left-color: #ce791e; color: #754713; }
 @media(max-width: 600px) { .wos-map-filters { bottom: 25px; } .wos-map-attribution { bottom: 3px; } .wos-map-style { margin-left: 0; } }
+
+.wos-marker-group { display: contents; }
+.wos-map-tether { position: absolute; height: 0; border-top: 1px dashed #536675; z-index: 2; pointer-events: none; }
