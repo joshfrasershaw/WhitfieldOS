@@ -1,5 +1,6 @@
 /** Cloudflare Worker server runtime. Never import this into browser code. */
 import { accessConfigured, verifyStaffAccess } from './access'
+import { dispatchData } from './dispatch'
 import type { AccessEnv } from './access'
 import { searchServiceM8Customers, serviceM8Connection } from './servicem8'
 
@@ -46,7 +47,8 @@ export default {
 
     if (
       pathname === '/api/servicem8/status' ||
-      pathname === '/api/servicem8/customers'
+      pathname === '/api/servicem8/customers' ||
+      pathname === '/api/servicem8/dispatch'
     ) {
       if (request.method !== 'GET')
         return json({ error: 'Method not allowed' }, 405, { Allow: 'GET' })
@@ -61,6 +63,10 @@ export default {
         return result.ok
           ? json(result.data)
           : json({ error: result.code }, result.status)
+      }
+      if (pathname === '/api/servicem8/dispatch') {
+        const result = await dispatchData(env, url.searchParams.get('start') || '', url.searchParams.get('end') || '')
+        return result.ok ? json(result.data) : json({ error: result.code }, result.status)
       }
       const name = url.searchParams.get('name') || ''
       const result = await searchServiceM8Customers(env, name)
