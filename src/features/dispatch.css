@@ -775,3 +775,6 @@
 
 .wos-marker-group { display: contents; }
 .wos-map-tether { position: absolute; height: 0; border-top: 1px dashed #536675; z-index: 2; pointer-events: none; }
+
+.wos-job-pin.quote { height: 30px; transform: translate(-50%, -50%); }
+.wos-job-pin.quote::after { display: none; }
