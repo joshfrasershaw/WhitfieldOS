@@ -467,7 +467,8 @@
   .topbar .breadcrumb-page {display:none;}
   .mobile-wordmark {display:flex;align-items:center;gap:7px;min-width:0;font-size:16px;letter-spacing:-.4px;font-weight:750;white-space:nowrap;}
   .mobile-wordmark img {border-radius:8px;width:28px;height:28px;flex-shrink:0;}
-  .topbar .mobile-menu {display:none;}
+  .topbar .mobile-menu {display:inline-flex;min-width:32px;width:32px;min-height:44px;}
+  .topbar .mobile-menu svg {width:20px;height:20px;}
   .topbar-actions {gap:0;}
   .topbar .search-trigger,.topbar .icon-button,.topbar .profile-avatar {min-width:40px;min-height:40px;width:40px;height:40px;}
   .topbar .search-trigger svg,.topbar .icon-button svg {width:21px;height:21px;}
