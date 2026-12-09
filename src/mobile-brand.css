@@ -377,27 +377,27 @@
   }
   .mh-job-row,
   .app-diary-preview {
-    box-shadow: inset 3px 0 var(--w-neutral-strong);
+    box-shadow: inset 3px 0 var(--w-neutral-strong), inset -3px 0 var(--w-engineer-tone, transparent);
   }
   .mh-job-row:has(.mh-status.complete),
   .app-diary-preview:has(.app-home-status.completed) {
-    box-shadow: inset 3px 0 var(--w-success);
+    box-shadow: inset 3px 0 var(--w-success), inset -3px 0 var(--w-engineer-tone, transparent);
   }
   .mh-job-row:has(.mh-status.booked),
   .app-diary-preview:has(.app-home-status.work) {
-    box-shadow: inset 3px 0 var(--w-upcoming);
+    box-shadow: inset 3px 0 var(--w-upcoming), inset -3px 0 var(--w-engineer-tone, transparent);
   }
   .mh-job-row:has(.mh-status.quote),
   .app-diary-preview:has(.app-home-status.quote) {
-    box-shadow: inset 3px 0 var(--w-progress);
+    box-shadow: inset 3px 0 var(--w-progress), inset -3px 0 var(--w-engineer-tone, transparent);
   }
   .mh-job-row:has(.mh-status.progress),
   .app-diary-preview:has(.app-home-status.progress) {
-    box-shadow: inset 3px 0 var(--w-progress);
+    box-shadow: inset 3px 0 var(--w-progress), inset -3px 0 var(--w-engineer-tone, transparent);
   }
   .mh-job-row:has(.mh-status.problem),
   .app-diary-preview:has(.app-home-status.problem) {
-    box-shadow: inset 3px 0 var(--w-danger);
+    box-shadow: inset 3px 0 var(--w-danger), inset -3px 0 var(--w-engineer-tone, transparent);
   }
   .w-engineer-name {
     color: var(--w-engineer-tone, var(--w-muted));
@@ -462,6 +462,13 @@
   .wos-route-map-legend span:last-child {
     color: var(--w-action-ink);
   }
+  .mh-row-icon .lucide-hard-hat,
+  .mh-picker-row .lucide-hard-hat {
+    color: var(--w-engineer-tone, var(--w-info));
+  }
+  .wos-postcode-pin {
+    color: var(--w-action);
+  }
   .mh-job-badge {
     background: var(--w-info);
     color: var(--w-surface);
@@ -482,6 +489,7 @@
     -webkit-backdrop-filter: blur(20px) saturate(1.6);
     backdrop-filter: blur(20px) saturate(1.6);
     overflow: visible;
+    touch-action: none;
   }
   .w-glass-track {
     --w-lens-scale: 1;
@@ -496,6 +504,8 @@
   }
   .w-glass-track.is-pressed {
     --w-lens-scale: 1.17;
+    --w-lens-min: 8.5%;
+    --w-lens-max: 391.5%;
   }
   .w-glass-lens {
     position: absolute;
@@ -563,6 +573,8 @@
   @media (prefers-reduced-motion: reduce) {
     .w-glass-track.is-pressed {
       --w-lens-scale: 1;
+      --w-lens-min: 0%;
+      --w-lens-max: 400%;
     }
     .w-glass-track .w-glass-lens,
     .w-glass-track.is-tracking .w-glass-lens,
