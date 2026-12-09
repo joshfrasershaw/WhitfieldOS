@@ -1,7 +1,7 @@
-name: Validate corrected glass release and complete revenue fixture
+name: Validate sampled Whitfield blue palette
 on:
   push:
-    branches: [main, feat/mobile-brand-glass]
+    branches: [main, feat/whitfield-light-blue]
     paths: ['.github/workflows/wos-format-once.yml']
 permissions:
   contents: write
