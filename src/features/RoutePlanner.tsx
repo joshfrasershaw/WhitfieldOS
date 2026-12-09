@@ -9,6 +9,8 @@ import {
   ClipboardCopy,
   ExternalLink,
   Map as MapIcon,
+  CalendarDays,
+  MapPin,
   Plus,
   Route,
   Trash2,
@@ -48,30 +50,29 @@ export default function RoutePlanner() {
     }
   }
   return (
-    <>
+    <div className="wos-route-planner app-routes">
       <PageHeader
         title="Route Planner"
         description="Plan a real engineer diary, improve the order and test additional work."
       />
       <div
-        className="wos-tabs"
-        style={{ width: 'fit-content', marginBottom: 16 }}
+        className="wos-tabs app-route-modes" role="group" aria-label="Route planning mode"
       >
         <button
           aria-pressed={mode === 'diary'}
           onClick={() => setMode('diary')}
         >
-          ServiceM8 diary
+          <CalendarDays size={20}/> Engineer diary
         </button>
         <button
           aria-pressed={mode === 'manual'}
           onClick={() => setMode('manual')}
         >
-          Manual route
+          <MapPin size={20}/> Build a route
         </button>
       </div>
       {mode === 'diary' ? <DailyRoutePlanner /> : <ManualRoutePlanner />}
-    </>
+    </div>
   )
 }
 
@@ -200,7 +201,7 @@ function ManualRoutePlanner() {
 
   return (
     <>
-      <div className="foundation-notice">
+      <div className="foundation-notice app-route-technical">
         <Route size={15} />
         <span>Local postcode routing ready</span>
         <span className="notice-divider">/</span>
@@ -211,7 +212,7 @@ function ManualRoutePlanner() {
       </div>
       <div className="tool-grid">
         <div className="tool-stack">
-          <Panel title="1 · Start and finish">
+          <Panel title="Start and finish" className="app-route-panel route-endpoints">
             <div className="tool-fields two">
               <label>
                 Start postcode
@@ -243,7 +244,7 @@ function ManualRoutePlanner() {
               for a round trip.
             </p>
           </Panel>
-          <Panel title="2 · Add jobs">
+          <Panel title="Add jobs" className="app-route-panel route-add-jobs">
             <form
               className="tool-fields"
               onSubmit={(event) => {
@@ -272,8 +273,8 @@ function ManualRoutePlanner() {
                   onChange={(event) => setPostcode(event.target.value)}
                 />
               </label>
-              <button type="submit" className="button">
-                <Plus size={15} /> Add job
+              <button type="submit" className="button app-route-add">
+                <Plus size={19} /> Add job
               </button>
             </form>
             <label className="tool-block-label">
@@ -317,7 +318,7 @@ function ManualRoutePlanner() {
                   </div>
                   <button
                     type="button"
-                    className="icon-button"
+                    className="icon-button app-route-remove"
                     aria-label={'Remove ' + job.label + ' ' + job.postcode}
                     onClick={() => {
                       setJobs(jobs.filter((entry) => entry.id !== job.id))
@@ -343,7 +344,7 @@ function ManualRoutePlanner() {
               </p>
             )}
           </Panel>
-          <Panel title="Postcode accuracy · optional">
+          <Panel title="Postcode accuracy · optional" className="app-route-panel app-route-technical">
             <p className="tool-help">
               <strong>
                 {OUTCODE_COUNT.toLocaleString('en-GB')} postcode districts
@@ -382,7 +383,7 @@ function ManualRoutePlanner() {
           </Panel>
         </div>
         <div className="tool-stack">
-          <Panel title="Suggested engineer run">
+          <Panel title="Suggested engineer run" className="app-route-panel">
             {!ordered ? (
               <div className="tool-empty">
                 <MapIcon size={33} />
@@ -498,7 +499,7 @@ function ManualRoutePlanner() {
               </>
             )}
           </Panel>
-          <Panel title="How the optimiser works">
+          <Panel title="How the optimiser works" className="app-route-panel app-route-technical">
             <div className="tool-explainer">
               <p>
                 <strong>Pure code:</strong> for up to ten jobs, the shortest
