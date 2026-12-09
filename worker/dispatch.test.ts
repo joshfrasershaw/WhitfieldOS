@@ -17,7 +17,13 @@ describe('dispatch billing', () => {
     expect(netPence([line(1, '0')])).toBe(0)
   })
   it('rejects invalid ranges before attempting any provider call', async () => {
-    expect(await dispatchData({}, '2026-12-01', '2027-02-01')).toMatchObject({ok:false,status:400})
-    expect(await dispatchData({}, '2026-02-30', '2026-03-01')).toMatchObject({ok:false,status:400})
+    expect(await dispatchData({}, '2026-12-01', '2027-02-01')).toMatchObject({
+      ok: false,
+      status: 400,
+    })
+    expect(await dispatchData({}, '2026-02-30', '2026-03-01')).toMatchObject({
+      ok: false,
+      status: 400,
+    })
   })
 })

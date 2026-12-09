@@ -23,8 +23,20 @@ const data: DispatchData = {
   staff: [],
   jobs: [job],
   activities: [
-    { id: 'a', jobId: job.id, staffId: 'one', start: date+' 09:00:00', end: date+' 12:00:00' },
-    { id: 'b', jobId: job.id, staffId: 'two', start: date+' 09:00:00', end: date+' 12:00:00' },
+    {
+      id: 'a',
+      jobId: job.id,
+      staffId: 'one',
+      start: date + ' 09:00:00',
+      end: date + ' 12:00:00',
+    },
+    {
+      id: 'b',
+      jobId: job.id,
+      staffId: 'two',
+      start: date + ' 09:00:00',
+      end: date + ' 12:00:00',
+    },
   ],
 }
 describe('revenue calculations', () => {
@@ -33,23 +45,44 @@ describe('revenue calculations', () => {
     expect(monday(date)).toBe('2026-12-07')
   })
   it('counts a shared job once in company revenue', () => {
-    expect(bookedSummary(data,date,date).total).toBe(598000)
-    expect(bookedSummary(data,date,date,'two').total).toBe(598000)
+    expect(bookedSummary(data, date, date).total).toBe(598000)
+    expect(bookedSummary(data, date, date, 'two').total).toBe(598000)
   })
   it('does not report zero when the schedule or billing is unavailable', () => {
-    expect(bookedSummary({...data,scheduleError:'unavailable'},date,date).total).toBeNull()
-    expect(bookedSummary({...data,jobs:[]},date,date).total).toBeNull()
-    expect(bookedSummary({...data,jobs:[{...job,valuePence:null}]},date,date).total).toBeNull()
+    expect(
+      bookedSummary({ ...data, scheduleError: 'unavailable' }, date, date)
+        .total,
+    ).toBeNull()
+    expect(bookedSummary({ ...data, jobs: [] }, date, date).total).toBeNull()
+    expect(
+      bookedSummary(
+        { ...data, jobs: [{ ...job, valuePence: null }] },
+        date,
+        date,
+      ).total,
+    ).toBeNull()
   })
   it('does not double count invoiced work in the forecast', () => {
-    expect(futureUninvoiced(data,date,date,new Set([job.id]))).toBe(0)
-    expect(futureUninvoiced({...data,jobs:[{...job,invoiceDay:date}]},date,date,new Set())).toBe(0)
-    expect(futureUninvoiced(data,date,date,new Set())).toBe(598000)
+    expect(futureUninvoiced(data, date, date, new Set([job.id]))).toBe(0)
+    expect(
+      futureUninvoiced(
+        { ...data, jobs: [{ ...job, invoiceDay: date }] },
+        date,
+        date,
+        new Set(),
+      ),
+    ).toBe(0)
+    expect(futureUninvoiced(data, date, date, new Set())).toBe(598000)
   })
   it('calculates growth targets separately from booked value', () => {
-    expect(weeklyMetrics(1400000,1900000,3500000,10)).toMatchObject({forecast:3300000,target:3850000,required:550000,remainingRequired:2450000})
-    expect(weeklyMetrics(null,1900000,3500000,10).forecast).toBeNull()
-    expect(growthPercent(1255700,453500)).toBeCloseTo(176.89,2)
-    expect(growthPercent(1255700,0)).toBeNull()
+    expect(weeklyMetrics(1400000, 1900000, 3500000, 10)).toMatchObject({
+      forecast: 3300000,
+      target: 3850000,
+      required: 550000,
+      remainingRequired: 2450000,
+    })
+    expect(weeklyMetrics(null, 1900000, 3500000, 10).forecast).toBeNull()
+    expect(growthPercent(1255700, 453500)).toBeCloseTo(176.89, 2)
+    expect(growthPercent(1255700, 0)).toBeNull()
   })
 })

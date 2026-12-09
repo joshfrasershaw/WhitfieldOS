@@ -1,8 +1,18 @@
 /** Cloudflare Worker server runtime. Never import this into browser code. */
 import { accessConfigured, verifyStaffAccess } from './access'
-import { dispatchData, dispatchJobs, dispatchStaff, invoiceIndex, invoiceBilling } from './dispatch'
+import {
+  dispatchData,
+  dispatchJobs,
+  dispatchStaff,
+  invoiceIndex,
+  invoiceBilling,
+} from './dispatch'
 import type { AccessEnv } from './access'
-import { searchServiceM8Customers, serviceM8Connection, serviceM8Audit } from './servicem8'
+import {
+  searchServiceM8Customers,
+  serviceM8Connection,
+  serviceM8Audit,
+} from './servicem8'
 
 export interface WorkerEnv extends AccessEnv {
   ASSETS: { fetch(request: Request): Promise<Response> }
@@ -69,23 +79,47 @@ export default {
           ? json(result.data)
           : json({ error: result.code }, result.status)
       }
-      if (pathname === '/api/servicem8/reporting-audit') return json(await serviceM8Audit(env))
-      if(pathname === '/api/servicem8/invoices/billing') {
-        const result=await invoiceBilling(env,url.searchParams.get('ids')||'')
-        return result.ok?json(result.data):json({error:result.code},result.status)
+      if (pathname === '/api/servicem8/reporting-audit')
+        return json(await serviceM8Audit(env))
+      if (pathname === '/api/servicem8/invoices/billing') {
+        const result = await invoiceBilling(
+          env,
+          url.searchParams.get('ids') || '',
+        )
+        return result.ok
+          ? json(result.data)
+          : json({ error: result.code }, result.status)
       }
-      if(pathname === '/api/servicem8/invoices') {
-        const result=await invoiceIndex(env,url.searchParams.get('start')||'',url.searchParams.get('end')||'')
-        return result.ok?json(result.data):json({error:result.code},result.status)
+      if (pathname === '/api/servicem8/invoices') {
+        const result = await invoiceIndex(
+          env,
+          url.searchParams.get('start') || '',
+          url.searchParams.get('end') || '',
+        )
+        return result.ok
+          ? json(result.data)
+          : json({ error: result.code }, result.status)
       }
-      if (pathname === '/api/servicem8/dispatch/staff') return json(await dispatchStaff(env))
+      if (pathname === '/api/servicem8/dispatch/staff')
+        return json(await dispatchStaff(env))
       if (pathname === '/api/servicem8/dispatch/jobs') {
-        const result=await dispatchJobs(env,url.searchParams.get('ids')||'')
-        return result.ok?json(result.data):json({error:result.code},result.status)
+        const result = await dispatchJobs(
+          env,
+          url.searchParams.get('ids') || '',
+        )
+        return result.ok
+          ? json(result.data)
+          : json({ error: result.code }, result.status)
       }
       if (pathname === '/api/servicem8/dispatch') {
-        const result = await dispatchData(env, url.searchParams.get('start') || '', url.searchParams.get('end') || '')
-        return result.ok ? json(result.data) : json({ error: result.code }, result.status)
+        const result = await dispatchData(
+          env,
+          url.searchParams.get('start') || '',
+          url.searchParams.get('end') || '',
+        )
+        return result.ok
+          ? json(result.data)
+          : json({ error: result.code }, result.status)
       }
       const name = url.searchParams.get('name') || ''
       const result = await searchServiceM8Customers(env, name)

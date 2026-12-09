@@ -9,7 +9,14 @@ type Result<T> =
 
 async function readServiceM8<T>(
   env: ServiceM8Env,
-  resource: 'vendor.json' | 'company.json' | 'staff.json' | 'job.json' | 'jobactivity.json' | 'jobmaterial.json' | 'jobpayment.json',
+  resource:
+    | 'vendor.json'
+    | 'company.json'
+    | 'staff.json'
+    | 'job.json'
+    | 'jobactivity.json'
+    | 'jobmaterial.json'
+    | 'jobpayment.json',
   params?: URLSearchParams,
 ): Promise<Result<T>> {
   const key = env.SERVICEM8_API_KEY
@@ -103,21 +110,96 @@ export async function searchServiceM8Customers(
 
 /** Staff-only endpoint returns no record values or credentials. One page per resource. */
 export async function serviceM8Audit(env: ServiceM8Env) {
-  const resources = ['vendor.json','staff.json','job.json','jobactivity.json','jobmaterial.json','jobpayment.json'] as const
+  const resources = [
+    'vendor.json',
+    'staff.json',
+    'job.json',
+    'jobactivity.json',
+    'jobmaterial.json',
+    'jobpayment.json',
+  ] as const
   const checks = []
   for (const resource of resources) {
     const started = Date.now()
-    if (!env.SERVICEM8_API_KEY?.trim()) { checks.push({ resource, ok:false, error:'api_key_not_configured' }); continue }
+    if (!env.SERVICEM8_API_KEY?.trim()) {
+      checks.push({ resource, ok: false, error: 'api_key_not_configured' })
+      continue
+    }
     try {
-      const params = new URLSearchParams({ cursor:'-1' })
-      const response = await fetch(BASE_URL+resource+'?'+params, {method:'GET',redirect:'manual',headers:{'X-API-Key':env.SERVICEM8_API_KEY,Accept:'application/json'},signal:AbortSignal.timeout(8000)})
-      if (!response.ok) { checks.push({resource,ok:false,httpStatus:response.status,elapsedMs:Date.now()-started,error:response.status>=300&&response.status<400?'redirect_rejected':'upstream_http_error'}); continue }
+      const params = new URLSearchParams({ cursor: '-1' })
+      const response = await fetch(BASE_URL + resource + '?' + params, {
+        method: 'GET',
+        redirect: 'manual',
+        headers: {
+          'X-API-Key': env.SERVICEM8_API_KEY,
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(8000),
+      })
+      if (!response.ok) {
+        checks.push({
+          resource,
+          ok: false,
+          httpStatus: response.status,
+          elapsedMs: Date.now() - started,
+          error:
+            response.status >= 300 && response.status < 400
+              ? 'redirect_rejected'
+              : 'upstream_http_error',
+        })
+        continue
+      }
       const body: unknown = await response.json()
-      if (!Array.isArray(body)) { checks.push({resource,ok:false,httpStatus:response.status,error:'invalid_response',elapsedMs:Date.now()-started}); continue }
-      const row=body.find(x=>x&&typeof x==='object'&&!Array.isArray(x))
-      const fields=['uuid','job_uuid','staff_uuid','start_date','end_date','activity_was_scheduled','lat','lng','geo_timestamp','invoice_date','total_invoice_amount','price','quantity','payment_amount','payment_date']
-      checks.push({resource,ok:true,httpStatus:response.status,elapsedMs:Date.now()-started,samplePresent:!!row,hasMore:!!response.headers.get('x-next-cursor'),observedFields:fields.filter(f=>row&&Object.hasOwn(row,f))})
-    } catch (e) { checks.push({resource,ok:false,error:e instanceof Error && ['TimeoutError','AbortError'].includes(e.name)?'timeout':'network_or_invalid_json',elapsedMs:Date.now()-started}) }
+      if (!Array.isArray(body)) {
+        checks.push({
+          resource,
+          ok: false,
+          httpStatus: response.status,
+          error: 'invalid_response',
+          elapsedMs: Date.now() - started,
+        })
+        continue
+      }
+      const row = body.find(
+        (x) => x && typeof x === 'object' && !Array.isArray(x),
+      )
+      const fields = [
+        'uuid',
+        'job_uuid',
+        'staff_uuid',
+        'start_date',
+        'end_date',
+        'activity_was_scheduled',
+        'lat',
+        'lng',
+        'geo_timestamp',
+        'invoice_date',
+        'total_invoice_amount',
+        'price',
+        'quantity',
+        'payment_amount',
+        'payment_date',
+      ]
+      checks.push({
+        resource,
+        ok: true,
+        httpStatus: response.status,
+        elapsedMs: Date.now() - started,
+        samplePresent: !!row,
+        hasMore: !!response.headers.get('x-next-cursor'),
+        observedFields: fields.filter((f) => row && Object.hasOwn(row, f)),
+      })
+    } catch (e) {
+      checks.push({
+        resource,
+        ok: false,
+        error:
+          e instanceof Error && ['TimeoutError', 'AbortError'].includes(e.name)
+            ? 'timeout'
+            : 'network_or_invalid_json',
+        elapsedMs: Date.now() - started,
+      })
+    }
   }
-  return {checkedAt:new Date().toISOString(),checks}
+  return { checkedAt: new Date().toISOString(), checks }
 }

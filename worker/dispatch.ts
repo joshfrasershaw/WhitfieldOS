@@ -1,14 +1,33 @@
 import type { ServiceM8Env } from './servicem8'
 
 type RecordRow = Record<string, unknown>
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const str = (value: unknown) => typeof value === 'string' ? value : typeof value === 'number' ? String(value) : ''
-const num = (value: unknown) => (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')) && Number.isFinite(Number(value)) ? Number(value) : null
+const uuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const str = (value: unknown) =>
+  typeof value === 'string'
+    ? value
+    : typeof value === 'number'
+      ? String(value)
+      : ''
+const num = (value: unknown) =>
+  (typeof value === 'number' ||
+    (typeof value === 'string' && value.trim() !== '')) &&
+  Number.isFinite(Number(value))
+    ? Number(value)
+    : null
 const validId = (value: unknown) => uuidPattern.test(str(value))
-const safeDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value
-const shift = (value: string, days: number) => new Date(Date.parse(value) + days * 86400000).toISOString().slice(0,10)
+const safeDate = (value: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  !Number.isNaN(Date.parse(value)) &&
+  new Date(value).toISOString().slice(0, 10) === value
+const shift = (value: string, days: number) =>
+  new Date(Date.parse(value) + days * 86400000).toISOString().slice(0, 10)
 type Resource = 'staff' | 'jobactivity' | 'job' | 'jobmaterial'
-async function read(env: ServiceM8Env, resource: Resource, filter: string): Promise<RecordRow[]> {
+async function read(
+  env: ServiceM8Env,
+  resource: Resource,
+  filter: string,
+): Promise<RecordRow[]> {
   if (!env.SERVICEM8_API_KEY) throw new Error('api_key_not_configured')
   const rows: RecordRow[] = []
   let cursor = '-1'
@@ -16,24 +35,57 @@ async function read(env: ServiceM8Env, resource: Resource, filter: string): Prom
     const params = new URLSearchParams({ $filter: filter, cursor })
     const started = Date.now()
     let response: Response
-    try { response = await fetch('https://api.servicem8.com/api_1.0/' + resource + '.json?' + params, {
-      method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(8000),
-      headers: { 'X-API-Key': env.SERVICEM8_API_KEY, Accept: 'application/json' },
-    })
+    try {
+      response = await fetch(
+        'https://api.servicem8.com/api_1.0/' + resource + '.json?' + params,
+        {
+          method: 'GET',
+          redirect: 'manual',
+          signal: AbortSignal.timeout(8000),
+          headers: {
+            'X-API-Key': env.SERVICEM8_API_KEY,
+            Accept: 'application/json',
+          },
+        },
+      )
     } catch (e) {
-      const kind = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'timeout' : 'network'
-      console.warn('dispatch upstream failure', { resource, kind, elapsed: Date.now() - started })
+      const kind =
+        e instanceof Error &&
+        (e.name === 'TimeoutError' || e.name === 'AbortError')
+          ? 'timeout'
+          : 'network'
+      console.warn('dispatch upstream failure', {
+        resource,
+        kind,
+        elapsed: Date.now() - started,
+      })
       throw new Error('servicem8_' + resource + '_' + kind)
     }
-    console.info('dispatch upstream response', {resource, status:response.status, elapsed:Date.now()-started})
-    if (!response.ok) throw new Error('servicem8_' + resource + '_' + response.status)
+    console.info('dispatch upstream response', {
+      resource,
+      status: response.status,
+      elapsed: Date.now() - started,
+    })
+    if (!response.ok)
+      throw new Error('servicem8_' + resource + '_' + response.status)
     let data: unknown
-    try { data = await response.json() } catch { throw new Error('servicem8_' + resource + '_invalid_json') }
-    if (!Array.isArray(data) || data.some(item => !item || typeof item !== 'object' || Array.isArray(item))) throw new Error('invalid_response')
+    try {
+      data = await response.json()
+    } catch {
+      throw new Error('servicem8_' + resource + '_invalid_json')
+    }
+    if (
+      !Array.isArray(data) ||
+      data.some(
+        (item) => !item || typeof item !== 'object' || Array.isArray(item),
+      )
+    )
+      throw new Error('invalid_response')
     rows.push(...data)
     const next = response.headers.get('x-next-cursor')
     if (!next) return rows
-    if (!uuidPattern.test(next) || next === cursor) throw new Error('invalid_cursor')
+    if (!uuidPattern.test(next) || next === cursor)
+      throw new Error('invalid_cursor')
     cursor = next
   }
   throw new Error('pagination_limit')
@@ -47,103 +99,295 @@ export function netPence(lines: RecordRow[]): number | null {
     const id = str(line.uuid)
     if (seen.has(id)) continue
     seen.add(id)
-    const price = num(line.price), quantity = num(line.quantity)
+    const price = num(line.price),
+      quantity = num(line.quantity)
     if (price === null || quantity === null) return null
     total += Math.round(price * quantity * 100)
   }
   return Number.isSafeInteger(total) ? total : null
 }
 const location = (lat: unknown, lng: unknown) => {
-  const y = num(lat), x = num(lng)
-  return y !== null && x !== null && Math.abs(y) <= 90 && Math.abs(x) <= 180 && (y !== 0 || x !== 0) ? {lat:y,lng:x} : null
+  const y = num(lat),
+    x = num(lng)
+  return y !== null &&
+    x !== null &&
+    Math.abs(y) <= 90 &&
+    Math.abs(x) <= 180 &&
+    (y !== 0 || x !== 0)
+    ? { lat: y, lng: x }
+    : null
 }
-const allowedStatus = (job: RecordRow) => ['Work Order','Completed'].includes(str(job.status))
+const allowedStatus = (job: RecordRow) =>
+  ['Work Order', 'Completed'].includes(str(job.status))
 function safeError(e: unknown) {
-  const message=e instanceof Error?e.message:''
-  return /^(servicem8_[a-z]+_(?:[0-9]+|timeout|network|invalid_json)|api_key_not_configured|pagination_limit|invalid_cursor|invalid_response)$/.test(message)?message:'servicem8_unavailable'
+  const message = e instanceof Error ? e.message : ''
+  return /^(servicem8_[a-z]+_(?:[0-9]+|timeout|network|invalid_json)|api_key_not_configured|pagination_limit|invalid_cursor|invalid_response)$/.test(
+    message,
+  )
+    ? message
+    : 'servicem8_unavailable'
 }
-async function settled<T>(promise:Promise<T>):Promise<{value:T|null;error:string|null}> {
-  try{return {value:await promise,error:null}}catch(e){return {value:null,error:safeError(e)}}
+async function settled<T>(
+  promise: Promise<T>,
+): Promise<{ value: T | null; error: string | null }> {
+  try {
+    return { value: await promise, error: null }
+  } catch (e) {
+    return { value: null, error: safeError(e) }
+  }
 }
-async function boundedMap<T,R>(items:T[],fn:(x:T)=>Promise<R>):Promise<R[]>{
-  const result:R[]=[]
-  for(let i=0;i<items.length;i+=4)result.push(...await Promise.all(items.slice(i,i+4).map(fn)))
+async function boundedMap<T, R>(
+  items: T[],
+  fn: (x: T) => Promise<R>,
+): Promise<R[]> {
+  const result: R[] = []
+  for (let i = 0; i < items.length; i += 4)
+    result.push(...(await Promise.all(items.slice(i, i + 4).map(fn))))
   return result
 }
-async function jobSummary(env:ServiceM8Env,id:string) {
-  const rows=await read(env,'job',"active eq 1 and uuid eq '"+id+"'")
-  const job=rows.find(j=>j.uuid===id)
-  if(!job)throw new Error('invalid_response')
-  if(!allowedStatus(job))return {id,excluded:true as const}
-  const bill=await settled(read(env,'jobmaterial',"active eq 1 and job_uuid eq '"+id+"'"))
-  const value=bill.value?(!bill.value.length&&str(job.status)==='Completed'&&num(job.total_invoice_amount)===0?0:netPence(bill.value)):null
+async function jobSummary(env: ServiceM8Env, id: string) {
+  const rows = await read(env, 'job', "active eq 1 and uuid eq '" + id + "'")
+  const job = rows.find((j) => j.uuid === id)
+  if (!job) throw new Error('invalid_response')
+  if (!allowedStatus(job)) return { id, excluded: true as const }
+  const bill = await settled(
+    read(env, 'jobmaterial', "active eq 1 and job_uuid eq '" + id + "'"),
+  )
+  const value = bill.value
+    ? !bill.value.length &&
+      str(job.status) === 'Completed' &&
+      num(job.total_invoice_amount) === 0
+      ? 0
+      : netPence(bill.value)
+    : null
   return {
-    id,excluded:false as const,number:str(job.generated_job_id),status:str(job.status),
-    address:str(job.job_address).slice(0,250),area:str(job.geo_city),
-    point:Number(job.geo_is_valid)===1?location(job.lat,job.lng):null,
-    valuePence:value,billingError:bill.error,
-    title:str(job.job_description).split('\n')[0].slice(0,100),
-    completionDay:str(job.completion_date).slice(0,10),
-    scheduledEndDay:str(job.job_is_scheduled_until_stamp).slice(0,10),
-    invoiceDay:str(job.invoice_date).slice(0,10),
-    invoiceSent:Number(job.invoice_sent)===1,paid:Number(job.payment_received)===1,
-    grossPence:num(job.total_invoice_amount)===null?null:Math.round(Number(job.total_invoice_amount)*100),
+    id,
+    excluded: false as const,
+    number: str(job.generated_job_id),
+    status: str(job.status),
+    address: str(job.job_address).slice(0, 250),
+    area: str(job.geo_city),
+    point: Number(job.geo_is_valid) === 1 ? location(job.lat, job.lng) : null,
+    valuePence: value,
+    billingError: bill.error,
+    title: str(job.job_description).split('\n')[0].slice(0, 100),
+    completionDay: str(job.completion_date).slice(0, 10),
+    scheduledEndDay: str(job.job_is_scheduled_until_stamp).slice(0, 10),
+    invoiceDay: str(job.invoice_date).slice(0, 10),
+    invoiceSent: Number(job.invoice_sent) === 1,
+    paid: Number(job.payment_received) === 1,
+    grossPence:
+      num(job.total_invoice_amount) === null
+        ? null
+        : Math.round(Number(job.total_invoice_amount) * 100),
   }
 }
-export async function dispatchJobs(env:ServiceM8Env,rawIds:string) {
-  const ids=[...new Set(rawIds.split(',').filter(Boolean))]
-  if(!ids.length||ids.length>10||ids.some(id=>!validId(id)))return {ok:false as const,status:400,code:'invalid_job_batch'}
-  const results=await boundedMap(ids,async id=>({id,...await settled(jobSummary(env,id))}))
-  return {ok:true as const,data:{jobs:results.flatMap(r=>r.value?[r.value]:[]),errors:results.flatMap(r=>r.error?[{id:r.id,code:r.error}]:[])}}
+export async function dispatchJobs(env: ServiceM8Env, rawIds: string) {
+  const ids = [...new Set(rawIds.split(',').filter(Boolean))]
+  if (!ids.length || ids.length > 10 || ids.some((id) => !validId(id)))
+    return { ok: false as const, status: 400, code: 'invalid_job_batch' }
+  const results = await boundedMap(ids, async (id) => ({
+    id,
+    ...(await settled(jobSummary(env, id))),
+  }))
+  return {
+    ok: true as const,
+    data: {
+      jobs: results.flatMap((r) => (r.value ? [r.value] : [])),
+      errors: results.flatMap((r) =>
+        r.error ? [{ id: r.id, code: r.error }] : [],
+      ),
+    },
+  }
 }
-export async function dispatchStaff(env:ServiceM8Env) {
-  const rows=await settled(read(env,'staff','active eq 1'))
-  return {staff:(rows.value||[]).filter(s=>validId(s.uuid)).map(s=>({
-    id:str(s.uuid),name:[str(s.first),str(s.last)].filter(Boolean).join(' ')||'Unnamed staff',
-    point:location(s.lat,s.lng),locationAt:str(s.geo_timestamp),status:str(s.status_message).slice(0,100),
-    navigatingTo:str(s.navigating_to_job_uuid),hidden:Number(s.hide_from_schedule)===1,
-  })),staffError:rows.error,checkedAt:new Date().toISOString()}
+export async function dispatchStaff(env: ServiceM8Env) {
+  const rows = await settled(read(env, 'staff', 'active eq 1'))
+  return {
+    staff: (rows.value || [])
+      .filter((s) => validId(s.uuid))
+      .map((s) => ({
+        id: str(s.uuid),
+        name:
+          [str(s.first), str(s.last)].filter(Boolean).join(' ') ||
+          'Unnamed staff',
+        point: location(s.lat, s.lng),
+        locationAt: str(s.geo_timestamp),
+        status: str(s.status_message).slice(0, 100),
+        navigatingTo: str(s.navigating_to_job_uuid),
+        hidden: Number(s.hide_from_schedule) === 1,
+      })),
+    staffError: rows.error,
+    checkedAt: new Date().toISOString(),
+  }
 }
-export async function dispatchData(env: ServiceM8Env, start: string, end: string) {
-  if (!safeDate(start) || !safeDate(end) || end < start || end > shift(start,30))
-    return {ok:false as const,status:400,code:'invalid_date_range'}
-  const [staff,activityResult]=await Promise.all([
+export async function dispatchData(
+  env: ServiceM8Env,
+  start: string,
+  end: string,
+) {
+  if (
+    !safeDate(start) ||
+    !safeDate(end) ||
+    end < start ||
+    end > shift(start, 30)
+  )
+    return { ok: false as const, status: 400, code: 'invalid_date_range' }
+  const [staff, activityResult] = await Promise.all([
     dispatchStaff(env),
-    settled(read(env,'jobactivity',"active eq 1 and start_date lt '"+shift(end,1)+" 00:00:00' and end_date gt '"+start+" 00:00:00' and activity_was_scheduled eq 1")),
+    settled(
+      read(
+        env,
+        'jobactivity',
+        "active eq 1 and start_date lt '" +
+          shift(end, 1) +
+          " 00:00:00' and end_date gt '" +
+          start +
+          " 00:00:00' and activity_was_scheduled eq 1",
+      ),
+    ),
   ])
-  const selected=(activityResult.value||[]).filter(a=>validId(a.uuid)&&validId(a.job_uuid)&&validId(a.staff_uuid)&&str(a.start_date)&&str(a.end_date))
-  const activities=[...new Map(selected.map(a=>[str(a.uuid),{id:str(a.uuid),jobId:str(a.job_uuid),staffId:str(a.staff_uuid),start:str(a.start_date),end:str(a.end_date)}])).values()]
-  const ids=[...new Set(activities.map(a=>a.jobId))]
-  const first=await boundedMap(ids.slice(0,8),async id=>({id,...await settled(jobSummary(env,id))}))
-  const jobs=first.flatMap(r=>r.value?[r.value]:[])
-  const errors=first.flatMap(r=>r.error?[{id:r.id,code:r.error}]:[])
-  const visibleStaff=staff.staff.filter(s=>!s.hidden||activities.some(a=>a.staffId===s.id))
-  for(const id of new Set(activities.map(a=>a.staffId))){
-    if(!visibleStaff.some(s=>s.id===id))visibleStaff.push({id,name:'Unresolved engineer',point:null,locationAt:'',status:'Staff details unavailable',navigatingTo:'',hidden:false})
+  const selected = (activityResult.value || []).filter(
+    (a) =>
+      validId(a.uuid) &&
+      validId(a.job_uuid) &&
+      validId(a.staff_uuid) &&
+      str(a.start_date) &&
+      str(a.end_date),
+  )
+  const activities = [
+    ...new Map(
+      selected.map((a) => [
+        str(a.uuid),
+        {
+          id: str(a.uuid),
+          jobId: str(a.job_uuid),
+          staffId: str(a.staff_uuid),
+          start: str(a.start_date),
+          end: str(a.end_date),
+        },
+      ]),
+    ).values(),
+  ]
+  const ids = [...new Set(activities.map((a) => a.jobId))]
+  const first = await boundedMap(ids.slice(0, 8), async (id) => ({
+    id,
+    ...(await settled(jobSummary(env, id))),
+  }))
+  const jobs = first.flatMap((r) => (r.value ? [r.value] : []))
+  const errors = first.flatMap((r) =>
+    r.error ? [{ id: r.id, code: r.error }] : [],
+  )
+  const visibleStaff = staff.staff.filter(
+    (s) => !s.hidden || activities.some((a) => a.staffId === s.id),
+  )
+  for (const id of new Set(activities.map((a) => a.staffId))) {
+    if (!visibleStaff.some((s) => s.id === id))
+      visibleStaff.push({
+        id,
+        name: 'Unresolved engineer',
+        point: null,
+        locationAt: '',
+        status: 'Staff details unavailable',
+        navigatingTo: '',
+        hidden: false,
+      })
   }
-  return {ok:true as const,data:{
-    checkedAt:new Date().toISOString(),staff:visibleStaff,staffError:staff.staffError,
-    scheduleError:activityResult.error,activities,jobs,errors,
-    pendingJobIds:ids.slice(8),
-    billingIncomplete:ids.length>8||errors.length>0||jobs.some(j=>!j.excluded&&j.valuePence===null),
-  }}
+  return {
+    ok: true as const,
+    data: {
+      checkedAt: new Date().toISOString(),
+      staff: visibleStaff,
+      staffError: staff.staffError,
+      scheduleError: activityResult.error,
+      activities,
+      jobs,
+      errors,
+      pendingJobIds: ids.slice(8),
+      billingIncomplete:
+        ids.length > 8 ||
+        errors.length > 0 ||
+        jobs.some((j) => !j.excluded && j.valuePence === null),
+    },
+  }
 }
 
 /** Invoice-date selection is independent of scheduling. No VAT-rate assumption. */
-export async function invoiceIndex(env:ServiceM8Env,start:string,end:string) {
-  if(!safeDate(start)||!safeDate(end)||end<start||end>shift(start,30))return {ok:false as const,status:400,code:'invalid_date_range'}
-  const result=await settled(read(env,'job',"active eq 1 and invoice_date ge '"+start+" 00:00:00' and invoice_date lt '"+shift(end,1)+" 00:00:00'"))
-  if(!result.value)return {ok:false as const,status:502,code:result.error||'invoice_index_unavailable'}
-  const rows=[...new Map(result.value.filter(j=>validId(j.uuid)&&allowedStatus(j)&&str(j.invoice_date).slice(0,10)>=start&&str(j.invoice_date).slice(0,10)<=end).map(j=>[str(j.uuid),j])).values()]
-  return {ok:true as const,data:{checkedAt:new Date().toISOString(),ids:rows.map(j=>str(j.uuid)),count:rows.length,rows:rows.map(j=>({id:str(j.uuid),day:str(j.invoice_date).slice(0,10),status:str(j.status),sent:Number(j.invoice_sent)===1,grossPence:num(j.total_invoice_amount)===null?null:Math.round(Number(j.total_invoice_amount)*100)}))}}
+export async function invoiceIndex(
+  env: ServiceM8Env,
+  start: string,
+  end: string,
+) {
+  if (
+    !safeDate(start) ||
+    !safeDate(end) ||
+    end < start ||
+    end > shift(start, 30)
+  )
+    return { ok: false as const, status: 400, code: 'invalid_date_range' }
+  const result = await settled(
+    read(
+      env,
+      'job',
+      "active eq 1 and invoice_date ge '" +
+        start +
+        " 00:00:00' and invoice_date lt '" +
+        shift(end, 1) +
+        " 00:00:00'",
+    ),
+  )
+  if (!result.value)
+    return {
+      ok: false as const,
+      status: 502,
+      code: result.error || 'invoice_index_unavailable',
+    }
+  const rows = [
+    ...new Map(
+      result.value
+        .filter(
+          (j) =>
+            validId(j.uuid) &&
+            allowedStatus(j) &&
+            str(j.invoice_date).slice(0, 10) >= start &&
+            str(j.invoice_date).slice(0, 10) <= end,
+        )
+        .map((j) => [str(j.uuid), j]),
+    ).values(),
+  ]
+  return {
+    ok: true as const,
+    data: {
+      checkedAt: new Date().toISOString(),
+      ids: rows.map((j) => str(j.uuid)),
+      count: rows.length,
+      rows: rows.map((j) => ({
+        id: str(j.uuid),
+        day: str(j.invoice_date).slice(0, 10),
+        status: str(j.status),
+        sent: Number(j.invoice_sent) === 1,
+        grossPence:
+          num(j.total_invoice_amount) === null
+            ? null
+            : Math.round(Number(j.total_invoice_amount) * 100),
+      })),
+    },
+  }
 }
 
-export async function invoiceBilling(env:ServiceM8Env,rawIds:string) {
-  const ids=[...new Set(rawIds.split(',').filter(Boolean))]
-  if(!ids.length||ids.length>10||ids.some(id=>!validId(id)))return {ok:false as const,status:400,code:'invalid_job_batch'}
-  const rows=await boundedMap(ids,async id=>{
-    const result=await settled(read(env,'jobmaterial',"active eq 1 and job_uuid eq '"+id+"'"))
-    return {id,valuePence:result.value?netPence(result.value):null,empty:result.value?.length===0,error:result.error}
+export async function invoiceBilling(env: ServiceM8Env, rawIds: string) {
+  const ids = [...new Set(rawIds.split(',').filter(Boolean))]
+  if (!ids.length || ids.length > 10 || ids.some((id) => !validId(id)))
+    return { ok: false as const, status: 400, code: 'invalid_job_batch' }
+  const rows = await boundedMap(ids, async (id) => {
+    const result = await settled(
+      read(env, 'jobmaterial', "active eq 1 and job_uuid eq '" + id + "'"),
+    )
+    return {
+      id,
+      valuePence: result.value ? netPence(result.value) : null,
+      empty: result.value?.length === 0,
+      error: result.error,
+    }
   })
-  return {ok:true as const,data:{rows}}
+  return { ok: true as const, data: { rows } }
 }
