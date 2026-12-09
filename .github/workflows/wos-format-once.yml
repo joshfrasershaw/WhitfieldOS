@@ -1,7 +1,7 @@
-name: Validate record edits and job conversation reads
+name: Validate mobile workflow polish
 on:
   push:
-    branches: [main, feat/customer-write]
+    branches: [main, feat/mobile-workflow-polish]
     paths: ['.github/workflows/wos-format-once.yml']
 permissions:
   contents: write
