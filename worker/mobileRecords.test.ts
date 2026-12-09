@@ -123,43 +123,79 @@ describe('mobile record reads', () => {
   })
 })
 
-describe('mobile record edits',()=>{
-  const customer='123e4567-e89b-12d3-a456-426614174001'
-  const edit=(overrides:Record<string,unknown>={},origin='https://example.invalid')=>new Request('https://example.invalid/api/servicem8/mobile-edit',{
-    method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({kind:'contact',clientId:customer,recordId:id,field:'email',previous:'old@example.test',value:'new@example.test',...overrides})
-  })
-  it('updates only the selected contact field and verifies the provider value',async()=>{
-    let email='old@example.test'
-    const fetcher=vi.fn(async(input:string,init?:RequestInit)=>{
-      if(init?.method==='POST'){
-        expect(input).toBe('https://api.servicem8.com/api_1.0/companycontact/'+id+'.json')
-        expect(JSON.parse(String(init.body))).toEqual({email:'new@example.test'})
-        email='new@example.test'
-        return new Response(null,{status:200})
-      }
-      return Response.json([{uuid:id,company_uuid:customer,email}])
+describe('mobile record edits', () => {
+  const customer = '123e4567-e89b-12d3-a456-426614174001'
+  const edit = (
+    overrides: Record<string, unknown> = {},
+    origin = 'https://example.invalid',
+  ) =>
+    new Request('https://example.invalid/api/servicem8/mobile-edit', {
+      method: 'POST',
+      headers: { Origin: origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        kind: 'contact',
+        clientId: customer,
+        recordId: id,
+        field: 'email',
+        previous: 'old@example.test',
+        value: 'new@example.test',
+        ...overrides,
+      }),
     })
-    vi.stubGlobal('fetch',fetcher)
-    expect(await updateMobileRecord(env,edit())).toEqual({status:200,data:{saved:true,value:'new@example.test'}})
+  it('updates only the selected contact field and verifies the provider value', async () => {
+    let email = 'old@example.test'
+    const fetcher = vi.fn(async (input: string, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        expect(input).toBe(
+          'https://api.servicem8.com/api_1.0/companycontact/' + id + '.json',
+        )
+        expect(JSON.parse(String(init.body))).toEqual({
+          email: 'new@example.test',
+        })
+        email = 'new@example.test'
+        return new Response(null, { status: 200 })
+      }
+      return Response.json([{ uuid: id, company_uuid: customer, email }])
+    })
+    vi.stubGlobal('fetch', fetcher)
+    expect(await updateMobileRecord(env, edit())).toEqual({
+      status: 200,
+      data: { saved: true, value: 'new@example.test' },
+    })
     expect(fetcher).toHaveBeenCalledTimes(3)
   })
-  it('rejects cross-origin writes, unknown fields and malformed email before provider access',async()=>{
-    const fetcher=vi.fn();vi.stubGlobal('fetch',fetcher)
-    expect((await updateMobileRecord(env,edit({},'https://other.invalid'))).status).toBe(403)
-    expect((await updateMobileRecord(env,edit({field:'active'}))).status).toBe(400)
-    expect((await updateMobileRecord(env,edit({value:'bad email'}))).status).toBe(400)
+  it('rejects cross-origin writes, unknown fields and malformed email before provider access', async () => {
+    const fetcher = vi.fn()
+    vi.stubGlobal('fetch', fetcher)
+    expect(
+      (await updateMobileRecord(env, edit({}, 'https://other.invalid'))).status,
+    ).toBe(403)
+    expect(
+      (await updateMobileRecord(env, edit({ field: 'active' }))).status,
+    ).toBe(400)
+    expect(
+      (await updateMobileRecord(env, edit({ value: 'bad email' }))).status,
+    ).toBe(400)
     expect(fetcher).not.toHaveBeenCalled()
   })
-  it('refuses writes to a contact belonging to another customer',async()=>{
-    const fetcher=vi.fn(async()=>Response.json([{uuid:id,company_uuid:id,email:'old@example.test'}]))
-    vi.stubGlobal('fetch',fetcher)
-    expect((await updateMobileRecord(env,edit())).status).toBe(404)
+  it('refuses writes to a contact belonging to another customer', async () => {
+    const fetcher = vi.fn(async () =>
+      Response.json([
+        { uuid: id, company_uuid: id, email: 'old@example.test' },
+      ]),
+    )
+    vi.stubGlobal('fetch', fetcher)
+    expect((await updateMobileRecord(env, edit())).status).toBe(404)
     expect(fetcher).toHaveBeenCalledTimes(1)
   })
-  it('refuses stale edits before performing a write',async()=>{
-    const fetcher=vi.fn(async()=>Response.json([{uuid:id,company_uuid:customer,email:'changed@example.test'}]))
-    vi.stubGlobal('fetch',fetcher)
-    expect((await updateMobileRecord(env,edit())).status).toBe(409)
+  it('refuses stale edits before performing a write', async () => {
+    const fetcher = vi.fn(async () =>
+      Response.json([
+        { uuid: id, company_uuid: customer, email: 'changed@example.test' },
+      ]),
+    )
+    vi.stubGlobal('fetch', fetcher)
+    expect((await updateMobileRecord(env, edit())).status).toBe(409)
     expect(fetcher).toHaveBeenCalledTimes(1)
   })
 })
