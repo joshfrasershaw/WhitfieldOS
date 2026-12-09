@@ -1,0 +1,55 @@
+import { useEffect, useState } from 'react'
+import { comparisonPeriods, metricChange } from '../lib/periodComparison'
+import type { PeriodResult, PeriodMetrics } from '../lib/periodComparison'
+import { money, readApi } from '../lib/dispatchData'
+
+type ResponseData = { checkedAt: string; errors: string[]; periods: PeriodResult[] }
+const empty: PeriodMetrics = { revenue: null, jobs: null, ajv: null }
+const dateLabel = (date: string) => new Date(date + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const rangeLabel = (range: { start: string; end: string }) => range.start === range.end ? dateLabel(range.end) : dateLabel(range.start) + ' – ' + dateLabel(range.end)
+const count = (n: number | null) => n === null ? '—' : n.toLocaleString('en-GB')
+const pct = (n: number | null) => n === null ? '—' : (n > 0 ? '+' : '') + n.toFixed(1) + '%'
+
+export default function PeriodComparison({ date, revision }: { date: string; revision: number }) {
+  const key = date + '|' + revision
+  const [state, setState] = useState<{ key: string; data: ResponseData | null; error: string }>({ key: '', data: null, error: '' })
+  useEffect(() => {
+    const controller = new AbortController()
+    let active = true
+    const timeout = window.setTimeout(() => {
+      if (active) { setState({ key, data: null, error: 'Comparison retrieval timed out. Refresh to retry.' }); controller.abort() }
+    }, 150000)
+    async function run() {
+      try {
+        const result = await readApi<ResponseData>('/api/servicem8/revenue-comparison?' + new URLSearchParams({ date }), controller.signal)
+        if (!Array.isArray(result.periods) || result.periods.length !== 4) throw new Error('Invalid comparison response')
+        if (active && !controller.signal.aborted) setState({ key, data: result, error: '' })
+      } catch (e) {
+        if (active && !controller.signal.aborted) setState({ key, data: null, error: e instanceof Error ? e.message : 'Comparison unavailable' })
+      } finally { window.clearTimeout(timeout) }
+    }
+    void run()
+    return () => { active = false; controller.abort(); window.clearTimeout(timeout) }
+  }, [date, key])
+  const current = state.key === key ? state : null
+  const periods = current?.data?.periods ?? comparisonPeriods(date).map(p => ({ ...p, currentMetrics: empty, priorMetrics: empty }))
+  return <section className="wos-comparison" aria-label="Like-for-like revenue performance">
+    <div className="wos-comparison-heading"><div><h2>Like-for-like performance</h2><p>Invoice-dated job billing · excluding VAT</p></div><span role="status">{!current ? 'Retrieving comparisons…' : current.data ? 'ServiceM8 · ' + new Date(current.data.checkedAt).toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' }) : 'Unavailable'}</span></div>
+    {current?.error && <p className="wos-warning" role="alert">{current.error}</p>}
+    {!!current?.data?.errors.length && <p className="wos-warning" role="alert">Some source records could not be retrieved ({current.data.errors.join(', ')}). Incomplete totals are not shown.</p>}
+    <div className="wos-comparison-grid">
+      {periods.map(p => <article className="wos-comparison-card" key={p.key}>
+        <h3>{p.label}</h3>
+        <div className="wos-comparison-dates"><div><span>This year</span><strong>{rangeLabel(p.current)}</strong></div><div><span>Last year</span><strong>{rangeLabel(p.prior)}</strong></div></div>
+        <table><thead><tr><th scope="col">Metric</th><th scope="col">Current</th><th scope="col">Prior year</th><th scope="col">Change</th></tr></thead><tbody>
+        {([{ key: 'revenue', label: 'Revenue', format: money }, { key: 'jobs', label: 'Jobs', format: count }, { key: 'ajv', label: 'AJV', format: money }] as const).map(metric => {
+          const now = p.currentMetrics[metric.key], before = p.priorMetrics[metric.key]
+          const change = metricChange(now, before)
+          return <tr key={metric.key}><th scope="row">{metric.label}</th><td><strong>{metric.format(now)}</strong></td><td>{metric.format(before)}</td><td className={change.absolute === null || change.absolute === 0 ? '' : change.absolute > 0 ? 'wos-comparison-up' : 'wos-comparison-down'}><strong>{pct(change.percent)}</strong><small>{change.absolute === null ? '—' : (change.absolute > 0 ? '+' : '') + metric.format(change.absolute)}</small></td></tr>
+        })}
+        </tbody></table>
+      </article>)}
+    </div>
+    <p className="wos-help">Day and week use the equivalent weekday 52 weeks earlier. Month and year use the same elapsed calendar dates, with leap-day adjustment. Today is a partial live day compared with the prior full day. Job quantity counts distinct invoice-dated work orders or completed jobs, including confirmed zero-value jobs. AJV = total ex-VAT billing ÷ that same job count. Zero jobs or incomplete billing means AJV is unavailable. Current billing lines are not a reconciled accounting ledger; holidays and closures are not adjusted.</p>
+  </section>
+}
