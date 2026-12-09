@@ -138,6 +138,7 @@ export function bookedSummary(
       }
       continue
     }
+    if (j.status === 'Quote') continue
     const day = j.status === 'Completed' ? j.completionDay : j.scheduledEndDay
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < '1900-01-01') {
       if (relevant.has(id)) {
