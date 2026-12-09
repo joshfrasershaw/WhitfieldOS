@@ -593,21 +593,121 @@
   }
 }
 
-.mh-edit-value { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:44px; padding:4px 0; border:0; background:transparent; color:inherit; font:inherit; text-align:left; }
-.mh-edit-value>span:first-child { white-space:pre-line; overflow-wrap:anywhere; min-width:0; }
-.mh-edit-icon { display:flex; align-items:center; color:#245b87; font-size:12px; flex-shrink:0; gap:3px; }
-.mh-edit-form { display:grid; gap:12px; padding-top:6px; }
-.mh-edit-form input,.mh-edit-form textarea { width:100%; min-width:0; box-sizing:border-box; border:1px solid #cbd6db; border-radius:12px; padding:12px; font:inherit; background:#fff; color:#26343a; font-size:16px; }
-.mh-edit-buttons { display:flex; justify-content:flex-end; gap:8px; }
-.mh-edit-buttons button { min-height:44px; border-radius:12px; padding:9px 16px; }
+.mh-edit-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.mh-edit-value > span:first-child {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.mh-edit-icon {
+  display: flex;
+  align-items: center;
+  color: #245b87;
+  font-size: 12px;
+  flex-shrink: 0;
+  gap: 3px;
+}
+.mh-edit-form {
+  display: grid;
+  gap: 12px;
+  padding-top: 6px;
+}
+.mh-edit-form input,
+.mh-edit-form textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid #cbd6db;
+  border-radius: 12px;
+  padding: 12px;
+  font: inherit;
+  background: #fff;
+  color: #26343a;
+  font-size: 16px;
+}
+.mh-edit-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.mh-edit-buttons button {
+  min-height: 44px;
+  border-radius: 12px;
+  padding: 9px 16px;
+}
 
-.mh-conversation-tabs {display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:#e4eaed}
-.mh-conversation-tabs button {border:0;background:transparent;color:#526168;min-height:44px;border-radius:12px;font:inherit}
-.mh-conversation-tabs button[aria-pressed=true] {background:white;color:#245b87;font-weight:650}
-.mh-sms-bubble {margin:10px 12px;padding:12px;border-radius:16px;background:#eff2f4;max-width:85%;overflow-wrap:anywhere;white-space:pre-wrap}
-.mh-sms-bubble.outbound {margin-left:auto;background:#e1edf7;color:#173c5b}
-.mh-sms-bubble small {display:block;margin-bottom:6px;color:#526168;font-size:11px}
-.mh-photo-row {padding:12px 16px;border-bottom:1px solid #e1e6e9}
-.mh-photo-row small {display:block;font-size:12px;margin-top:4px;color:#526168}
-.mh-photo-row[aria-pressed=true] {background:#e3edf6;color:#245b87}
-.mh-photo-preview {display:block;width:100%;max-height:65vh;object-fit:contain;background:#eef1f3}
+.mh-conversation-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: #e4eaed;
+}
+.mh-conversation-tabs button {
+  border: 0;
+  background: transparent;
+  color: #526168;
+  min-height: 44px;
+  border-radius: 12px;
+  font: inherit;
+}
+.mh-conversation-tabs button[aria-pressed='true'] {
+  background: white;
+  color: #245b87;
+  font-weight: 650;
+}
+.mh-sms-bubble {
+  margin: 10px 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background: #eff2f4;
+  max-width: 85%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.mh-sms-bubble.outbound {
+  margin-left: auto;
+  background: #e1edf7;
+  color: #173c5b;
+}
+.mh-sms-bubble small {
+  display: block;
+  margin-bottom: 6px;
+  color: #526168;
+  font-size: 11px;
+}
+.mh-photo-row {
+  padding: 12px 16px;
+  border-bottom: 1px solid #e1e6e9;
+}
+.mh-photo-row small {
+  display: block;
+  font-size: 12px;
+  margin-top: 4px;
+  color: #526168;
+}
+.mh-photo-row[aria-pressed='true'] {
+  background: #e3edf6;
+  color: #245b87;
+}
+.mh-photo-preview {
+  display: block;
+  width: 100%;
+  max-height: 65vh;
+  object-fit: contain;
+  background: #eef1f3;
+}

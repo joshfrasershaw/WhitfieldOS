@@ -65,18 +65,27 @@ export default {
         : response
     }
 
-    if(pathname==='/api/servicem8/mobile-photo'){
-      if(request.method!=='GET')return json({error:'Method not allowed'},405,{Allow:'GET'})
-      if(!accessConfigured(env))return json({error:'staff_access_not_configured'},503)
-      if(!(await verifyStaffAccess(request,env)))return json({error:'staff_sign_in_required'},401)
-      return mobilePhoto(await beginProviderRequest(env),url)
+    if (pathname === '/api/servicem8/mobile-photo') {
+      if (request.method !== 'GET')
+        return json({ error: 'Method not allowed' }, 405, { Allow: 'GET' })
+      if (!accessConfigured(env))
+        return json({ error: 'staff_access_not_configured' }, 503)
+      if (!(await verifyStaffAccess(request, env)))
+        return json({ error: 'staff_sign_in_required' }, 401)
+      return mobilePhoto(await beginProviderRequest(env), url)
     }
-    if(pathname==='/api/servicem8/mobile-edit'){
-      if(request.method!=='POST') return json({error:'Method not allowed'},405,{Allow:'POST'})
-      if(!accessConfigured(env)) return json({error:'staff_access_not_configured'},503)
-      if(!(await verifyStaffAccess(request,env))) return json({error:'staff_sign_in_required'},401)
-      const result=await updateMobileRecord(await beginProviderRequest(env),request)
-      return json(result.data,result.status)
+    if (pathname === '/api/servicem8/mobile-edit') {
+      if (request.method !== 'POST')
+        return json({ error: 'Method not allowed' }, 405, { Allow: 'POST' })
+      if (!accessConfigured(env))
+        return json({ error: 'staff_access_not_configured' }, 503)
+      if (!(await verifyStaffAccess(request, env)))
+        return json({ error: 'staff_sign_in_required' }, 401)
+      const result = await updateMobileRecord(
+        await beginProviderRequest(env),
+        request,
+      )
+      return json(result.data, result.status)
     }
     if (pathname === '/api/routing/road') {
       if (request.method !== 'POST')

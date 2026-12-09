@@ -268,7 +268,8 @@ export default function ServiceM8Connection({
           <div className="sm8-section">
             <h3>Find a customer</h3>
             <p className="tool-help">
-              Exact customer name only. Use Customers to edit records. Results are visible only after verified staff sign-in.
+              Exact customer name only. Use Customers to edit records. Results
+              are visible only after verified staff sign-in.
             </p>
             <form
               className="sm8-search"

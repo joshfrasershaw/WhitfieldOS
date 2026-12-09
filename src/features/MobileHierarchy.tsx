@@ -271,37 +271,157 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
     </div>
   )
 }
-function EditableField({label,value,kind,clientId,recordId,field,reload,multiline=false}:{label:string;value:string;kind:'client'|'contact';clientId:string;recordId:string;field:string;reload:()=>void;multiline?:boolean}) {
-  const [editing,setEditing]=useState(false)
-  const [draft,setDraft]=useState(value)
-  const [busy,setBusy]=useState(false)
-  const [error,setError]=useState('')
-  async function save(){
-    if(busy)return
-    setBusy(true);setError('')
+function EditableField({
+  label,
+  value,
+  kind,
+  clientId,
+  recordId,
+  field,
+  reload,
+  multiline = false,
+}: {
+  label: string
+  value: string
+  kind: 'client' | 'contact'
+  clientId: string
+  recordId: string
+  field: string
+  reload: () => void
+  multiline?: boolean
+}) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(value)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function save() {
+    if (busy) return
+    setBusy(true)
+    setError('')
     try {
-      const response=await fetch('/api/servicem8/mobile-edit',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,clientId,recordId,field,value:draft,previous:value})})
-      const result=await response.json() as {saved?:boolean;error?:string}
-      if(!response.ok||!result.saved) throw new Error(result.error||'Unable to save')
+      const response = await fetch('/api/servicem8/mobile-edit', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind,
+          clientId,
+          recordId,
+          field,
+          value: draft,
+          previous: value,
+        }),
+      })
+      const result = (await response.json()) as {
+        saved?: boolean
+        error?: string
+      }
+      if (!response.ok || !result.saved)
+        throw new Error(result.error || 'Unable to save')
       memory.clear()
-      if(kind==='client'){
-        const i=recentClients.findIndex(c=>c.id===clientId)
-        if(i>=0)recentClients.splice(i,1)
+      if (kind === 'client') {
+        const i = recentClients.findIndex((c) => c.id === clientId)
+        if (i >= 0) recentClients.splice(i, 1)
       }
       setEditing(false)
       reload()
-    } catch(e){setError(e instanceof Error?e.message:'Save not verified. Refresh before retrying.')}
-    finally{setBusy(false)}
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? e.message
+          : 'Save not verified. Refresh before retrying.',
+      )
+    } finally {
+      setBusy(false)
+    }
   }
-  return <div className="mh-field mh-edit-field">
-    <small>{label}</small>
-    {!editing?<button type="button" className="mh-edit-value" aria-label={'Edit '+label} onClick={()=>{setDraft(value);setError('');setEditing(true)}}><span>{value||'Not recorded'}</span><span className="mh-edit-icon">Edit <ChevronRight size={16}/></span></button>:
-      <form className="mh-edit-form" onSubmit={e=>{e.preventDefault();void save()}}>
-        {multiline?<textarea aria-label={label} value={draft} maxLength={500} onChange={e=>setDraft(e.target.value)} disabled={busy} rows={4}/>:<input aria-label={label} type={field==='email'?'email':field==='phone'||field==='mobile'?'tel':'text'} value={draft} maxLength={field==='name'?100:field==='email'?200:40} onChange={e=>setDraft(e.target.value)} disabled={busy}/>}
-        {error&&<p role="alert" className="mh-note">{error==='record_changed_refresh_first'?'This record changed in ServiceM8. Refresh before editing.':error==='servicem8_write_403'||error==='servicem8_write_401'?'ServiceM8 refused write access. Check API key permissions.':error==='write_not_verified_refresh_record'?'ServiceM8 accepted the request, but the result could not be verified. Refresh the record.':error}</p>}
-        <div className="mh-edit-buttons"><button type="button" disabled={busy} onClick={()=>{setEditing(false);if(error)reload()}}>Cancel</button><button type="submit" className="mh-primary" disabled={busy||draft.trim()===value}>{busy?'Saving…':'Save'}</button></div>
-      </form>}
-  </div>
+  return (
+    <div className="mh-field mh-edit-field">
+      <small>{label}</small>
+      {!editing ? (
+        <button
+          type="button"
+          className="mh-edit-value"
+          aria-label={'Edit ' + label}
+          onClick={() => {
+            setDraft(value)
+            setError('')
+            setEditing(true)
+          }}
+        >
+          <span>{value || 'Not recorded'}</span>
+          <span className="mh-edit-icon">
+            Edit <ChevronRight size={16} />
+          </span>
+        </button>
+      ) : (
+        <form
+          className="mh-edit-form"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void save()
+          }}
+        >
+          {multiline ? (
+            <textarea
+              aria-label={label}
+              value={draft}
+              maxLength={500}
+              onChange={(e) => setDraft(e.target.value)}
+              disabled={busy}
+              rows={4}
+            />
+          ) : (
+            <input
+              aria-label={label}
+              type={
+                field === 'email'
+                  ? 'email'
+                  : field === 'phone' || field === 'mobile'
+                    ? 'tel'
+                    : 'text'
+              }
+              value={draft}
+              maxLength={field === 'name' ? 100 : field === 'email' ? 200 : 40}
+              onChange={(e) => setDraft(e.target.value)}
+              disabled={busy}
+            />
+          )}
+          {error && (
+            <p role="alert" className="mh-note">
+              {error === 'record_changed_refresh_first'
+                ? 'This record changed in ServiceM8. Refresh before editing.'
+                : error === 'servicem8_write_403' ||
+                    error === 'servicem8_write_401'
+                  ? 'ServiceM8 refused write access. Check API key permissions.'
+                  : error === 'write_not_verified_refresh_record'
+                    ? 'ServiceM8 accepted the request, but the result could not be verified. Refresh the record.'
+                    : error}
+            </p>
+          )}
+          <div className="mh-edit-buttons">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setEditing(false)
+                if (error) reload()
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="mh-primary"
+              disabled={busy || draft.trim() === value}
+            >
+              {busy ? 'Saving…' : 'Save'}
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  )
 }
 function Status({ status }: { status: string }) {
   return (
@@ -952,57 +1072,236 @@ export function CustomerAction({ kind }: { kind: 'new' | 'booking' }) {
     </Screen>
   )
 }
-function JobConversation({jobId}:{jobId:string}){
-  const [cursor,setCursor]=useState('-1')
-  const [photoCursor,setPhotoCursor]=useState('-1')
-  const [view,setView]=useState<'texts'|'photos'>('texts')
-  const [photo,setPhoto]=useState('')
-  const [photoError,setPhotoError]=useState(false)
-  const sms=useRead<{messages:{id:string;message:string;direction:string;timestamp:string}[];next:string}>(view==='texts'?endpoint('job-sms',jobId,{cursor}):'')
-  const photos=useRead<{photos:{id:string;name:string;timestamp:string}[];next:string}>(view==='photos'?endpoint('job-photos',jobId,{cursor:photoCursor}):'')
-  return <>
-    <div className="mh-conversation-tabs" role="group" aria-label="Job conversation view">
-      <button type="button" aria-pressed={view==='texts'} onClick={()=>setView('texts')}>Texts</button>
-      <button type="button" aria-pressed={view==='photos'} onClick={()=>setView('photos')}>Job photos</button>
-    </div>
-    {view==='texts'?<>
-      <Notice loading={sms.loading} error={sms.error} retry={sms.reload}/>
-      {sms.data&&<Group title="Sent and received">
-        {[...sms.data.messages].sort((a,b)=>a.timestamp.localeCompare(b.timestamp)).map(m=><div key={m.id} className={'mh-sms-bubble '+(m.direction==='outbound'?'outbound':'inbound')}><small>{m.direction==='outbound'?'Sent':'Received'} · {m.timestamp}</small><div>{m.message}</div></div>)}
-        {!sms.data.messages.length&&<p className="mh-note">No job-linked texts in this page.</p>}
-      </Group>}
-      {sms.data?.next&&<button className="mh-primary" onClick={()=>setCursor(sms.data!.next)}>More texts</button>}
-      {cursor!=='-1'&&<button className="mh-text-button" onClick={()=>setCursor('-1')}>First page</button>}
-    </>:<>
-      <Notice loading={photos.loading} error={photos.error} retry={photos.reload}/>
-      {photos.data&&<Group title="Photos on this job">
-        {photos.data.photos.map(p=><button type="button" key={p.id} className="mh-edit-value mh-photo-row" onClick={()=>{setPhoto(p.id);setPhotoError(false)}}><span>{p.name||'Job photo'}</span><ChevronRight size={18}/></button>)}
-        {!photos.data.photos.length&&<p className="mh-note">No supported image files on this page.</p>}
-      </Group>}
-      {photos.data?.next&&<button className="mh-primary" onClick={()=>{setPhoto('');setPhotoCursor(photos.data!.next)}}>More photos</button>}
-      {photoCursor!=='-1'&&<button className="mh-text-button" onClick={()=>{setPhoto('');setPhotoCursor('-1')}}>First page</button>}
-      {photo&&<Group title="Photo preview">
-        {photoError?<p role="alert" className="mh-note">Photo could not be loaded. Select it again to refresh.</p>:<img className="mh-photo-preview" alt="Selected job photo" referrerPolicy="no-referrer" src={'/api/servicem8/mobile-photo?'+new URLSearchParams({id:photo,job:jobId})} onError={()=>setPhotoError(true)}/>}
-        <button type="button" className="mh-text-button" onClick={()=>setPhoto('')}>Close photo</button>
-      </Group>}
-      <p className="mh-note">Photos saved to this job in ServiceM8; not necessarily SMS attachments.</p>
-    </>}
-  </>
+function JobConversation({ jobId }: { jobId: string }) {
+  const [cursor, setCursor] = useState('-1')
+  const [photoCursor, setPhotoCursor] = useState('-1')
+  const [view, setView] = useState<'texts' | 'photos'>('texts')
+  const [photo, setPhoto] = useState('')
+  const [photoError, setPhotoError] = useState(false)
+  const sms = useRead<{
+    messages: {
+      id: string
+      message: string
+      direction: string
+      timestamp: string
+    }[]
+    next: string
+  }>(view === 'texts' ? endpoint('job-sms', jobId, { cursor }) : '')
+  const photos = useRead<{
+    photos: { id: string; name: string; timestamp: string }[]
+    next: string
+  }>(
+    view === 'photos'
+      ? endpoint('job-photos', jobId, { cursor: photoCursor })
+      : '',
+  )
+  return (
+    <>
+      <div
+        className="mh-conversation-tabs"
+        role="group"
+        aria-label="Job conversation view"
+      >
+        <button
+          type="button"
+          aria-pressed={view === 'texts'}
+          onClick={() => setView('texts')}
+        >
+          Texts
+        </button>
+        <button
+          type="button"
+          aria-pressed={view === 'photos'}
+          onClick={() => setView('photos')}
+        >
+          Job photos
+        </button>
+      </div>
+      {view === 'texts' ? (
+        <>
+          <Notice loading={sms.loading} error={sms.error} retry={sms.reload} />
+          {sms.data && (
+            <Group title="Sent and received">
+              {[...sms.data.messages]
+                .sort((a, b) => a.timestamp.localeCompare(b.timestamp))
+                .map((m) => (
+                  <div
+                    key={m.id}
+                    className={
+                      'mh-sms-bubble ' +
+                      (m.direction === 'outbound' ? 'outbound' : 'inbound')
+                    }
+                  >
+                    <small>
+                      {m.direction === 'outbound' ? 'Sent' : 'Received'} ·{' '}
+                      {m.timestamp}
+                    </small>
+                    <div>{m.message}</div>
+                  </div>
+                ))}
+              {!sms.data.messages.length && (
+                <p className="mh-note">No job-linked texts in this page.</p>
+              )}
+            </Group>
+          )}
+          {sms.data?.next && (
+            <button
+              className="mh-primary"
+              onClick={() => setCursor(sms.data!.next)}
+            >
+              More texts
+            </button>
+          )}
+          {cursor !== '-1' && (
+            <button className="mh-text-button" onClick={() => setCursor('-1')}>
+              First page
+            </button>
+          )}
+        </>
+      ) : (
+        <>
+          <Notice
+            loading={photos.loading}
+            error={photos.error}
+            retry={photos.reload}
+          />
+          {photos.data && (
+            <Group title="Photos on this job">
+              {photos.data.photos.map((p) => (
+                <button
+                  type="button"
+                  key={p.id}
+                  className="mh-edit-value mh-photo-row"
+                  onClick={() => {
+                    setPhoto(p.id)
+                    setPhotoError(false)
+                  }}
+                >
+                  <span>{p.name || 'Job photo'}</span>
+                  <ChevronRight size={18} />
+                </button>
+              ))}
+              {!photos.data.photos.length && (
+                <p className="mh-note">
+                  No supported image files on this page.
+                </p>
+              )}
+            </Group>
+          )}
+          {photos.data?.next && (
+            <button
+              className="mh-primary"
+              onClick={() => {
+                setPhoto('')
+                setPhotoCursor(photos.data!.next)
+              }}
+            >
+              More photos
+            </button>
+          )}
+          {photoCursor !== '-1' && (
+            <button
+              className="mh-text-button"
+              onClick={() => {
+                setPhoto('')
+                setPhotoCursor('-1')
+              }}
+            >
+              First page
+            </button>
+          )}
+          {photo && (
+            <Group title="Photo preview">
+              {photoError ? (
+                <p role="alert" className="mh-note">
+                  Photo could not be loaded. Select it again to refresh.
+                </p>
+              ) : (
+                <img
+                  className="mh-photo-preview"
+                  alt="Selected job photo"
+                  referrerPolicy="no-referrer"
+                  src={
+                    '/api/servicem8/mobile-photo?' +
+                    new URLSearchParams({ id: photo, job: jobId })
+                  }
+                  onError={() => setPhotoError(true)}
+                />
+              )}
+              <button
+                type="button"
+                className="mh-text-button"
+                onClick={() => setPhoto('')}
+              >
+                Close photo
+              </button>
+            </Group>
+          )}
+          <p className="mh-note">
+            Photos saved to this job in ServiceM8; not necessarily SMS
+            attachments.
+          </p>
+        </>
+      )}
+    </>
+  )
 }
-function CustomerJobConversations({clientId}:{clientId:string}){
-  const [cursor,setCursor]=useState('-1')
-  const [jobId,setJobId]=useState('')
-  const jobs=useRead<{jobs:RecordJob[];next:string}>(endpoint('history',clientId,{cursor}))
-  return <>
-    <Group title="Job conversations">
-      <Notice loading={jobs.loading} error={jobs.error} retry={jobs.reload}/>
-      {jobs.data?.jobs.map(j=><button type="button" className="mh-edit-value mh-photo-row" key={j.id} aria-pressed={jobId===j.id} onClick={()=>setJobId(j.id)}><span>#{j.number} · {j.status}<small>{j.description.slice(0,100)}</small></span><ChevronRight size={18}/></button>)}
-      {jobs.data&&!jobs.data.jobs.length&&<p className="mh-note">No jobs in this page.</p>}
-      {jobs.data?.next&&<button type="button" className="mh-text-button" onClick={()=>{setJobId('');setCursor(jobs.data!.next)}}>More jobs</button>}
-      {cursor!=='-1'&&<button type="button" className="mh-text-button" onClick={()=>{setJobId('');setCursor('-1')}}>First page</button>}
-    </Group>
-    {jobId&&<JobConversation key={jobId} jobId={jobId}/>}
-  </>
+function CustomerJobConversations({ clientId }: { clientId: string }) {
+  const [cursor, setCursor] = useState('-1')
+  const [jobId, setJobId] = useState('')
+  const jobs = useRead<{ jobs: RecordJob[]; next: string }>(
+    endpoint('history', clientId, { cursor }),
+  )
+  return (
+    <>
+      <Group title="Job conversations">
+        <Notice loading={jobs.loading} error={jobs.error} retry={jobs.reload} />
+        {jobs.data?.jobs.map((j) => (
+          <button
+            type="button"
+            className="mh-edit-value mh-photo-row"
+            key={j.id}
+            aria-pressed={jobId === j.id}
+            onClick={() => setJobId(j.id)}
+          >
+            <span>
+              #{j.number} · {j.status}
+              <small>{j.description.slice(0, 100)}</small>
+            </span>
+            <ChevronRight size={18} />
+          </button>
+        ))}
+        {jobs.data && !jobs.data.jobs.length && (
+          <p className="mh-note">No jobs in this page.</p>
+        )}
+        {jobs.data?.next && (
+          <button
+            type="button"
+            className="mh-text-button"
+            onClick={() => {
+              setJobId('')
+              setCursor(jobs.data!.next)
+            }}
+          >
+            More jobs
+          </button>
+        )}
+        {cursor !== '-1' && (
+          <button
+            type="button"
+            className="mh-text-button"
+            onClick={() => {
+              setJobId('')
+              setCursor('-1')
+            }}
+          >
+            First page
+          </button>
+        )}
+      </Group>
+      {jobId && <JobConversation key={jobId} jobId={jobId} />}
+    </>
+  )
 }
 export function CustomerMessages() {
   const { id = '' } = useParams()
@@ -1034,7 +1333,7 @@ export function CustomerMessages() {
         </button>
       }
     >
-      {id&&<CustomerJobConversations key={id} clientId={id}/>}
+      {id && <CustomerJobConversations key={id} clientId={id} />}
       <Notice loading={r.loading} error={r.error} retry={r.reload} />
       {r.data && (
         <Group title="Incoming SMS">
@@ -1097,7 +1396,9 @@ export function CustomerMessages() {
         Open ServiceM8 to send or reply <ExternalLink size={16} />
       </a>
       <p className="mh-note">
-        Job-linked texts and photos are read directly from ServiceM8, subject to API permissions. Sending SMS requires OAuth authorization; picture messaging and live notifications are not connected yet.
+        Job-linked texts and photos are read directly from ServiceM8, subject to
+        API permissions. Sending SMS requires OAuth authorization; picture
+        messaging and live notifications are not connected yet.
       </p>
     </Screen>
   )
@@ -1228,9 +1529,35 @@ export function ClientRecord() {
             </Link>
           </div>
           <Group title="Customer information">
-            <EditableField label="Client name" value={c.name} kind="client" clientId={id} recordId={id} field="name" reload={r.reload}/>
-            <EditableField label="Job address" value={c.address} kind="client" clientId={id} recordId={id} field="address" reload={r.reload} multiline/>
-            <EditableField label="Billing address" value={c.billingAddress} kind="client" clientId={id} recordId={id} field="billing_address" reload={r.reload} multiline/>
+            <EditableField
+              label="Client name"
+              value={c.name}
+              kind="client"
+              clientId={id}
+              recordId={id}
+              field="name"
+              reload={r.reload}
+            />
+            <EditableField
+              label="Job address"
+              value={c.address}
+              kind="client"
+              clientId={id}
+              recordId={id}
+              field="address"
+              reload={r.reload}
+              multiline
+            />
+            <EditableField
+              label="Billing address"
+              value={c.billingAddress}
+              kind="client"
+              clientId={id}
+              recordId={id}
+              field="billing_address"
+              reload={r.reload}
+              multiline
+            />
           </Group>
           <Group>
             <RowLink
@@ -1274,13 +1601,52 @@ export function ClientContacts() {
       {r.data?.contacts.map((c, i) => (
         <Group title={c.type || 'Contact'} key={c.id || i}>
           <Field label="Name">{c.name}</Field>
-          <EditableField label="Email" value={c.email} kind="contact" clientId={id} recordId={c.id} field="email" reload={r.reload}/>
-          <EditableField label="Phone" value={c.phone} kind="contact" clientId={id} recordId={c.id} field="phone" reload={r.reload}/>
-          <EditableField label="Mobile" value={c.mobile} kind="contact" clientId={id} recordId={c.id} field="mobile" reload={r.reload}/>
+          <EditableField
+            label="Email"
+            value={c.email}
+            kind="contact"
+            clientId={id}
+            recordId={c.id}
+            field="email"
+            reload={r.reload}
+          />
+          <EditableField
+            label="Phone"
+            value={c.phone}
+            kind="contact"
+            clientId={id}
+            recordId={c.id}
+            field="phone"
+            reload={r.reload}
+          />
+          <EditableField
+            label="Mobile"
+            value={c.mobile}
+            kind="contact"
+            clientId={id}
+            recordId={c.id}
+            field="mobile"
+            reload={r.reload}
+          />
           <div className="mh-contact-actions">
-            {c.mobile&&<a href={'tel:'+c.mobile.replace(/[^+\d]/g,'')}><Phone size={22}/>Call</a>}
-            {c.phone&&<a href={'tel:'+c.phone.replace(/[^+\d]/g,'')}><Phone size={22}/>Landline</a>}
-            {c.email&&<a href={'mailto:'+c.email}><Mail size={22}/>Email</a>}
+            {c.mobile && (
+              <a href={'tel:' + c.mobile.replace(/[^+\d]/g, '')}>
+                <Phone size={22} />
+                Call
+              </a>
+            )}
+            {c.phone && (
+              <a href={'tel:' + c.phone.replace(/[^+\d]/g, '')}>
+                <Phone size={22} />
+                Landline
+              </a>
+            )}
+            {c.email && (
+              <a href={'mailto:' + c.email}>
+                <Mail size={22} />
+                Email
+              </a>
+            )}
           </div>
         </Group>
       ))}
