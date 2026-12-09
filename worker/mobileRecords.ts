@@ -4,7 +4,7 @@ import type { ServiceM8Env } from './servicem8'
 
 type Row = Record<string, unknown>
 type Resource =
-  'company' | 'companycontact' | 'job' | 'jobmaterial' | 'jobactivity'
+  'company' | 'companycontact' | 'job' | 'jobmaterial' | 'jobactivity' | 'sms' | 'attachment'
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const str = (v: unknown) =>
   typeof v === 'string' || typeof v === 'number' ? String(v) : ''
@@ -271,6 +271,16 @@ export async function mobileRecords(
         status: 200,
         data: { job: job(await one(env, 'job', recordId)) },
       }
+    if(kind==='job-sms'){
+      const p=await page(env,'sms',"related_object eq job and related_object_uuid eq "+recordId,cursor)
+      if(p.rows.some(r=>id(r.related_object_uuid)!==recordId)) throw new Error('invalid_response')
+      return {status:200,data:{messages:p.rows.filter(r=>id(r.uuid)&&['inbound','outbound'].includes(str(r.direction))).map(r=>({id:id(r.uuid),message:text(r.message,10000),direction:str(r.direction),timestamp:text(r.timestamp,40),fromPhone:text(r.from_phone,40),toPhone:text(r.to_phone,40)})),next:p.next}}
+    }
+    if(kind==='job-photos'){
+      const p=await page(env,'attachment',"active eq 1 and related_object eq 'job' and related_object_uuid eq '"+recordId+"'",cursor)
+      if(p.rows.some(r=>id(r.related_object_uuid)!==recordId||r.related_object!=='job')) throw new Error('invalid_response')
+      return {status:200,data:{photos:p.rows.filter(r=>id(r.uuid)&&/^\.(jpg|jpeg|png|webp|gif)$/i.test(str(r.file_type))).map(r=>({id:id(r.uuid),name:text(r.attachment_name,200),timestamp:text(r.timestamp,40)})),next:p.next}}
+    }
     if (kind === 'billing') {
       const rows = await all(
         env,
@@ -370,4 +380,22 @@ export async function updateMobileRecord(env: ServiceM8Env, request: Request): P
       return {status:200,data:{saved:true,value:str(after[field])}}
     } catch { return fail(503,'write_not_verified_refresh_record') }
   } catch { return fail(503,'edit_unavailable_refresh_record') }
+}
+
+/** Return a short-lived provider file redirect only after staff authentication. */
+export async function mobilePhoto(env:ServiceM8Env,url:URL):Promise<Response>{
+  const fail=(status:number,error:string)=>Response.json({error},{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
+  const attachmentId=url.searchParams.get('id')||'',jobId=url.searchParams.get('job')||''
+  if(!uuid.test(attachmentId)||!uuid.test(jobId))return fail(400,'invalid_photo')
+  if(!env.SERVICEM8_API_KEY)return fail(503,'api_key_not_configured')
+  try {
+    const row=await one(env,'attachment',attachmentId)
+    if(row.related_object!=='job'||id(row.related_object_uuid)!==jobId||!/^\.(jpg|jpeg|png|webp|gif)$/i.test(str(row.file_type)))return fail(404,'photo_not_found')
+    const result=await guardedFetch(env,'https://api.servicem8.com/api_1.0/attachment/'+attachmentId+'.file',{method:'GET',redirect:'manual',headers:{'X-API-Key':env.SERVICEM8_API_KEY},signal:AbortSignal.timeout(8000)})
+    if(result.status!==302)return fail(result.status===429?429:502,'photo_unavailable')
+    const target=new URL(result.headers.get('Location')||'')
+    if(target.protocol!=='https:'||target.username||target.password)return fail(502,'invalid_photo_location')
+    // Redirect without forwarding API credentials. The storage URL is issued by ServiceM8.
+    return new Response(null,{status:302,headers:{Location:target.href,'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer'}})
+  } catch {return fail(503,'photo_unavailable')}
 }
