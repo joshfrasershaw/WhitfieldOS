@@ -1,4 +1,4 @@
-name: Format and validate WhitfieldOS mobile app
+name: Format and validate WhitfieldOS route map
 on:
   push:
     branches: [main]
