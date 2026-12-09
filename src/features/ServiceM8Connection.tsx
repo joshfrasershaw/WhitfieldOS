@@ -204,7 +204,7 @@ export default function ServiceM8Connection({
           <p>
             {status === 'connected'
               ? account
-              : 'A secure connection using a Cloudflare Worker runtime secret. Customer record edits depend on the key's write permissions.'}
+              : 'A secure connection using a Cloudflare Worker runtime secret. Customer record edits depend on the API key write permissions.'}
           </p>
         </div>
       </div>
