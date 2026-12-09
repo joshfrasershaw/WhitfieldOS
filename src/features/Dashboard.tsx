@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   ArrowUpRight,
+  ChevronRight,
   CalendarDays,
   Wrench,
   Wallet,
@@ -211,6 +212,18 @@ export default function Dashboard() {
   }
   return (
     <>
+      <div className="mobile-dashboard">
+        <header className="app-section-heading"><div><h1>Today</h1><p>{new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/London'}).format(now)}</p></div><span className="app-source" role="status">{loading?'Updating…':connected?'ServiceM8':'Data unavailable'}</span></header>
+        <section className="app-surface app-today-summary" aria-label="Today's business performance">
+          <Link className="app-revenue-hero" to="/revenue-performance"><span>Expected revenue <small>ex VAT</small></span><strong>{liveValue('Expected Revenue Today')}</strong><small>{liveStatus('Expected Revenue Today')} <ChevronRight size={15}/></small></Link>
+          <div className="app-today-stats"><Link to="/dispatch"><span>Scheduled jobs</span><strong>{liveValue('Jobs Scheduled Today')}</strong><small>{liveStatus('Jobs Scheduled Today')}</small></Link><Link to="/dispatch"><span>Jobs remaining</span><strong>{liveValue('Jobs Remaining Today')}</strong><small>{liveStatus('Jobs Remaining Today')}</small></Link></div>
+        </section>
+        <section aria-label="Quick actions"><h2 className="app-section-label">Quick actions</h2><div className="app-quick-actions">{[{label:'Diary',to:'/dispatch',icon:CalendarDays},{label:'Dispatch',to:'/dispatch?view=map',icon:MapPin},{label:'Plan route',to:'/route-planner',icon:Route},{label:'Call desk',to:'/call-desk',icon:PhoneIncoming}].map(a=><Link key={a.label} to={a.to}><span><a.icon size={23} strokeWidth={1.8}/></span><strong>{a.label}</strong></Link>)}</div></section>
+        <section aria-label="Commercial performance"><h2 className="app-section-label">Commercial</h2><div className="app-surface app-list">{kpis.filter(k=>['Revenue — Month to Date','Outstanding Quotations','New Enquiries','Upcoming Service Renewals'].includes(k.title)).map(k=><Link className="app-list-row" key={k.title} to={'/'+k.to}><k.icon size={20}/><span><strong>{k.title}</strong><small>{liveStatus(k.title)}</small></span><b>{liveValue(k.title)}</b><ChevronRight size={16}/></Link>)}</div></section>
+        <section aria-label="Today’s jobs"><div className="app-section-heading"><h2 className="app-section-label">Today’s jobs</h2><Link to="/dispatch">View diary <ChevronRight size={15}/></Link></div><div className="app-surface app-list">{[...activities].sort((a,b)=>a.start.localeCompare(b.start)).slice(0,8).map(a=>{const job=jobs.get(a.jobId);return <Link className="app-list-row app-diary-preview" to="/dispatch" key={a.id}><b>{timeLabel(a.start)}</b><span><strong>{isJob(job)?'#'+job.number+' · '+(job.area||'Scheduled job'):'Job details pending'}</strong><small>{data?.staff.find(s=>s.id===a.staffId)?.name||'Engineer unavailable'} · {isJob(job)?job.status:'Scheduled'}</small></span><ChevronRight size={16}/></Link>})}{!activities.length&&<p className="app-list-empty">{loading?'Loading today’s bookings…':connected?'No appointments returned':'Diary unavailable'}</p>}</div></section>
+        <Link className="app-settings-link" to="/integrations">Connections & system settings <ChevronRight size={16}/></Link>
+      </div>
+      <div className="desktop-dashboard">
       <PageHeader
         title="Dashboard"
         description="Your business. One clear picture."
@@ -588,6 +601,7 @@ export default function Dashboard() {
           </Link>
           <small>AI functionality is not enabled in this release.</small>
         </section>
+      </div>
       </div>
     </>
   )
