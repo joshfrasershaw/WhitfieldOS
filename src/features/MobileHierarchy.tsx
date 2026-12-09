@@ -1,0 +1,176 @@
+import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { ChevronLeft, ChevronRight, CalendarDays, List, Map, SlidersHorizontal, HardHat, Users, Search, RefreshCw, ChevronUp, ChevronDown, Wallet, FileText, Clock, ExternalLink } from 'lucide-react'
+import { groups } from '../config/navigation'
+import { useViewState } from '../lib/useViewState'
+import { engineerName } from '../lib/dispatchMap'
+import { defaultVisible, emptyPreferences, loadDiaryPreferences, moveStaff, orderedStaff, saveDiaryPreferences, visibleStaff } from '../lib/diaryPreferences'
+import type { DiaryPreferences } from '../lib/diaryPreferences'
+import { dayLabel, isJob, londonDay, monday, money, readApi, shiftDay, timeLabel, useDispatchData } from '../lib/dispatchData'
+import type { Activity, Staff } from '../lib/dispatchData'
+import DispatchMap from './DispatchMap'
+import type { MapMarker } from './DispatchMap'
+import './dispatch.css'
+import './mobileHierarchy.css'
+
+type Client = {id:string;name:string;address:string;billingAddress:string}
+type RecordJob = {id:string;clientId:string;number:string;status:string;address:string;area:string;description:string;workDone:string;grossPence:number|null;completionDate:string;invoiceDate:string;paid:boolean}
+type Contact = {id:string;name:string;email:string;phone:string;mobile:string;type:string}
+type BillingLine = {id:string;name:string;quantity:number|null;unitPence:number|null;totalPence:number|null}
+type Appointment = {id:string;start:string;end:string}
+type StaffResponse = {staff:Staff[];staffError?:string|null;checkedAt:string}
+const memory = new Map<string,{time:number;data:unknown}>()
+function useRead<T>(path:string) {
+  const [retry,setRetry]=useState(0)
+  const key=path+'|'+retry
+  const [state,setState]=useState<{key:string;data:T|null;error:string}>({key:'',data:null,error:''})
+  useEffect(()=>{
+    if(!path)return
+    const controller=new AbortController()
+    const cached=memory.get(path)
+    if(!retry && cached && Date.now()-cached.time<60000){
+      Promise.resolve().then(()=>{if(!controller.signal.aborted)setState({key,data:cached.data as T,error:''})})
+    }else{
+      void readApi<T>(path,controller.signal).then(data=>{
+        if(controller.signal.aborted)return
+        if(memory.size>=40){const first=memory.keys().next().value;if(first)memory.delete(first)}
+        memory.set(path,{time:Date.now(),data})
+        setState({key,data,error:''})
+      }).catch((e:unknown)=>{if(!controller.signal.aborted)setState({key,data:null,error:e instanceof Error?e.message:'Connection unavailable'})})
+    }
+    return()=>controller.abort()
+  },[key,path,retry])
+  const current=state.key===key?state:{data:null,error:''}
+  return {...current,loading:!!path&&state.key!==key,reload:()=>{memory.delete(path);setRetry(n=>n+1)}}
+}
+const endpoint=(kind:string,id='',extra:Record<string,string>={})=>'/api/servicem8/mobile-records?'+new URLSearchParams({kind,id,...extra})
+function Back({fallback}:{fallback:string}) {
+  const navigate=useNavigate(),location=useLocation()
+  return <button type="button" className="mh-icon" aria-label="Back" onClick={()=>location.state?.mhFrom?navigate(-1):navigate(fallback,{replace:true})}><ChevronLeft size={24}/></button>
+}
+function Screen({title,back,action,children}:{title:string;back?:string;action?:ReactNode;children:ReactNode}) {
+  return <section className="mh-screen"><header className="mh-header">{back?<Back fallback={back}/>:<span/>}<h1>{title}</h1>{action||<span/>}</header>{children}</section>
+}
+function RowLink({to,icon,children,aside}:{to:string;icon?:ReactNode;children:ReactNode;aside?:ReactNode}) {
+  return <Link className="mh-row" to={to} state={{mhFrom:true}}>{icon&&<span className="mh-row-icon">{icon}</span>}<span className="mh-row-content">{children}</span>{aside&&<span className="mh-aside">{aside}</span>}<ChevronRight size={19} className="mh-chevron"/></Link>
+}
+function Notice({loading,error,retry}:{loading?:boolean;error?:string|null;retry?:()=>void}) {
+  if(!loading&&!error)return null
+  return <div className="mh-notice" role="status">{loading?'Loading ServiceM8…':error?.includes('429')||error?.includes('rate_limit')?'ServiceM8 is limiting requests. Try again later.':'ServiceM8 data unavailable.'}{error&&retry&&<button onClick={retry} className="mh-text-button">Retry</button>}</div>
+}
+function Group({title,children}:{title?:string;children:ReactNode}) {
+  return <section className="mh-group">{title&&<h2>{title}</h2>}<div className="mh-list">{children}</div></section>
+}
+function Field({label,children}:{label:string;children:ReactNode}) {
+  return <div className="mh-field"><small>{label}</small><div>{children||'Not recorded'}</div></div>
+}
+function Status({status}:{status:string}) {
+  return <span className={'mh-status '+(status==='Completed'?'complete':status==='Quote'?'quote':status==='Work Order'?'booked':'unknown')} aria-label={status}>{status==='Completed'?'C':status==='Quote'?'Q':status==='Work Order'?'W':'–'}</span>
+}
+export function MoreScreen(){
+  return <Screen title="More"><Group title="Whitfield workspace"><RowLink to="/clients" icon={<Users size={22}/>}>Customers</RowLink><RowLink to="/diary" icon={<CalendarDays size={22}/>}>Engineers & diary</RowLink></Group>{groups.filter(g=>g.title!=='DASHBOARD').map(g=><Group title={g.title} key={g.title}>{g.items.filter(m=>!['customers','dispatch'].includes(m.id)).map(m=><RowLink key={m.id} to={'/'+m.id} icon={<m.icon size={21}/>}>{m.title}</RowLink>)}</Group>)}</Screen>
+}
+export function EngineerScreen(){
+  const r=useRead<StaffResponse>('/api/servicem8/dispatch/staff')
+  const [prefs,setPrefs]=useState(loadDiaryPreferences)
+  const [edit,setEdit]=useState(false)
+  const [saved,setSaved]=useState(true)
+  const people=r.data?.staff||[]
+  function change(p:DiaryPreferences){setPrefs(p);setSaved(saveDiaryPreferences(p))}
+  const ordered=orderedStaff(people,prefs),visible=visibleStaff(people,prefs)
+  return <Screen title="Diary" action={<button className="mh-icon" aria-label="Engineer preferences" onClick={()=>setEdit(v=>!v)}><SlidersHorizontal size={21}/></button>}>
+    <Notice loading={r.loading} error={r.error||r.data?.staffError} retry={r.reload}/>
+    {edit?<Group title="Engineer display">{ordered.map((s,i)=><div className="mh-pref" key={s.id}><label><input type="checkbox" checked={prefs.visibility[s.id]??defaultVisible(s)} onChange={e=>change({...prefs,visibility:{...prefs.visibility,[s.id]:e.target.checked}})}/>{engineerName(s.name)||s.name}</label><button className="mh-icon" aria-label={'Move '+s.name+' up'} disabled={!i} onClick={()=>change(moveStaff(people,prefs,s.id,-1))}><ChevronUp size={20}/></button><button className="mh-icon" aria-label={'Move '+s.name+' down'} disabled={i===ordered.length-1} onClick={()=>change(moveStaff(people,prefs,s.id,1))}><ChevronDown size={20}/></button></div>)}<div className="mh-pref"><button className="mh-text-button" onClick={()=>change(emptyPreferences)}>Reset defaults</button><button className="mh-text-button" onClick={()=>setEdit(false)}>Done</button></div><p className="mh-note">{saved?'Saved on this device':'Unable to save on this device'}</p></Group>:<Group title="Engineers">{visible.map(s=><RowLink key={s.id} to={'/diary/'+s.id} icon={<HardHat size={23}/>}><strong>{engineerName(s.name)||s.name}</strong>{s.status&&<small>{s.status}</small>}</RowLink>)}{visible.length>0&&<RowLink to="/diary/all" icon={<Users size={23}/>}>All engineers</RowLink>}{!visible.length&&!r.loading&&!r.error&&!r.data?.staffError&&<p className="mh-note">No visible engineers. Use preferences to restore staff.</p>}</Group>}
+  </Screen>
+}
+type DiaryRow={id:string;number:string;status:string;address:string;description:string;time?:string;staff?:string;value?:number|null}
+function JobRow({job}:{job:DiaryRow}) {
+  return <Link to={'/records/job/'+job.id} state={{mhFrom:true}} className="mh-job-row"><Status status={job.status}/><div className="mh-job-main"><div className="mh-job-top"><strong>{job.time||job.status||'Job'}</strong><small>{job.number?'#'+job.number:''}</small></div><strong>{job.address||'Location unavailable'}</strong><p>{job.description||'No description available'}</p>{(job.staff||job.value!==undefined)&&<small>{job.staff}{job.staff&&job.value!==undefined?' · ':''}{job.value!==undefined?money(job.value)+' ex VAT':''}</small>}</div><ChevronRight size={18} className="mh-chevron"/></Link>
+}
+const mins=(s:string)=>Number(s.slice(11,13))*60+Number(s.slice(14,16))
+function Timeline({activities,rows,date}:{activities:Activity[];rows:Map<string,DiaryRow>;date:string}) {
+  const startHour=Math.max(0,Math.min(8,...activities.map(a=>Math.floor(a.start.slice(0,10)<date?0:mins(a.start)/60))))
+  const endHour=Math.min(24,Math.max(18,...activities.map(a=>Math.ceil(a.end.slice(0,10)>date?24:mins(a.end)/60))))
+  const height=64
+  const placed:{activity:Activity;start:number;end:number;col:number}[]=[]
+  for(const activity of activities){
+    const start=activity.start.slice(0,10)<date?0:mins(activity.start),end=activity.end.slice(0,10)>date?1440:mins(activity.end)
+    let col=0;while(placed.some(p=>p.col===col&&p.end>start&&p.start<end))col++
+    placed.push({activity,start,end,col})
+  }
+  const cols=Math.max(1,...placed.map(p=>p.col+1))
+  return <div className="mh-timeline" style={{height:(endHour-startHour)*height}}>{Array.from({length:endHour-startHour},(_,i)=><div className="mh-hour" key={i} style={{top:i*height}}><span>{String(startHour+i).padStart(2,'0')}:00</span></div>)}<div className="mh-events">{placed.map(({activity,start,end,col})=>{const row=rows.get(activity.id);return <Link key={activity.id} to={'/records/job/'+activity.jobId} state={{mhFrom:true}} className={'mh-event '+(row?.status==='Completed'?'complete':row?.status==='Quote'?'quote':'')} style={{top:(start-startHour*60)/60*height,height:Math.max(32,(end-start)/60*height),left:(col/cols*100)+'%',width:(100/cols)+'%'}}><strong>{row?.address||'Scheduled job'}</strong><small>{row?.number?'#'+row.number:''} {timeLabel(activity.start)}</small></Link>})}</div></div>
+}
+export function EngineerDiary(){
+  const {staffId='all'}=useParams()
+  const location=useLocation()
+  const [date,setDate]=useViewState('mh.diary.date',londonDay)
+  const [view,setView]=useViewState<'list'|'calendar'|'map'>('mh.diary.view','list')
+  const [selected,setSelected]=useState('')
+  const r=useDispatchData(date,date)
+  const staff=visibleStaff(r.data?.staff||[],loadDiaryPreferences()).filter(s=>staffId==='all'||s.id===staffId)
+  const ids=new Set(staff.map(s=>s.id))
+  const jobs=new Map((r.data?.jobs||[]).filter(isJob).map(j=>[j.id,j]))
+  const activities=(r.data?.activities||[]).filter(a=>ids.has(a.staffId)&&!r.data?.jobs.find(j=>j.id===a.jobId)?.excluded).sort((a,b)=>a.start.localeCompare(b.start))
+  const rows=new Map(activities.map(a=>{const j=jobs.get(a.jobId);return [a.id,{id:a.jobId,number:j?.number||'',status:j?.status||'Details pending',address:j?.address||j?.area||'',description:j?.description||j?.title||'',time:timeLabel(a.start),staff:staffId==='all'?engineerName(staff.find(s=>s.id===a.staffId)?.name||''):'',value:j?.valuePence}] as const}))
+  const markers:MapMarker[]=[...staff.flatMap(s=>s.point?[{id:s.id,label:s.name,...s.point,kind:'staff' as const,detail:s.status,locationAt:s.locationAt}]:[]),...[...new Set(activities.map(a=>a.jobId))].flatMap(id=>{const j=jobs.get(id);return j?.point?[{id:j.id,label:'#'+j.number,...j.point,kind:'job' as const,detail:j.title,status:j.status}]:[]})]
+  const chosen=activities.find(a=>a.jobId===selected)
+  const title=staffId==='all'?'All engineers':engineerName(staff[0]?.name||'Engineer diary')
+  const actualView=new URLSearchParams(location.search).get('view')==='map'?'map':view
+  const navigate=useNavigate()
+  function selectView(v:'list'|'calendar'|'map'){setView(v);if(location.search)navigate(location.pathname,{replace:true,state:location.state})}
+  return <Screen title={title} back="/diary" action={<button className="mh-icon" aria-label="Refresh diary" onClick={r.reload}><RefreshCw size={20}/></button>}>
+    <div className="mh-context"><div className="mh-segments" aria-label="Diary view">{([{key:'list',Icon:List},{key:'calendar',Icon:CalendarDays},{key:'map',Icon:Map}] as const).map(({key,Icon})=><button key={key} aria-label={key+' view'} aria-pressed={actualView===key} onClick={()=>selectView(key)}><Icon size={22}/></button>)}</div><button className="mh-text-button" onClick={()=>setDate(londonDay())}>Today</button></div>
+    <div className="mh-week"><button className="mh-icon" aria-label="Previous week" onClick={()=>setDate(shiftDay(date,-7))}><ChevronLeft size={19}/></button>{Array.from({length:7},(_,i)=>shiftDay(monday(date),i)).map(d=><button key={d} aria-label={dayLabel(d)} aria-pressed={d===date} onClick={()=>{setDate(d);setSelected('')}}><small>{dayLabel(d).slice(0,1)}</small><b>{Number(d.slice(-2))}</b></button>)}<button className="mh-icon" aria-label="Next week" onClick={()=>setDate(shiftDay(date,7))}><ChevronRight size={19}/></button></div>
+    <div className="mh-date-label"><label><span>{dayLabel(date)}</span><input type="date" aria-label="Diary date" value={date} onChange={e=>{if(e.target.value)setDate(e.target.value)}}/></label><small>{r.data&&!r.data.scheduleError&&!r.data.staffError?activities.length+' appointments':'ServiceM8'}</small></div>
+    <Notice loading={r.loading} error={r.error||r.data?.scheduleError||r.data?.staffError} retry={r.reload}/>
+    {actualView==='map'&&<div className="mh-map"><DispatchMap markers={markers} selectedId={selected} onSelect={setSelected}/>{chosen&&rows.get(chosen.id)&&<JobRow job={rows.get(chosen.id)!}/>}<p className="mh-note">Engineer markers are last-known locations, not historical positions or continuous tracking.</p></div>}
+    {actualView==='calendar'?<Timeline activities={activities} rows={rows} date={date}/>:<div className="mh-list">{activities.map(a=><JobRow key={a.id} job={rows.get(a.id)!}/>)}{!activities.length&&!r.loading&&!r.error&&!r.data?.scheduleError&&!r.data?.staffError&&<p className="mh-note">No appointments for the selected day.</p>}</div>}
+  </Screen>
+}
+export function ClientDirectory(){
+  const [query,setQuery]=useViewState('mh.clients.query','')
+  const [submitted,setSubmitted]=useViewState('mh.clients.submitted','')
+  const [cursor,setCursor]=useViewState('mh.clients.cursor','-1')
+  const r=useRead<{clients:Client[];next:string}>(endpoint('clients','',{q:submitted,cursor}))
+  return <Screen title="Customers" back="/more"><form className="mh-search" onSubmit={e=>{e.preventDefault();setCursor('-1');setSubmitted(query.trim())}}><Search size={21}/><input type="search" aria-label="Search customers" placeholder="Name or postcode" value={query} onChange={e=>setQuery(e.target.value)}/><button className="mh-text-button" type="submit">Find</button></form><Notice loading={r.loading} error={r.error} retry={r.reload}/><Group>{[...(r.data?.clients||[])].sort((a,b)=>a.name.localeCompare(b.name)).map(c=><RowLink key={c.id} to={'/clients/'+c.id}><strong>{c.name}</strong><small>{c.address}</small></RowLink>)}{r.data&&!r.data.clients.length&&<p className="mh-note">{r.data.next?'No matches in this batch. Continue searching.':'No matches in this batch; end of directory.'}</p>}</Group>{r.data?.next&&<button className="mh-primary" onClick={()=>setCursor(r.data!.next)}>{submitted?'Continue search':'Next customers'}</button>}{cursor!=='-1'&&<button className="mh-text-button" onClick={()=>setCursor('-1')}>Back to first batch</button>}<p className="mh-note">Search scans the directory in bounded batches. Continue until the end to check all customers.</p></Screen>
+}
+export function ClientRecord(){
+  const {id=''}=useParams()
+  const r=useRead<{client:Client}>(endpoint('client',id))
+  const c=r.data?.client
+  return <Screen title={c?.name||'Customer'} back="/clients"><Notice loading={r.loading} error={r.error} retry={r.reload}/>{c&&<><Group title="Customer information"><Field label="Client name">{c.name}</Field><Field label="Job address">{c.address}</Field><Field label="Billing address">{c.billingAddress}</Field></Group><Group><RowLink to={'/clients/'+id+'/contacts'} icon={<Users size={21}/>}>Contacts</RowLink><RowLink to={'/clients/'+id+'/history'} icon={<Clock size={21}/>}>Job history</RowLink></Group><a className="mh-external" href={'https://go.servicem8.com/OpenClient/'+id} target="_blank" rel="noreferrer">Open customer in ServiceM8 <ExternalLink size={16}/></a></>}</Screen>
+}
+export function ClientContacts(){
+  const {id=''}=useParams()
+  const r=useRead<{contacts:Contact[]}>(endpoint('contacts',id))
+  return <Screen title="Contacts" back={'/clients/'+id}><Notice loading={r.loading} error={r.error} retry={r.reload}/>{r.data?.contacts.map((c,i)=><Group title={c.type||'Contact'} key={c.id||i}><Field label="Name">{c.name}</Field><Field label="Email">{c.email}</Field><Field label="Phone">{c.phone}</Field><Field label="Mobile">{c.mobile}</Field></Group>)}{r.data&&!r.data.contacts.length&&<p className="mh-note">No contacts returned.</p>}</Screen>
+}
+export function ClientHistory(){
+  const {id=''}=useParams()
+  const [cursor,setCursor]=useViewState('mh.history.'+id,'-1')
+  const r=useRead<{jobs:RecordJob[];next:string}>(endpoint('history',id,{cursor}))
+  return <Screen title="Job history" back={'/clients/'+id}><Notice loading={r.loading} error={r.error} retry={r.reload}/>{['Active jobs','Completed jobs','Other jobs'].map((label,i)=>{const jobs=(r.data?.jobs||[]).filter(j=>i===0?['Work Order','Quote'].includes(j.status):i===1?j.status==='Completed':!['Work Order','Quote','Completed'].includes(j.status));return jobs.length?<Group title={label} key={label}>{jobs.map(j=><JobRow key={j.id} job={j}/>)}</Group>:null})}{r.data&&!r.data.jobs.length&&<p className="mh-note">No jobs in this batch.</p>}{r.data?.next&&<button className="mh-primary" onClick={()=>setCursor(r.data!.next)}>Next jobs</button>}{cursor!=='-1'&&<button className="mh-text-button" onClick={()=>setCursor('-1')}>Back to first batch</button>}</Screen>
+}
+export function JobRecordScreen(){
+  const {id=''}=useParams()
+  const r=useRead<{job:RecordJob}>(endpoint('job',id))
+  const j=r.data?.job
+  return <Screen title={j?.number?'Job #'+j.number:'Job details'} back="/diary"><Notice loading={r.loading} error={r.error} retry={r.reload}/>{j&&<><Group><div className="mh-field mh-job-heading"><Status status={j.status}/><div><strong>{j.status}</strong><p>{j.address||'Location unavailable'}</p></div></div></Group><Group>{j.clientId&&<RowLink to={'/clients/'+j.clientId} icon={<Users size={21}/>}>Customer information</RowLink>}<RowLink to={'/records/job/'+id+'/billing'} icon={<Wallet size={21}/>} aside={j.grossPence===null?undefined:money(j.grossPence)+' inc VAT'}>Billing</RowLink><RowLink to={'/records/job/'+id+'/description'} icon={<FileText size={21}/>}>Job description</RowLink><RowLink to={'/records/job/'+id+'/appointments'} icon={<CalendarDays size={21}/>}>Appointments</RowLink>{j.clientId&&<RowLink to={'/clients/'+j.clientId+'/history'} icon={<Clock size={21}/>}>Customer job history</RowLink>}</Group><a className="mh-external" href={'https://go.servicem8.com/openjob/'+id} target="_blank" rel="noreferrer">Documents, certificates & editing in ServiceM8 <ExternalLink size={16}/></a></>}</Screen>
+}
+export function JobDescription(){
+  const {id=''}=useParams()
+  const r=useRead<{job:RecordJob}>(endpoint('job',id))
+  return <Screen title="Job description" back={'/records/job/'+id}><Notice loading={r.loading} error={r.error} retry={r.reload}/>{r.data&&<><Group><Field label="Job description">{r.data.job.description}</Field></Group><Group><Field label="Work completed">{r.data.job.workDone}</Field></Group></>}</Screen>
+}
+export function JobAppointments(){
+  const {id=''}=useParams()
+  const r=useRead<{appointments:Appointment[]}>(endpoint('appointments',id))
+  return <Screen title="Appointments" back={'/records/job/'+id}><Notice loading={r.loading} error={r.error} retry={r.reload}/><Group>{r.data?.appointments.map((a,i)=><Field key={a.id||i} label="Scheduled appointment">{a.start} – {a.end}</Field>)}{r.data&&!r.data.appointments.length&&<p className="mh-note">No scheduled appointments returned.</p>}</Group></Screen>
+}
+export function JobBilling(){
+  const {id=''}=useParams()
+  const r=useRead<{lines:BillingLine[];netPence:number|null}>(endpoint('billing',id))
+  return <Screen title="Billing" back={'/records/job/'+id}><Notice loading={r.loading} error={r.error} retry={r.reload}/>{r.data&&<><Group title="Items and services">{r.data.lines.map(l=><div className="mh-billing-line" key={l.id}><div><strong>{l.name||'Unnamed item'}</strong><small>{l.quantity??'—'} × {money(l.unitPence)}</small></div><b>{money(l.totalPence)}</b></div>)}{!r.data.lines.length&&<p className="mh-note">No itemised charges returned.</p>}</Group><Group><div className="mh-billing-line"><strong>Subtotal · ex VAT</strong><b>{money(r.data.netPence)}</b></div></Group><p className="mh-note">Itemised charges exclude VAT. Missing totals are not treated as zero.</p></>}</Screen>
+}
