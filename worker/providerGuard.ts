@@ -1,6 +1,7 @@
 // Worker-internal only. No customer data is persisted in the shared edge cache.
 type Guard = { scope: string; remaining: number; cooldown: boolean }
 export type GuardedEnv = { SERVICEM8_API_KEY?: string; SM8_GUARD?: Guard }
+const aggregates = new Map<string,{expires:number;value:unknown}>()
 const states = new Map<string,{until:number; calls:number[]}>()
 function state(scope:string) {
   let value=states.get(scope)
@@ -53,9 +54,15 @@ export async function guardedFetch(env:GuardedEnv,url:string,init:RequestInit):P
 // Only use with aggregate, non-identifying financial metrics, never raw API bodies.
 export async function readAggregate<T>(env:GuardedEnv,key:string):Promise<T|null> {
   if(!env.SM8_GUARD)return null
+  const id=env.SM8_GUARD.scope+'/'+key
+  const local=aggregates.get(id)
+  if(local && local.expires>Date.now())return local.value as T
+  if(local)aggregates.delete(id)
   try {const hit=await edgeCache()?.match(internalKey(env.SM8_GUARD.scope,'aggregate/'+key));return hit?await hit.json() as T:null} catch {return null}
 }
 export async function storeAggregate(env:GuardedEnv,key:string,value:unknown,ttl=300) {
   if(!env.SM8_GUARD)return
+  if(aggregates.size>=100){const first=aggregates.keys().next().value;if(first)aggregates.delete(first)}
+  aggregates.set(env.SM8_GUARD.scope+'/'+key,{expires:Date.now()+ttl*1000,value})
   try {await edgeCache()?.put(internalKey(env.SM8_GUARD.scope,'aggregate/'+key),Response.json(value,{headers:{'Cache-Control':'public, max-age='+ttl}}))} catch { /* valid data still returned */ }
 }
