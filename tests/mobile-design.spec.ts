@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { comparisonPeriods } from '../src/lib/periodComparison'
 
 test('mobile workspace has its own home, floating navigation and retained diary context', async ({
   page,
@@ -60,9 +61,9 @@ test('mobile workspace has its own home, floating navigation and retained diary 
   await page.route('**/api/servicem8/revenue-comparison?*', route => {
     const params=new URL(route.request().url()).searchParams
     const date=params.get('date')!
-    const prior=new Date(Date.parse(date+'T12:00:00Z')-364*86400000).toISOString().slice(0,10)
+    const period=comparisonPeriods(date).find(p=>p.key===params.get('period'))!
     const revenue=date==='2026-12-10'?25000:10000
-    return route.fulfill({json:{periods:[{key:params.get('period'),current:{start:date,end:date},prior:{start:prior,end:prior},priorMetrics:{revenue},currentMetrics:{revenue:null}}],checkedAt:new Date().toISOString(),errors:[]}})
+    return route.fulfill({json:{periods:[{...period,priorMetrics:{revenue},currentMetrics:{revenue:period.key==='day'?null:50000}}],checkedAt:new Date().toISOString(),errors:[]}})
   })
   await page.goto('/')
   await expect(page.locator('.mobile-dashboard')).toBeVisible()
@@ -73,6 +74,11 @@ test('mobile workspace has its own home, floating navigation and retained diary 
   await page.getByLabel('Home reporting date').fill('2026-12-09')
   await expect(page.locator('.app-home-yoy')).toContainText('Last year £100.00')
   await expect(page.locator('.app-home-yoy .is-up')).toHaveText('+99.0%')
+  await page.getByRole('group',{name:'Revenue period'}).getByRole('button',{name:'Week',exact:true}).click()
+  await expect(page.locator('.app-revenue-hero strong')).toHaveText('£500.00')
+  await expect(page.locator('.app-home-yoy .is-up')).toHaveText('+400.0%')
+  await page.getByRole('group',{name:'Revenue period'}).getByRole('button',{name:'Day',exact:true}).click()
+  await expect(page.locator('.app-revenue-hero strong')).toHaveText('£199.00')
   await expect(
     page
       .locator('.app-today-stats')
