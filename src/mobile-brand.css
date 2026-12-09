@@ -377,27 +377,39 @@
   }
   .mh-job-row,
   .app-diary-preview {
-    box-shadow: inset 3px 0 var(--w-neutral-strong), inset -3px 0 var(--w-engineer-tone, transparent);
+    box-shadow:
+      inset 3px 0 var(--w-neutral-strong),
+      inset -3px 0 var(--w-engineer-tone, transparent);
   }
   .mh-job-row:has(.mh-status.complete),
   .app-diary-preview:has(.app-home-status.completed) {
-    box-shadow: inset 3px 0 var(--w-success), inset -3px 0 var(--w-engineer-tone, transparent);
+    box-shadow:
+      inset 3px 0 var(--w-success),
+      inset -3px 0 var(--w-engineer-tone, transparent);
   }
   .mh-job-row:has(.mh-status.booked),
   .app-diary-preview:has(.app-home-status.work) {
-    box-shadow: inset 3px 0 var(--w-upcoming), inset -3px 0 var(--w-engineer-tone, transparent);
+    box-shadow:
+      inset 3px 0 var(--w-upcoming),
+      inset -3px 0 var(--w-engineer-tone, transparent);
   }
   .mh-job-row:has(.mh-status.quote),
   .app-diary-preview:has(.app-home-status.quote) {
-    box-shadow: inset 3px 0 var(--w-progress), inset -3px 0 var(--w-engineer-tone, transparent);
+    box-shadow:
+      inset 3px 0 var(--w-progress),
+      inset -3px 0 var(--w-engineer-tone, transparent);
   }
   .mh-job-row:has(.mh-status.progress),
   .app-diary-preview:has(.app-home-status.progress) {
-    box-shadow: inset 3px 0 var(--w-progress), inset -3px 0 var(--w-engineer-tone, transparent);
+    box-shadow:
+      inset 3px 0 var(--w-progress),
+      inset -3px 0 var(--w-engineer-tone, transparent);
   }
   .mh-job-row:has(.mh-status.problem),
   .app-diary-preview:has(.app-home-status.problem) {
-    box-shadow: inset 3px 0 var(--w-danger), inset -3px 0 var(--w-engineer-tone, transparent);
+    box-shadow:
+      inset 3px 0 var(--w-danger),
+      inset -3px 0 var(--w-engineer-tone, transparent);
   }
   .w-engineer-name {
     color: var(--w-engineer-tone, var(--w-muted));
