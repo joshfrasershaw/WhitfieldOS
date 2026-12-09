@@ -344,6 +344,7 @@ export const groups = [
         'table',
         ['Priority', 'Area', 'Detail', 'Raised', 'Status'],
       ),
+      m('revenue-performance','Revenue Performance','Booked revenue, weekly forecasts and management intelligence.',TrendingUp,'analytics',['Daily revenue','Weekly growth','Forward bookings']),
       m(
         'reporting',
         'Reports',
