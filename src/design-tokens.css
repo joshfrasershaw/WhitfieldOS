@@ -1,18 +1,20 @@
-/* Whitfield mobile design tokens. Brand anchors from supplied brief; the
- * source logo uses gradients. Text/filled-action shades are WCAG AA variants.
+/* Whitfield mobile design tokens. Brand blue sampled directly from IMG_1047.jpeg.
+ * Dark foreground shades preserve text contrast on light blue and white.
  * Scoped application below 800px preserves the desktop workspace. */
 :root {
   --w-brand-orange: #f26b1d;
-  --w-brand-blue: #1f5b8a;
-  --w-action: #b3450b;
-  --w-action-pressed: #a63c08;
-  --w-action-soft: #fff0e2;
-  --w-action-ink: #87400c;
-  --w-info: var(--w-brand-blue);
-  --w-info-deep: #164468;
-  --w-info-soft: #e5eff7;
-  --w-info-on: #ffffff;
-  --w-info-secondary: #e5eff7;
+  --w-brand-blue: #7eaef8;
+  --w-action-fill: var(--w-brand-blue);
+  --w-action-on: #14181f;
+  --w-action: #234b7b;
+  --w-action-pressed: #6d9ee8;
+  --w-action-soft: #e6efff;
+  --w-action-ink: #17375d;
+  --w-info: #234b7b;
+  --w-info-deep: #17375d;
+  --w-info-soft: #e6efff;
+  --w-info-on: #14181f;
+  --w-info-secondary: #17375d;
   --w-ink: #14181f;
   --w-muted: #62605d;
   --w-bg: #f7f6f3;
@@ -22,10 +24,10 @@
   --w-neutral-strong: #62605d;
   --w-success: #27794a;
   --w-success-soft: #e4f2e9;
-  --w-success-on-blue: #b6f5c2;
+  --w-success-on-blue: #123c25;
   --w-danger: #b52e35;
   --w-danger-soft: #fbe8e7;
-  --w-danger-on-blue: #ffcdce;
+  --w-danger-on-blue: #741c27;
   --w-progress: #946000;
   --w-progress-soft: #fff0d7;
   --w-upcoming: var(--w-info);
@@ -42,7 +44,7 @@
   --w-radius-md: 12px;
   --w-radius-card: 17px;
   --w-radius-pill: 999px;
-  --w-glass-bar: rgba(255, 255, 255, 0.92);
+  --w-glass-bar: rgba(126, 174, 248, 0.92);
   --w-glass-lens: rgba(255, 255, 255, 0.65);
   --w-glass-lens-pressed: rgba(255, 255, 255, 0.82);
   --w-glass-edge: rgba(255, 255, 255, 0.98);
