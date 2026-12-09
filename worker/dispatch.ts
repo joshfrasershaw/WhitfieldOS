@@ -57,57 +57,72 @@ const location = (lat: unknown, lng: unknown) => {
   const y = num(lat), x = num(lng)
   return y !== null && x !== null && Math.abs(y) <= 90 && Math.abs(x) <= 180 && (y !== 0 || x !== 0) ? {lat:y,lng:x} : null
 }
+const allowedStatus = (job: RecordRow) => ['Work Order','Completed'].includes(str(job.status))
+function safeError(e: unknown) {
+  const message=e instanceof Error?e.message:''
+  return /^(servicem8_[a-z]+_(?:[0-9]+|timeout|network|invalid_json)|api_key_not_configured|pagination_limit|invalid_cursor|invalid_response)$/.test(message)?message:'servicem8_unavailable'
+}
+async function settled<T>(promise:Promise<T>):Promise<{value:T|null;error:string|null}> {
+  try{return {value:await promise,error:null}}catch(e){return {value:null,error:safeError(e)}}
+}
+async function boundedMap<T,R>(items:T[],fn:(x:T)=>Promise<R>):Promise<R[]>{
+  const result:R[]=[]
+  for(let i=0;i<items.length;i+=4)result.push(...await Promise.all(items.slice(i,i+4).map(fn)))
+  return result
+}
+async function jobSummary(env:ServiceM8Env,id:string) {
+  const rows=await read(env,'job',"active eq 1 and uuid eq '"+id+"'")
+  const job=rows.find(j=>j.uuid===id)
+  if(!job)throw new Error('invalid_response')
+  if(!allowedStatus(job))return {id,excluded:true as const}
+  const bill=await settled(read(env,'jobmaterial',"active eq 1 and job_uuid eq '"+id+"'"))
+  const value=bill.value?netPence(bill.value):null
+  return {
+    id,excluded:false as const,number:str(job.generated_job_id),status:str(job.status),
+    address:str(job.job_address).slice(0,250),area:str(job.geo_city),
+    point:Number(job.geo_is_valid)===1?location(job.lat,job.lng):null,
+    valuePence:value,billingError:bill.error,
+    title:str(job.job_description).split('\n')[0].slice(0,100),
+    completionDay:str(job.completion_date).slice(0,10),
+    scheduledEndDay:str(job.job_is_scheduled_until_stamp).slice(0,10),
+    invoiceDay:str(job.invoice_date).slice(0,10),
+  }
+}
+export async function dispatchJobs(env:ServiceM8Env,rawIds:string) {
+  const ids=[...new Set(rawIds.split(',').filter(Boolean))]
+  if(!ids.length||ids.length>10||ids.some(id=>!validId(id)))return {ok:false as const,status:400,code:'invalid_job_batch'}
+  const results=await boundedMap(ids,async id=>({id,...await settled(jobSummary(env,id))}))
+  return {ok:true as const,data:{jobs:results.flatMap(r=>r.value?[r.value]:[]),errors:results.flatMap(r=>r.error?[{id:r.id,code:r.error}]:[])}}
+}
+export async function dispatchStaff(env:ServiceM8Env) {
+  const rows=await settled(read(env,'staff','active eq 1'))
+  return {staff:(rows.value||[]).filter(s=>validId(s.uuid)).map(s=>({
+    id:str(s.uuid),name:[str(s.first),str(s.last)].filter(Boolean).join(' ')||'Unnamed staff',
+    point:location(s.lat,s.lng),locationAt:str(s.geo_timestamp),status:str(s.status_message).slice(0,100),
+    navigatingTo:str(s.navigating_to_job_uuid),hidden:Number(s.hide_from_schedule)===1,
+  })),staffError:rows.error,checkedAt:new Date().toISOString()}
+}
 export async function dispatchData(env: ServiceM8Env, start: string, end: string) {
   if (!safeDate(start) || !safeDate(end) || end < start || end > shift(start,30))
     return {ok:false as const,status:400,code:'invalid_date_range'}
-  try {
-    const [staff, activities] = await Promise.all([
-      read(env,'staff','active eq 1').then(rows => ({rows, error: null as string | null})).catch((e: unknown) => ({rows: [] as RecordRow[], error: e instanceof Error ? e.message : 'staff_unavailable'})),
-      read(env,'jobactivity',"active eq 1 and start_date lt '" + shift(end,1) + " 00:00:00' and end_date gt '" + start + " 00:00:00' and activity_was_scheduled eq 1").then(rows=>({rows,error:null as string|null})).catch((e:unknown)=>({rows:[] as RecordRow[],error:e instanceof Error?e.message:'schedule_unavailable'})),
-    ])
-    const selected = activities.rows.filter(a => validId(a.uuid) && validId(a.job_uuid) && validId(a.staff_uuid) && str(a.start_date) && str(a.end_date))
-    const ids = [...new Set(selected.map(a => str(a.job_uuid)))]
-    // Prevent unexpected provider load; the user can narrow the range.
-    const limitedIds = ids.slice(0,20)
-    const jobErrors: string[] = []
-    const jobs = []
-    for (const id of limitedIds) {
-      let job: RecordRow|undefined
-      try { const rows = await read(env,'job',"active eq 1 and uuid eq '" + id + "'"); job=rows.find(j=>j.uuid===id) } catch { jobErrors.push(id); continue }
-      if (!job) { jobErrors.push(id); continue }
-      if (!['Work Order','Completed'].includes(str(job.status))) continue
-      let value: number | null = null
-      try {
-        value = netPence(await read(env,'jobmaterial',"active eq 1 and job_uuid eq '" + id + "'"))
-      } catch { /* unavailable billing is unknown, not zero */ }
-      jobs.push({
-        id, number: str(job.generated_job_id), status:str(job.status),
-        address:str(job.job_address).slice(0,250), area:str(job.geo_city),
-        point:Number(job.geo_is_valid)===1?location(job.lat,job.lng):null, valuePence:value,
-        title:str(job.job_description).split('\n')[0].slice(0,100),
-        completionDay:str(job.completion_date).slice(0,10),
-        scheduledEndDay:str(job.job_is_scheduled_until_stamp).slice(0,10),
-        invoiceDay:str(job.invoice_date).slice(0,10),
-      })
-    }
-    const jobIds = new Set(jobs.map(j => j.id))
-    return {ok:true as const,data:{
-      checkedAt:new Date().toISOString(),
-      staffError: staff.error,
-      scheduleError: activities.error,
-      billingIncomplete: ids.length>limitedIds.length || jobErrors.length>0 || jobs.some(j=>j.valuePence===null),
-      missingJobCount:ids.length-limitedIds.length+jobErrors.length,
-      staff: [...staff.rows.filter(s => validId(s.uuid) && (Number(s.hide_from_schedule)!==1 || selected.some(a=>a.staff_uuid===s.uuid))).map(s => ({
-        id:str(s.uuid), name:[str(s.first),str(s.last)].filter(Boolean).join(' ') || 'Unnamed staff',
-        point:location(s.lat,s.lng),
-        locationAt:str(s.geo_timestamp), status:str(s.status_message).slice(0,100),
-        navigatingTo:str(s.navigating_to_job_uuid),
-      })), ...[...new Set(selected.map(a=>str(a.staff_uuid)))].filter(id=>!staff.rows.some(s=>s.uuid===id)).map((id,i)=>({id,name:'Engineer '+(i+1),point:null,locationAt:'',status:'Staff details unavailable'}))],
-      activities:[...new Map(selected.filter(a=>jobIds.has(str(a.job_uuid)) || !limitedIds.includes(str(a.job_uuid)) || jobErrors.includes(str(a.job_uuid))).map(a=>[str(a.uuid),{id:str(a.uuid),jobId:str(a.job_uuid),staffId:str(a.staff_uuid),start:str(a.start_date),end:str(a.end_date)}])).values()],
-      jobs,
-    }}
-  } catch (error) {
-    const message = error instanceof Error ? error.message : ''
-    return {ok:false as const,status:502,code:/^(servicem8_[a-z]+_(?:[0-9]+|timeout|network|invalid_json)|api_key_not_configured|pagination_limit|invalid_cursor|invalid_response)$/.test(message)?message:'servicem8_unavailable'}
+  const [staff,activityResult]=await Promise.all([
+    dispatchStaff(env),
+    settled(read(env,'jobactivity',"active eq 1 and start_date lt '"+shift(end,1)+" 00:00:00' and end_date gt '"+start+" 00:00:00' and activity_was_scheduled eq 1")),
+  ])
+  const selected=(activityResult.value||[]).filter(a=>validId(a.uuid)&&validId(a.job_uuid)&&validId(a.staff_uuid)&&str(a.start_date)&&str(a.end_date))
+  const activities=[...new Map(selected.map(a=>[str(a.uuid),{id:str(a.uuid),jobId:str(a.job_uuid),staffId:str(a.staff_uuid),start:str(a.start_date),end:str(a.end_date)}])).values()]
+  const ids=[...new Set(activities.map(a=>a.jobId))]
+  const first=await boundedMap(ids.slice(0,8),async id=>({id,...await settled(jobSummary(env,id))}))
+  const jobs=first.flatMap(r=>r.value?[r.value]:[])
+  const errors=first.flatMap(r=>r.error?[{id:r.id,code:r.error}]:[])
+  const visibleStaff=staff.staff.filter(s=>!s.hidden||activities.some(a=>a.staffId===s.id))
+  for(const id of new Set(activities.map(a=>a.staffId))){
+    if(!visibleStaff.some(s=>s.id===id))visibleStaff.push({id,name:'Unresolved engineer',point:null,locationAt:'',status:'Staff details unavailable',navigatingTo:'',hidden:false})
   }
+  return {ok:true as const,data:{
+    checkedAt:new Date().toISOString(),staff:visibleStaff,staffError:staff.staffError,
+    scheduleError:activityResult.error,activities,jobs,errors,
+    pendingJobIds:ids.slice(8),
+    billingIncomplete:ids.length>8||errors.length>0||jobs.some(j=>!j.excluded&&j.valuePence===null),
+  }}
 }
