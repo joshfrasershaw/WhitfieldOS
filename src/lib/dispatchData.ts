@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 export type Point = { lat: number; lng: number }
 export type Staff = {
   id: string
@@ -182,9 +182,10 @@ export function useDispatchData(start: string, end: string, enabled = true) {
   }>({ key: '', data: null, error: '', loading: true, enriching: false })
   const [refresh, setRefresh] = useState(0)
   const key = start + '|' + end + '|' + refresh
-  const fresh = refresh > 0 ? '&fresh=1' : ''
+  const lastFresh = useRef(0)
   useEffect(() => {
     if (!enabled) return
+    const fresh = refresh > lastFresh.current ? '&fresh=1' : ''
     const controller = new AbortController()
     let active = true
     const timeout = window.setTimeout(() => {
@@ -288,6 +289,7 @@ export function useDispatchData(start: string, end: string, enabled = true) {
             enriching: false,
           }))
       } finally {
+        if (active && !controller.signal.aborted) lastFresh.current = refresh
         window.clearTimeout(timeout)
       }
     }
@@ -297,7 +299,7 @@ export function useDispatchData(start: string, end: string, enabled = true) {
       controller.abort()
       window.clearTimeout(timeout)
     }
-  }, [start, end, key, enabled, fresh])
+  }, [start, end, key, enabled, refresh])
   const current =
     enabled && snapshot.key === key
       ? snapshot
