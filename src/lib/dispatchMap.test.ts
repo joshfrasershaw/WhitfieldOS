@@ -35,3 +35,20 @@ describe('dispatch map', () => {
     expect(engineerName('(1) - George Whitfield')).toBe('George Whitfield')
   })
 })
+
+describe('Web Mercator reference coordinates', () => {
+  it('places the equator and prime meridian in the centre of the world tile', () => {
+    expect(project(0, 0, 0)).toEqual({ x: 128, y: 128 })
+  })
+
+  it('places Shropshire within the map tile bounds and round-trips coordinates', () => {
+    const p = project(52.78, -2.67, 10)
+    expect(Math.floor(p.x / 256)).toBe(504)
+    expect(Math.floor(p.y / 256)).toBe(334)
+    const coordinate = unproject(p, 10)
+    expect(coordinate.lat).toBeCloseTo(52.78, 8)
+    expect(coordinate.lng).toBeCloseTo(-2.67, 8)
+    expect(p.y).toBeGreaterThan(0)
+    expect(p.y).toBeLessThan(256 * 2 ** 10)
+  })
+})
