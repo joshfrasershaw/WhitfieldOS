@@ -1329,3 +1329,5 @@
   .app-home-date-picker {gap:3px;font-size:12px}
   .app-home-date-picker svg {width:14px}
 }
+
+@media (max-width: 800px) { .app-daily-home .app-home-quote > svg:first-child { color:#b96b1b } }
