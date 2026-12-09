@@ -3,6 +3,7 @@
   "name": "whitfieldos",
   "main": "worker/index.ts",
   "compatibility_date": "2026-10-23",
+  "observability": { "enabled": true },
   "vars": {
     "ACCESS_TEAM_DOMAIN": "https://blue-hill-f7a1.cloudflareaccess.com",
     "ACCESS_AUD": "83a47462400da393415147a19e5b76ab7a9ab1070e4e0a59b4ccd9fe6151d447"
