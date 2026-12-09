@@ -1,7 +1,7 @@
-name: Validate daily Home release
+name: Validate Home revenue comparison
 on:
   push:
-    branches: [main, feat/mobile-daily-home]
+    branches: [main, feat/home-yoy]
     paths: ['.github/workflows/wos-format-once.yml']
 permissions:
   contents: write
@@ -37,4 +37,5 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Verify daily Home, mobile navigation and route overlays
         run: npx playwright test tests/mobile-design.spec.ts tests/mobile-app.spec.ts tests/route-map.spec.ts tests/diary-preferences.spec.ts
-      - run: npm run test:e2e
+      - name: Run existing wider regression suite
+        run: npm run test:e2e
