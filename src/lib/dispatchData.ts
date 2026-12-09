@@ -182,6 +182,7 @@ export function useDispatchData(start: string, end: string, enabled = true) {
   }>({ key: '', data: null, error: '', loading: true, enriching: false })
   const [refresh, setRefresh] = useState(0)
   const key = start + '|' + end + '|' + refresh
+  const fresh = refresh > 0 ? '&fresh=1' : ''
   useEffect(() => {
     if (!enabled) return
     const controller = new AbortController()
@@ -200,7 +201,7 @@ export function useDispatchData(start: string, end: string, enabled = true) {
     const run = async () => {
       try {
         const initial = await readApi<DispatchData>(
-          '/api/servicem8/dispatch?' + new URLSearchParams({ start, end }),
+          '/api/servicem8/dispatch?' + new URLSearchParams({ start, end }) + fresh,
           controller.signal,
         )
         if (
@@ -240,7 +241,7 @@ export function useDispatchData(start: string, end: string, enabled = true) {
             errors: { id: string; code: string }[]
           }>(
             '/api/servicem8/dispatch/jobs?' +
-              new URLSearchParams({ ids: ids.join(',') }),
+              new URLSearchParams({ ids: ids.join(',') }) + fresh,
             controller.signal,
           )
           pending = pending.slice(ids.length)
@@ -296,7 +297,7 @@ export function useDispatchData(start: string, end: string, enabled = true) {
       controller.abort()
       window.clearTimeout(timeout)
     }
-  }, [start, end, key, enabled])
+  }, [start, end, key, enabled, fresh])
   const current =
     enabled && snapshot.key === key
       ? snapshot
