@@ -173,7 +173,7 @@ export default function Layout() {
     const menuButton = mobileTriggerRef.current || menuRef.current
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    sidebarRef.current?.querySelector<HTMLElement>('a,button')?.focus()
+    Array.from(sidebarRef.current?.querySelectorAll<HTMLElement>('a,button') ?? []).find(el=>el.offsetParent!==null)?.focus()
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setMobile(false)
