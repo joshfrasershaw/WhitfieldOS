@@ -135,5 +135,15 @@ export async function invoiceIndex(env:ServiceM8Env,start:string,end:string) {
   const result=await settled(read(env,'job',"active eq 1 and invoice_date ge '"+start+" 00:00:00' and invoice_date lt '"+shift(end,1)+" 00:00:00'"))
   if(!result.value)return {ok:false as const,status:502,code:result.error||'invoice_index_unavailable'}
   const rows=[...new Map(result.value.filter(j=>validId(j.uuid)&&allowedStatus(j)&&str(j.invoice_date).slice(0,10)>=start&&str(j.invoice_date).slice(0,10)<=end).map(j=>[str(j.uuid),j])).values()]
-  return {ok:true as const,data:{checkedAt:new Date().toISOString(),ids:rows.map(j=>str(j.uuid)),count:rows.length}}
+  return {ok:true as const,data:{checkedAt:new Date().toISOString(),ids:rows.map(j=>str(j.uuid)),count:rows.length,rows:rows.map(j=>({id:str(j.uuid),day:str(j.invoice_date).slice(0,10),status:str(j.status),sent:Number(j.invoice_sent)===1,grossPence:num(j.total_invoice_amount)===null?null:Math.round(Number(j.total_invoice_amount)*100)}))}}
+}
+
+export async function invoiceBilling(env:ServiceM8Env,rawIds:string) {
+  const ids=[...new Set(rawIds.split(',').filter(Boolean))]
+  if(!ids.length||ids.length>10||ids.some(id=>!validId(id)))return {ok:false as const,status:400,code:'invalid_job_batch'}
+  const rows=await boundedMap(ids,async id=>{
+    const result=await settled(read(env,'jobmaterial',"active eq 1 and job_uuid eq '"+id+"'"))
+    return {id,valuePence:result.value?netPence(result.value):null,empty:result.value?.length===0,error:result.error}
+  })
+  return {ok:true as const,data:{rows}}
 }
