@@ -7,6 +7,7 @@ import {
   invoiceIndex,
   invoiceBilling,
   dashboardCounts,
+  revenueComparison,
 } from './dispatch'
 import type { AccessEnv } from './access'
 import {
@@ -65,7 +66,8 @@ export default {
       pathname === '/api/servicem8/dispatch/staff' ||
       pathname === '/api/servicem8/invoices' ||
       pathname === '/api/servicem8/invoices/billing' ||
-      pathname === '/api/servicem8/dashboard-counts'
+      pathname === '/api/servicem8/dashboard-counts' ||
+      pathname === '/api/servicem8/revenue-comparison'
     ) {
       if (request.method !== 'GET')
         return json({ error: 'Method not allowed' }, 405, { Allow: 'GET' })
@@ -75,6 +77,10 @@ export default {
         return json({ error: 'staff_access_not_configured' }, 503)
       if (!(await verifyStaffAccess(request, env)))
         return json({ error: 'staff_sign_in_required' }, 401)
+      if (pathname === '/api/servicem8/revenue-comparison') {
+        const result = await revenueComparison(env, url.searchParams.get('date') || '')
+        return result.ok ? json(result.data) : json({ error: result.code }, result.status)
+      }
       if (pathname === '/api/servicem8/dashboard-counts')
         return json(await dashboardCounts(env))
       if (pathname === '/api/servicem8/status') {
