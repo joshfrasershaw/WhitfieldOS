@@ -461,11 +461,13 @@ export async function revenueComparison(
   env: ServiceM8Env,
   date: string,
   period = 'day',
+  priorOnly = false,
 ) {
   if (
     !safeDate(date) ||
     date < '2001-01-01' ||
-    date > new Date().toISOString().slice(0, 10)
+    (priorOnly ? shift(date, -364) : date) > new Date().toISOString().slice(0, 10) ||
+    (priorOnly && period !== 'day')
   )
     return { ok: false as const, status: 400, code: 'invalid_reporting_date' }
   const periods = comparisonPeriods(date).filter((p) => p.key === period)
@@ -508,7 +510,7 @@ export async function revenueComparison(
     ]
     return { rows, error: null }
   }
-  const current = await index(envelope(periods.map((p) => p.current)))
+  const current = priorOnly ? { rows: null, error: null } : await index(envelope(periods.map((p) => p.current)))
   const prior = await index(envelope(periods.map((p) => p.prior)))
   const jobs = new Map(
     [...(current.rows ?? []), ...(prior.rows ?? [])].map((j) => [
