@@ -44,7 +44,7 @@ async function read(
   const scope = env.SM8_GUARD?.scope
   const key =
     scope && !options.consume ? scope + '|' + resource + '|' + filter : ''
-  const cached = key ? recentReads.get(key) : undefined
+  const cached = key && !env.SM8_FRESH ? recentReads.get(key) : undefined
   if (cached && cached.expires > Date.now()) return cached.rows
   if (cached) recentReads.delete(key)
   const rows: RecordRow[] = []
