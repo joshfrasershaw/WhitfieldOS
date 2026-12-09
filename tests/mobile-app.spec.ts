@@ -52,7 +52,7 @@ test('mobile shortcuts and navigation drawer work without horizontal overflow', 
     page.getByRole('heading', { name: 'More', exact: true }),
   ).toBeVisible()
   await expect(
-    page.getByRole('link', { name: 'Customers', exact: true }),
+    navigation.getByRole('link', { name: 'Customers', exact: true }),
   ).toBeVisible()
   await expect(navigation).toBeVisible()
   expect(
@@ -60,4 +60,31 @@ test('mobile shortcuts and navigation drawer work without horizontal overflow', 
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,
     ),
   ).toBeTruthy()
+})
+
+test('customer hub opens records, search and recent customers',async({page})=>{
+  test.skip((page.viewportSize()?.width||1000)>800,'Mobile customer hub')
+  const customer={id:'123e4567-e89b-12d3-a456-426614174000',name:'Test Customer',address:'Test address',billingAddress:''}
+  await page.route('**/api/servicem8/mobile-records?*',route=>{
+    const params=new URL(route.request().url()).searchParams
+    if(params.get('kind')==='clients')return route.fulfill({json:{clients:[customer],next:''}})
+    if(params.get('kind')==='client')return route.fulfill({json:{client:customer}})
+    if(params.get('kind')==='messages')return route.fulfill({json:{messages:[],nextOffset:null}})
+    return route.fulfill({status:503,json:{error:'test_unavailable'}})
+  })
+  await page.goto('/clients')
+  const nav=page.getByRole('navigation',{name:'Quick navigation'})
+  await expect(nav.getByRole('link',{name:'Customers',exact:true})).toHaveClass('active')
+  await expect(page.getByRole('heading',{name:'Customers',exact:true})).toBeVisible()
+  await page.getByLabel('Search customers').fill('07700900123')
+  await page.getByRole('button',{name:'Find',exact:true}).click()
+  await expect(page.getByLabel('Search customers')).toHaveValue('07700900123')
+  await page.getByRole('link').filter({hasText:'Test Customer'}).click()
+  await expect(page.getByRole('heading',{name:'Test Customer'})).toBeVisible()
+  await page.getByRole('link',{name:'Message history'}).click()
+  await expect(page.getByRole('heading',{name:'Messaging'})).toBeVisible()
+  await nav.getByRole('link',{name:'Customers',exact:true}).click()
+  await expect(page.getByRole('link').filter({hasText:'Test Customer'})).toBeVisible()
+  await page.getByLabel('Add customer').click()
+  await expect(page.getByRole('heading',{name:'Add customer'})).toBeVisible()
 })
