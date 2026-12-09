@@ -21,8 +21,6 @@ import {
   shiftDay,
   timeLabel,
   useDispatchData,
-  usePlanningTarget,
-  workingDays,
 } from '../lib/dispatchData'
 import type { Activity, Job, Staff } from '../lib/dispatchData'
 import './dispatch.css'
@@ -102,7 +100,6 @@ export default function Dispatch() {
     checkedAt: string
   } | null>(null)
   const [now, setNow] = useState(localMinutes)
-  const [target, setTarget] = usePlanningTarget()
   const end = shiftDay(start, days - 1)
   const { data, error, loading, enriching, reload } = useDispatchData(
     start,
@@ -134,7 +131,6 @@ export default function Dispatch() {
   }
   const summary = bookedSummary(data, start, end, staffId)
   const dates = Array.from({ length: days }, (_, i) => shiftDay(start, i))
-  const plan = workingDays(start, end).length * Math.round(target * 100)
   const selectedStaff = allStaff.find((s) => s.id === selected)
   const selectedJob = jobFor(selected)
   const selectedActivities = activities.filter(
@@ -279,39 +275,8 @@ export default function Dispatch() {
                 : 'Incomplete source data'}
           </span>
         </div>
-        <div>
-          <small>Company planning target</small>
-          <strong>{staffId ? '—' : money(plan)}</strong>
-          <label>
-            £
-            <input
-              aria-label="Daily planning target"
-              type="number"
-              min="0"
-              max="1000000"
-              value={target}
-              onChange={(e) =>
-                setTarget(
-                  Math.min(1000000, Math.max(0, Number(e.target.value) || 0)),
-                )
-              }
-            />{' '}
-            / weekday
-          </label>
-        </div>
-        <div>
-          <small>Variance to target</small>
-          <strong
-            className={
-              !staffId && summary.complete && summary.known >= plan
-                ? 'wos-positive'
-                : ''
-            }
-          >
-            {staffId || !summary.complete ? '—' : money(summary.known - plan)}
-          </strong>
-          <span>Planning benchmark, not cash received</span>
-        </div>
+        <div><small>Completed job value</small><strong>{money(summary.completed)}</strong><span>Completed scheduled work · ex VAT</span></div>
+        <div><small>Remaining booked value</small><strong>{money(summary.remaining)}</strong><span>Outstanding scheduled work · ex VAT</span></div>
         <div>
           <small>Scheduled jobs</small>
           <strong>
@@ -700,9 +665,7 @@ export default function Dispatch() {
       <p className="wos-help">
         Job billing is allocated once to expected completion day or actual
         completion day. A shared job's full value is associated with each
-        selected engineer, not additive across engineers. Targets exclude
-        weekends only; bank holidays and capacity adjustments are not yet
-        configured.
+        selected engineer, not additive across engineers.
       </p>
     </section>
   )
