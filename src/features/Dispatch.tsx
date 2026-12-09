@@ -25,16 +25,18 @@ export default function Dispatch(){
   const end=shift(start,days-1)
   useEffect(()=>{
     const controller=new AbortController()
+    const timeout=window.setTimeout(()=>{setError('ServiceM8 request timed out. Please refresh.');setLoading(false);controller.abort()},30000)
     fetch('/api/servicem8/dispatch?'+new URLSearchParams({start,end}),{signal:controller.signal,credentials:'same-origin'}).then(async r=>{
       if(!r.ok){const b=await r.json().catch(()=>({}));throw new Error(b.error||'Connection unavailable')}
       const result=await r.json() as Data
       if(!Array.isArray(result.jobs)||!Array.isArray(result.staff)||!Array.isArray(result.activities)) throw new Error('Invalid response')
+      window.clearTimeout(timeout)
       if(!controller.signal.aborted){setData(result);setError('');setLoading(false)}
-    }).catch(e=>{if(!controller.signal.aborted){setError(String(e.message));setData(null);setLoading(false)}})
-    return ()=>controller.abort()
+    }).catch(e=>{window.clearTimeout(timeout);if(!controller.signal.aborted){setError(String(e.message));setData(null);setLoading(false)}})
+    return ()=>{window.clearTimeout(timeout);controller.abort()}
   },[start,end,refresh])
-  function changeDate(d:string){if(d){setLoading(true);setData(null);setStart(d)}}
-  function changeDays(n:number){setLoading(true);setData(null);setDays(n)}
+  function changeDate(d:string){if(d&&d!==start){setLoading(true);setData(null);setStart(d)}}
+  function changeDays(n:number){if(n===days)return;setLoading(true);setData(null);setDays(n)}
   const jobs=new Map(data?.jobs.map(j=>[j.id,j])||[])
   const staff=data?.staff.filter(s=>!staffId||s.id===staffId)||[]
   const activities=(data?.activities||[]).filter(a=>!staffId||a.staffId===staffId).sort((a,b)=>a.start.localeCompare(b.start))
