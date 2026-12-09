@@ -271,6 +271,38 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
     </div>
   )
 }
+function EditableField({label,value,kind,clientId,recordId,field,reload,multiline=false}:{label:string;value:string;kind:'client'|'contact';clientId:string;recordId:string;field:string;reload:()=>void;multiline?:boolean}) {
+  const [editing,setEditing]=useState(false)
+  const [draft,setDraft]=useState(value)
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  async function save(){
+    if(busy)return
+    setBusy(true);setError('')
+    try {
+      const response=await fetch('/api/servicem8/mobile-edit',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,clientId,recordId,field,value:draft,previous:value})})
+      const result=await response.json() as {saved?:boolean;error?:string}
+      if(!response.ok||!result.saved) throw new Error(result.error||'Unable to save')
+      memory.clear()
+      if(kind==='client'){
+        const i=recentClients.findIndex(c=>c.id===clientId)
+        if(i>=0)recentClients.splice(i,1)
+      }
+      setEditing(false)
+      reload()
+    } catch(e){setError(e instanceof Error?e.message:'Save not verified. Refresh before retrying.')}
+    finally{setBusy(false)}
+  }
+  return <div className="mh-field mh-edit-field">
+    <small>{label}</small>
+    {!editing?<button type="button" className="mh-edit-value" aria-label={'Edit '+label} onClick={()=>{setDraft(value);setError('');setEditing(true)}}><span>{value||'Not recorded'}</span><span className="mh-edit-icon">Edit <ChevronRight size={16}/></span></button>:
+      <form className="mh-edit-form" onSubmit={e=>{e.preventDefault();void save()}}>
+        {multiline?<textarea aria-label={label} value={draft} maxLength={500} onChange={e=>setDraft(e.target.value)} disabled={busy} rows={4}/>:<input aria-label={label} type={field==='email'?'email':field==='phone'||field==='mobile'?'tel':'text'} value={draft} maxLength={field==='name'?100:field==='email'?200:40} onChange={e=>setDraft(e.target.value)} disabled={busy}/>}
+        {error&&<p role="alert" className="mh-note">{error==='record_changed_refresh_first'?'This record changed in ServiceM8. Refresh before editing.':error==='servicem8_write_403'||error==='servicem8_write_401'?'ServiceM8 refused write access. Check API key permissions.':error==='write_not_verified_refresh_record'?'ServiceM8 accepted the request, but the result could not be verified. Refresh the record.':error}</p>}
+        <div className="mh-edit-buttons"><button type="button" disabled={busy} onClick={()=>{setEditing(false);if(error)reload()}}>Cancel</button><button type="submit" className="mh-primary" disabled={busy||draft.trim()===value}>{busy?'Saving…':'Save'}</button></div>
+      </form>}
+  </div>
+}
 function Status({ status }: { status: string }) {
   return (
     <span
@@ -1145,9 +1177,9 @@ export function ClientRecord() {
             </Link>
           </div>
           <Group title="Customer information">
-            <Field label="Client name">{c.name}</Field>
-            <Field label="Job address">{c.address}</Field>
-            <Field label="Billing address">{c.billingAddress}</Field>
+            <EditableField label="Client name" value={c.name} kind="client" clientId={id} recordId={id} field="name" reload={r.reload}/>
+            <EditableField label="Job address" value={c.address} kind="client" clientId={id} recordId={id} field="address" reload={r.reload} multiline/>
+            <EditableField label="Billing address" value={c.billingAddress} kind="client" clientId={id} recordId={id} field="billing_address" reload={r.reload} multiline/>
           </Group>
           <Group>
             <RowLink
@@ -1191,19 +1223,14 @@ export function ClientContacts() {
       {r.data?.contacts.map((c, i) => (
         <Group title={c.type || 'Contact'} key={c.id || i}>
           <Field label="Name">{c.name}</Field>
-          <Field label="Email">
-            {c.email ? <a href={'mailto:' + c.email}>{c.email}</a> : null}
-          </Field>
-          <Field label="Phone">
-            {c.phone ? (
-              <a href={'tel:' + c.phone.replace(/[^+\d]/g, '')}>{c.phone}</a>
-            ) : null}
-          </Field>
-          <Field label="Mobile">
-            {c.mobile ? (
-              <a href={'tel:' + c.mobile.replace(/[^+\d]/g, '')}>{c.mobile}</a>
-            ) : null}
-          </Field>
+          <EditableField label="Email" value={c.email} kind="contact" clientId={id} recordId={c.id} field="email" reload={r.reload}/>
+          <EditableField label="Phone" value={c.phone} kind="contact" clientId={id} recordId={c.id} field="phone" reload={r.reload}/>
+          <EditableField label="Mobile" value={c.mobile} kind="contact" clientId={id} recordId={c.id} field="mobile" reload={r.reload}/>
+          <div className="mh-contact-actions">
+            {c.mobile&&<a href={'tel:'+c.mobile.replace(/[^+\d]/g,'')}><Phone size={22}/>Call</a>}
+            {c.phone&&<a href={'tel:'+c.phone.replace(/[^+\d]/g,'')}><Phone size={22}/>Landline</a>}
+            {c.email&&<a href={'mailto:'+c.email}><Mail size={22}/>Email</a>}
+          </div>
         </Group>
       ))}
       {r.data && !r.data.contacts.length && (
