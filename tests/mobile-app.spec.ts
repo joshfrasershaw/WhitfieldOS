@@ -42,7 +42,7 @@ test('mobile shortcuts and navigation drawer work without horizontal overflow', 
   )
   const navigation = page.getByRole('navigation', { name: 'Quick navigation' })
   await expect(navigation).toBeVisible()
-  await navigation.getByRole('link', { name: 'Routes' }).click()
+  await navigation.getByRole('tab', { name: 'Routes' }).click()
   await expect(page).toHaveURL(/\/route-planner$/)
   await expect(
     page.getByRole('heading', { name: 'Route Planner', exact: true }),
@@ -51,12 +51,12 @@ test('mobile shortcuts and navigation drawer work without horizontal overflow', 
   await page.getByRole('button', { name: 'Build a route' }).click()
   await expect(page.getByLabel('Start postcode', { exact: true })).toBeVisible()
   await expect(page.getByLabel('Postcode', { exact: true })).toBeVisible()
-  await navigation.getByRole('link', { name: 'More workspaces' }).click()
+  await navigation.getByRole('tab', { name: 'More workspaces' }).click()
   await expect(
     page.getByRole('heading', { name: 'More', exact: true }),
   ).toBeVisible()
   await expect(
-    navigation.getByRole('link', { name: 'Customers', exact: true }),
+    navigation.getByRole('tab', { name: 'Customers', exact: true }),
   ).toBeVisible()
   await expect(navigation).toBeVisible()
   expect(
@@ -89,7 +89,7 @@ test('customer hub opens records, search and recent customers', async ({
   await page.goto('/clients')
   const nav = page.getByRole('navigation', { name: 'Quick navigation' })
   await expect(
-    nav.getByRole('link', { name: 'Customers', exact: true }),
+    nav.getByRole('tab', { name: 'Customers', exact: true }),
   ).toHaveClass('active')
   await expect(
     page.getByRole('heading', { name: 'Customers', exact: true }),
@@ -103,7 +103,7 @@ test('customer hub opens records, search and recent customers', async ({
   ).toBeVisible()
   await page.getByRole('link', { name: 'Message history' }).click()
   await expect(page.getByRole('heading', { name: 'Messaging' })).toBeVisible()
-  await nav.getByRole('link', { name: 'Customers', exact: true }).click()
+  await nav.getByRole('tab', { name: 'Customers', exact: true }).click()
   await expect(
     page.getByRole('link').filter({ hasText: 'Test Customer' }),
   ).toBeVisible()
@@ -111,4 +111,32 @@ test('customer hub opens records, search and recent customers', async ({
   await expect(
     page.getByRole('heading', { name: 'Add customer' }),
   ).toBeVisible()
+})
+
+test('mobile glass navigation tracks drag and supports keyboard and reduced motion',async({page})=>{
+  test.skip((page.viewportSize()?.width||1000)>800,'Mobile tab bar')
+  await page.route('**/api/servicem8/**',route=>route.fulfill({status:503,json:{error:'test_unavailable'}}))
+  await page.goto('/')
+  const nav=page.getByRole('navigation',{name:'Quick navigation'})
+  const home=nav.getByRole('tab',{name:'Home'})
+  const customers=nav.getByRole('tab',{name:'Customers'})
+  await expect(home).toHaveAttribute('aria-selected','true')
+  await expect(nav.getByRole('tab')).toHaveCount(5)
+  const a=(await home.boundingBox())!,b=(await customers.boundingBox())!
+  expect(a.height).toBeGreaterThanOrEqual(44)
+  await page.mouse.move(a.x+a.width/2,a.y+a.height/2)
+  await page.mouse.down()
+  await expect(nav.locator('.w-glass-track')).toHaveClass(/is-pressed/)
+  await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:10})
+  await expect(customers).toHaveClass('active')
+  await expect(page).toHaveURL(/\/$/)
+  await page.mouse.up()
+  await expect(page).toHaveURL(/\/clients$/)
+  await expect(customers).toHaveAttribute('aria-selected','true')
+  await customers.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page).toHaveURL(/\/more$/)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await expect(nav.locator('.w-glass-lens')).toHaveCSS('transition-duration','0s')
+  await expect(nav.getByRole('tab',{name:'More workspaces'})).toHaveCSS('color','rgb(179, 69, 11)')
 })
