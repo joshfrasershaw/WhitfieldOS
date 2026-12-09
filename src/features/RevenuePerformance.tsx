@@ -170,38 +170,51 @@ export default function RevenuePerformance() {
   const weeklyGap = growthGap(weekly.forecast, prior)
   const actualGap = growthGap(actual, prior)
   const future = bookedSummary(outlook.data, futureStart, futureEnd)
-  const [forwardBaseline,setForwardBaseline] = useState<{key:string;value:number|null;error:string}>({key:'',value:null,error:''})
-  const forwardKey = futureStart+'|'+futureEnd+'|'+forward+'|'+revision
-  useEffect(()=>{
-    if(!forward)return
-    const c=new AbortController()
-    const run=async()=>{
-      let total=0
-      try{
-        const begin=comparableDay(futureStart), finish=comparableDay(futureEnd)
-        for(let d=begin;d<=finish;d=shiftDay(d,7)){
-          const lastDay=shiftDay(d,6)<finish?shiftDay(d,6):finish
-          const window=await loadInvoices(d,lastDay,c.signal)
-          const value=invoiceTotal(window,d,lastDay)
-          if(value===null)throw new Error('Prior-year billing incomplete')
-          total+=value
+  const [forwardBaseline, setForwardBaseline] = useState<{
+    key: string
+    value: number | null
+    error: string
+  }>({ key: '', value: null, error: '' })
+  const forwardKey =
+    futureStart + '|' + futureEnd + '|' + forward + '|' + revision
+  useEffect(() => {
+    if (!forward) return
+    const c = new AbortController()
+    const run = async () => {
+      let total = 0
+      try {
+        const begin = comparableDay(futureStart),
+          finish = comparableDay(futureEnd)
+        for (let d = begin; d <= finish; d = shiftDay(d, 7)) {
+          const lastDay = shiftDay(d, 6) < finish ? shiftDay(d, 6) : finish
+          const window = await loadInvoices(d, lastDay, c.signal)
+          const value = invoiceTotal(window, d, lastDay)
+          if (value === null) throw new Error('Prior-year billing incomplete')
+          total += value
         }
-        if(!c.signal.aborted)setForwardBaseline({key:forwardKey,value:total,error:''})
-      }catch(e){if(!c.signal.aborted)setForwardBaseline({key:forwardKey,value:null,error:e instanceof Error?e.message:'Comparison unavailable'})}
+        if (!c.signal.aborted)
+          setForwardBaseline({ key: forwardKey, value: total, error: '' })
+      } catch (e) {
+        if (!c.signal.aborted)
+          setForwardBaseline({
+            key: forwardKey,
+            value: null,
+            error: e instanceof Error ? e.message : 'Comparison unavailable',
+          })
+      }
     }
     void run()
-    return()=>c.abort()
-  },[forward,futureStart,futureEnd,forwardKey])
-  const forwardPrior=forwardBaseline.key===forwardKey?forwardBaseline.value:null
+    return () => c.abort()
+  }, [forward, futureStart, futureEnd, forwardKey])
+  const forwardPrior =
+    forwardBaseline.key === forwardKey ? forwardBaseline.value : null
   const report = [
     'Revenue briefing — ' +
       dayLabel(date) +
       ' ' +
       date.slice(0, 4) +
       ' (ex VAT)',
-    'Scheduled completion-day billing: ' +
-      money(daily.total) +
-      '.',
+    'Scheduled completion-day billing: ' + money(daily.total) + '.',
     'Equivalent weekday ' +
       comparableDay(date) +
       ': ' +
@@ -219,9 +232,7 @@ export default function RevenuePerformance() {
       '; prior-year comparable week: ' +
       money(prior) +
       '.',
-    'Additional unbooked revenue to beat last year: ' +
-      money(weeklyGap) +
-      '.',
+    'Additional unbooked revenue to beat last year: ' + money(weeklyGap) + '.',
     weeklyGap !== null && weeklyGap > 0
       ? 'Review accepted unscheduled work, quotation follow-up, cancellations and capacity for the remaining and forward trading days.'
       : 'Review forward bookings and protect profitable delivery; do not force same-day sales.',
@@ -242,8 +253,8 @@ export default function RevenuePerformance() {
         <div>
           <h1>Revenue Performance</h1>
           <p>
-            Year-on-year growth, booked work and forward commercial performance · ex
-            VAT
+            Year-on-year growth, booked work and forward commercial performance
+            · ex VAT
           </p>
         </div>
         <button
@@ -291,8 +302,20 @@ export default function RevenuePerformance() {
             ? 'Completion-day attribution'
             : daily.unknown + ' unresolved records',
         )}
-        {metric('Equivalent day last year', money(dailyPrior), comparableDay(date))}
-        {metric('Expected daily variance', money(daily.total === null || dailyPrior === null ? null : daily.total - dailyPrior), 'Booked value less prior-year billing')}
+        {metric(
+          'Equivalent day last year',
+          money(dailyPrior),
+          comparableDay(date),
+        )}
+        {metric(
+          'Expected daily variance',
+          money(
+            daily.total === null || dailyPrior === null
+              ? null
+              : daily.total - dailyPrior,
+          ),
+          'Booked value less prior-year billing',
+        )}
         {metric(
           'Expected daily growth',
           percent(dailyGrowth),
@@ -305,8 +328,16 @@ export default function RevenuePerformance() {
           money(weekly.forecast),
           'Invoice-dated actual + uninvoiced scheduled work',
         )}
-        {metric('Comparable week last year',money(prior),'Full equivalent trading week')}
-        {metric('Additional bookings to beat last year',money(weeklyGap),'Growth gap beyond existing forecast')}
+        {metric(
+          'Comparable week last year',
+          money(prior),
+          'Full equivalent trading week',
+        )}
+        {metric(
+          'Additional bookings to beat last year',
+          money(weeklyGap),
+          'Growth gap beyond existing forecast',
+        )}
         {metric(
           'Forecast growth',
           percent(weekly.forecastGrowth),
@@ -331,10 +362,7 @@ export default function RevenuePerformance() {
               ['Remaining scheduled uninvoiced value', money(remaining)],
               ['Prior-year comparable full week', money(prior)],
               ['Last week invoice-dated billing', money(last)],
-              [
-                'Additional billing to beat last year',
-                money(actualGap),
-              ],
+              ['Additional billing to beat last year', money(actualGap)],
             ].map(([label, value]) => (
               <tr key={label}>
                 <td>{label}</td>
@@ -369,13 +397,21 @@ export default function RevenuePerformance() {
             {Array.from({ length: 7 }, (_, i) => shiftDay(start, i)).map(
               (d) => {
                 const sum = bookedSummary(schedule.data, d, d)
-                const p = invoiceTotal(w.prior, comparableDay(d), comparableDay(d))
+                const p = invoiceTotal(
+                  w.prior,
+                  comparableDay(d),
+                  comparableDay(d),
+                )
                 return (
                   <tr key={d}>
                     <td>{dayLabel(d)}</td>
                     <td>{money(sum.total)}</td>
                     <td>{money(p)}</td>
-                    <td>{money(sum.total === null || p === null ? null : sum.total - p)}</td>
+                    <td>
+                      {money(
+                        sum.total === null || p === null ? null : sum.total - p,
+                      )}
+                    </td>
                   </tr>
                 )
               },
@@ -401,8 +437,19 @@ export default function RevenuePerformance() {
           <p>
             {outlook.loading || outlook.enriching
               ? 'Loading forward bookings…'
-              : money(future.total) + ' booked · ' + money(forwardPrior) + ' equivalent period last year · ' + percent(growthPercent(future.total,forwardPrior)) + ' expected growth. ' +
-                (forwardBaseline.key!==forwardKey ? 'Loading historical comparison…' : forwardBaseline.error || (future.complete ? 'Additional bookings to beat last year: '+money(growthGap(future.total,forwardPrior)) : future.unknown+' unresolved records.'))}{' '}
+              : money(future.total) +
+                ' booked · ' +
+                money(forwardPrior) +
+                ' equivalent period last year · ' +
+                percent(growthPercent(future.total, forwardPrior)) +
+                ' expected growth. ' +
+                (forwardBaseline.key !== forwardKey
+                  ? 'Loading historical comparison…'
+                  : forwardBaseline.error ||
+                    (future.complete
+                      ? 'Additional bookings to beat last year: ' +
+                        money(growthGap(future.total, forwardPrior))
+                      : future.unknown + ' unresolved records.'))}{' '}
             {outlook.error}
           </p>
         ) : (

@@ -155,5 +155,7 @@ export function weeklyMetrics(
 
 /** Minimum additional pence required to exceed the comparable period. */
 export function growthGap(value: number | null, baseline: number | null) {
-  return value === null || baseline === null ? null : Math.max(0, baseline + 1 - value)
+  return value === null || baseline === null
+    ? null
+    : Math.max(0, baseline + 1 - value)
 }

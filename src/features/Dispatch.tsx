@@ -275,8 +275,16 @@ export default function Dispatch() {
                 : 'Incomplete source data'}
           </span>
         </div>
-        <div><small>Completed job value</small><strong>{money(summary.completed)}</strong><span>Completed scheduled work · ex VAT</span></div>
-        <div><small>Remaining booked value</small><strong>{money(summary.remaining)}</strong><span>Outstanding scheduled work · ex VAT</span></div>
+        <div>
+          <small>Completed job value</small>
+          <strong>{money(summary.completed)}</strong>
+          <span>Completed scheduled work · ex VAT</span>
+        </div>
+        <div>
+          <small>Remaining booked value</small>
+          <strong>{money(summary.remaining)}</strong>
+          <span>Outstanding scheduled work · ex VAT</span>
+        </div>
         <div>
           <small>Scheduled jobs</small>
           <strong>

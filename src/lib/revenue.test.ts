@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { bookedSummary, comparableDay, monday } from './dispatchData'
 import type { DispatchData, Job } from './dispatchData'
-import { futureUninvoiced, growthPercent, weeklyMetrics, growthGap } from './revenue'
+import {
+  futureUninvoiced,
+  growthPercent,
+  weeklyMetrics,
+  growthGap,
+} from './revenue'
 
 const date = '2026-12-09'
 const job: Job = {
