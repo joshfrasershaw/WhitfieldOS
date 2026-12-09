@@ -20,7 +20,7 @@ import {
   ExternalLink,
 } from 'lucide-react'
 import { groups } from '../config/navigation'
-import { useViewState } from '../lib/useViewState'
+import { useViewState, useReportDate } from '../lib/useViewState'
 import { engineerName } from '../lib/dispatchMap'
 import {
   defaultVisible,
@@ -562,7 +562,7 @@ function Timeline({
 export function EngineerDiary() {
   const { staffId = 'all' } = useParams()
   const location = useLocation()
-  const [date, setDate] = useViewState('mh.diary.date', londonDay)
+  const [date, setDate] = useReportDate('mh.diary.date', londonDay)
   const [view, setView] = useViewState<'list' | 'calendar' | 'map'>(
     'mh.diary.view',
     'list',
@@ -644,8 +644,11 @@ export function EngineerDiary() {
   const navigate = useNavigate()
   function selectView(v: 'list' | 'calendar' | 'map') {
     setView(v)
-    if (location.search)
-      navigate(location.pathname, { replace: true, state: location.state })
+    const params=new URLSearchParams(location.search)
+    if(params.has('view')){
+      params.delete('view')
+      navigate({pathname:location.pathname,search:params.toString()},{replace:true,state:location.state})
+    }
   }
   return (
     <Screen
