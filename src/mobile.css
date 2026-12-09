@@ -1541,23 +1541,88 @@
 }
 
 @media (max-width: 800px) {
-  .app-daily-home .app-home-yoy { justify-content: flex-start; gap: 8px; flex-wrap: wrap; font-size: 12px; }
-  .app-home-yoy b { font-size: inherit; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 750; }
-  .app-home-yoy .is-up { color: #b6f5c2; }
-  .app-home-yoy .is-down { color: #ffcdce; }
-  .app-home-yoy .is-neutral { color: #deecf7; }
-  .app-home-yoy > svg { margin-left: auto; flex-shrink: 0; }
+  .app-daily-home .app-home-yoy {
+    justify-content: flex-start;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 12px;
+  }
+  .app-home-yoy b {
+    font-size: inherit;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    font-weight: 750;
+  }
+  .app-home-yoy .is-up {
+    color: #b6f5c2;
+  }
+  .app-home-yoy .is-down {
+    color: #ffcdce;
+  }
+  .app-home-yoy .is-neutral {
+    color: #deecf7;
+  }
+  .app-home-yoy > svg {
+    margin-left: auto;
+    flex-shrink: 0;
+  }
 }
 
 @media (max-width: 800px) {
-  .app-revenue-panel { background: #245b87; color: white; }
-  .app-home-periods { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px; margin:12px 12px 0; padding:3px; border-radius:12px; background:#18476d; }
-  .app-home-periods button { border:0; border-radius:9px; color:#e4eff9; font-size:12px; font-weight:650; min-height:36px; background:transparent; }
-  .app-home-periods button[aria-pressed='true'] { background:#fff; color:#245b87; }
-  .app-home-periods button:focus-visible { outline:2px solid white; outline-offset:2px; }
-  .app-home-period-note { font-size:11px; }
-  .app-home-postcode { display:flex; align-items:center; gap:12px; min-height:66px; padding:14px 16px; background:#fff0df; color:#87470f; border-radius:17px; text-decoration:none; }
-  .app-home-postcode > span { flex:1; display:grid; gap:3px; }
-  .app-home-postcode strong { font-size:17px; }
-  .app-home-postcode small { font-size:12px; color:#75461f; }
+  .app-revenue-panel {
+    background: #245b87;
+    color: white;
+  }
+  .app-home-periods {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    margin: 12px 12px 0;
+    padding: 3px;
+    border-radius: 12px;
+    background: #18476d;
+  }
+  .app-home-periods button {
+    border: 0;
+    border-radius: 9px;
+    color: #e4eff9;
+    font-size: 12px;
+    font-weight: 650;
+    min-height: 36px;
+    background: transparent;
+  }
+  .app-home-periods button[aria-pressed='true'] {
+    background: #fff;
+    color: #245b87;
+  }
+  .app-home-periods button:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 2px;
+  }
+  .app-home-period-note {
+    font-size: 11px;
+  }
+  .app-home-postcode {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 66px;
+    padding: 14px 16px;
+    background: #fff0df;
+    color: #87470f;
+    border-radius: 17px;
+    text-decoration: none;
+  }
+  .app-home-postcode > span {
+    flex: 1;
+    display: grid;
+    gap: 3px;
+  }
+  .app-home-postcode strong {
+    font-size: 17px;
+  }
+  .app-home-postcode small {
+    font-size: 12px;
+    color: #75461f;
+  }
 }

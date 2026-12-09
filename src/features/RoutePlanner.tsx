@@ -33,7 +33,7 @@ interface Job {
 }
 
 export default function RoutePlanner() {
-  const [params,setParams] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const [savedMode, setSavedMode] = useViewState<'diary' | 'manual'>(
     'routes.mode',
     'diary',
@@ -41,7 +41,11 @@ export default function RoutePlanner() {
   const mode = params.get('mode') === 'diary' ? 'diary' : savedMode
   function setMode(next: 'diary' | 'manual') {
     setSavedMode(next)
-    if (params.has('mode')) { const updated = new URLSearchParams(params); updated.delete('mode'); setParams(updated,{replace:true}) }
+    if (params.has('mode')) {
+      const updated = new URLSearchParams(params)
+      updated.delete('mode')
+      setParams(updated, { replace: true })
+    }
   }
   return (
     <>

@@ -39,7 +39,14 @@ export default function PeriodComparison({
   const location = useLocation()
   const requested = new URLSearchParams(location.search).get('period')
   const [override, setOverride] = useState<PeriodKey | null>(null)
-  const selected = override || (requested === 'day' || requested === 'week' || requested === 'month' || requested === 'year' ? requested : period)
+  const selected =
+    override ||
+    (requested === 'day' ||
+    requested === 'week' ||
+    requested === 'month' ||
+    requested === 'year'
+      ? requested
+      : period)
   const key = date + '|' + revision + '|' + selected
   const [state, setState] = useState<{
     key: string
