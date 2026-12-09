@@ -9,11 +9,6 @@ import {
 } from 'react-router-dom'
 import {
   ArrowRight,
-  LayoutDashboard,
-  CalendarDays,
-  Route,
-  Users,
-  MoreHorizontal,
   Bell,
   ChevronDown,
   ChevronsLeft,
@@ -24,6 +19,7 @@ import {
   X,
   ShieldCheck,
 } from 'lucide-react'
+import MobileTabBar from './MobileTabBar'
 import { groups, modules } from '../config/navigation'
 declare const __WOS_BUILD_SHA__: string
 const runningCommit = /^[a-f0-9]{40}$/.test(__WOS_BUILD_SHA__)
@@ -476,58 +472,7 @@ export default function Layout() {
           )}
           <Outlet />
         </main>
-        <nav className="mobile-tabbar" aria-label="Quick navigation">
-          {[
-            { to: '/', label: 'Home', icon: LayoutDashboard },
-            { to: '/diary', label: 'Diary', icon: CalendarDays },
-            { to: '/route-planner', label: 'Routes', icon: Route },
-            { to: '/clients', label: 'Customers', icon: Users },
-          ].map((tab) => (
-            <NavLink
-              key={tab.to}
-              to={tab.to}
-              end={tab.to === '/'}
-              className={({ isActive }) =>
-                isActive ||
-                (tab.to === '/clients' &&
-                  location.pathname.startsWith('/records/job/') &&
-                  location.state?.mhOrigin === 'clients') ||
-                (tab.to === '/' &&
-                  location.pathname === '/revenue-performance') ||
-                (tab.to === '/diary' &&
-                  (location.pathname === '/dispatch' ||
-                    (location.pathname.startsWith('/records/job/') &&
-                      location.state?.mhOrigin !== 'clients')))
-                  ? 'active'
-                  : ''
-              }
-            >
-              <tab.icon size={22} strokeWidth={1.8} />
-              <span>{tab.label}</span>
-            </NavLink>
-          ))}
-          <NavLink
-            to="/more"
-            aria-label="More workspaces"
-            className={({ isActive }) =>
-              isActive ||
-              (![
-                '/',
-                '/dispatch',
-                '/route-planner',
-                '/revenue-performance',
-              ].includes(location.pathname) &&
-                !location.pathname.startsWith('/clients') &&
-                !location.pathname.startsWith('/diary') &&
-                !location.pathname.startsWith('/records/job/'))
-                ? 'active'
-                : ''
-            }
-          >
-            <MoreHorizontal size={23} />
-            <span>More</span>
-          </NavLink>
-        </nav>
+        <MobileTabBar />
         <footer className="app-footer">
           <span>
             WHITFIELD<span className="footer-os">OS</span>{' '}
