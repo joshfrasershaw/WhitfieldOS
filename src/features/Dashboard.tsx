@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { metricChange } from '../lib/periodComparison'
+import { metricChange, comparisonPeriods } from '../lib/periodComparison'
+import type { PeriodKey, PeriodResult } from '../lib/periodComparison'
 import { useViewState } from '../lib/useViewState'
 import { engineerName, markerStatus } from '../lib/dispatchMap'
 import { loadDiaryPreferences, visibleStaff } from '../lib/diaryPreferences'
@@ -110,28 +111,50 @@ export default function Dashboard() {
   const revenueLink = '/revenue-performance' + dateQuery
   const { data, loading, enriching, error } = useDispatchData(date, date)
   const summary = bookedSummary(data, date, date)
+  const [period, setPeriod] = useState<PeriodKey>('day')
+  const reportDate = period === 'day' ? date : date > today ? today : date
+  const reportKey = reportDate + '/' + period
   const priorDate = comparableDay(date)
-  const [prior,setPrior] = useState<{date:string;revenue:number|null}|null>(null)
+  const [comparison, setComparison] = useState<{
+    key: string
+    result: PeriodResult | null
+  } | null>(null)
+  const ready = !!data && !data.scheduleError && !loading && !enriching
   useEffect(() => {
-    if (!mobile || loading || enriching || !data || data.scheduleError) return
+    if (!mobile || (period === 'day' && !ready)) return
     const controller = new AbortController()
-    const timer = window.setTimeout(()=>{if(!controller.signal.aborted)setPrior({date,revenue:null});controller.abort()},30000)
-    async function run(){
+    const timer = window.setTimeout(() => {
+      if (!controller.signal.aborted) setComparison({key:reportKey,result:null})
+      controller.abort()
+    }, 45000)
+    async function run() {
       try {
-        const result = await readApi<{periods:{key:string;prior:{start:string;end:string};priorMetrics:{revenue:number|null}}[]}>('/api/servicem8/revenue-comparison?'+new URLSearchParams({date,period:'day',priorOnly:'1'}),controller.signal)
-        const p=result.periods.find(p=>p.key==='day'&&p.prior.start===priorDate&&p.prior.end===priorDate)
-        const n=p?.priorMetrics.revenue
-        if(!controller.signal.aborted)setPrior({date,revenue:typeof n==='number'&&Number.isFinite(n)?n:null})
-      } catch { if(!controller.signal.aborted)setPrior({date,revenue:null}) }
-      finally { window.clearTimeout(timer) }
+        const params = new URLSearchParams({date:reportDate,period})
+        if (period === 'day') params.set('priorOnly','1')
+        const result = await readApi<{periods:PeriodResult[]}>(
+          '/api/servicem8/revenue-comparison?' + params, controller.signal,
+        )
+        const expected = comparisonPeriods(reportDate).find(p => p.key === period)
+        const row = result.periods.find(p => p.key === period &&
+          p.prior.start === expected?.prior.start && p.prior.end === expected?.prior.end &&
+          p.current.start === expected?.current.start && p.current.end === expected?.current.end)
+        if (!controller.signal.aborted) setComparison({key:reportKey,result:row ?? null})
+      } catch {
+        if (!controller.signal.aborted) setComparison({key:reportKey,result:null})
+      } finally { window.clearTimeout(timer) }
     }
     void run()
-    return ()=>{controller.abort();window.clearTimeout(timer)}
-  },[date,priorDate,mobile,loading,enriching,data])
-  const priorRevenue=prior?.date===date?prior.revenue:null
-  const growth=metricChange(loading||enriching?null:summary.total,priorRevenue).percent
-  const growthText=growth===null?'—':(Math.abs(growth)<0.05?'0.0':(growth>0?'+':'')+growth.toFixed(1))+'%'
-  const priorLoading=prior?.date!==date && !error && !data?.scheduleError
+    return () => { controller.abort(); window.clearTimeout(timer) }
+  }, [mobile, period, reportDate, reportKey, ready])
+  const compared = comparison?.key === reportKey ? comparison.result : null
+  const priorRevenue = compared?.priorMetrics.revenue ?? null
+  const heroRevenue = period === 'day'
+    ? ready && summary.complete ? summary.total : null
+    : compared?.currentMetrics.revenue ?? null
+  const growth = metricChange(heroRevenue, priorRevenue).percent
+  const growthText = growth === null ? '—' : Math.abs(growth)<0.05 ? '0.0%' : (growth>0?'+':'')+growth.toFixed(1)+'%'
+  const comparisonLoading = comparison?.key !== reportKey && (period !== 'day' || (!error && !data?.scheduleError))
+  const heroLabel = period === 'day' ? date === today ? 'Expected revenue' : date > today ? 'Booked value' : 'Booked revenue' : period === 'week' ? 'Week to date' : period === 'month' ? 'Month to date' : 'Year to date'
   const [commercial, setCommercial] = useState<{
     day: string
     quotes: number | null
@@ -204,10 +227,12 @@ export default function Dashboard() {
         update({ month: null, monthStatus: 'Open Revenue to load' })
       }
     }
-    if (date === today) void counts()
-    void month()
+    if (!mobile) {
+      if (date === today) void counts()
+      void month()
+    }
     return () => controller.abort()
-  }, [date, today])
+  }, [date, today, mobile])
   const jobs = new Map(data?.jobs.map((j) => [j.id, j]))
   const activities = (data?.activities || []).filter((a) => {
     const j = jobs.get(a.jobId)
@@ -250,7 +275,7 @@ export default function Dashboard() {
             .filter((a) => {
               const job = jobs.get(a.jobId)
               return (
-                a.staffId === id && isJob(job) && job.status === 'Work Order'
+                a.staffId === id && isJob(job) && (date !== today || job.status === 'Work Order')
               )
             })
             .map((a) => a.jobId),
@@ -309,9 +334,6 @@ export default function Dashboard() {
             <p>
               {new Date(date + 'T12:00:00Z').toLocaleDateString('en-GB', {
                 weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
                 timeZone: 'UTC',
               })}
             </p>
@@ -319,8 +341,8 @@ export default function Dashboard() {
           <span className="app-source" role="status">
             {loading || enriching
               ? 'Updating…'
-              : connected
-                ? 'ServiceM8'
+              : connected && data?.checkedAt && Number.isFinite(Date.parse(data.checkedAt))
+                ? 'Synced ' + new Date(data.checkedAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'})
                 : 'Data unavailable'}
           </span>
         </header>
@@ -388,23 +410,28 @@ export default function Dashboard() {
           className="app-surface app-today-summary"
           aria-label="Daily business performance"
         >
-          <Link className="app-revenue-hero" to={revenueLink}>
-            <span>
-              {date < today ? 'Booked revenue' : 'Expected revenue'}{' '}
-              <small>ex VAT</small>
-            </span>
-            <strong>{liveValue('Expected Revenue Today')}</strong>
-            <small className="app-home-yoy" title={'Equivalent weekday '+priorDate+' · last year’s invoiced revenue vs selected day’s booked completion-day value, ex VAT'}>
-              <span>Last year {priorLoading?'…':money(priorRevenue)}</span>
-              <b className={growth===null||Math.abs(growth)<0.05?'is-neutral':growth>0?'is-up':'is-down'} aria-label={growth===null?'Percentage change unavailable':growthText+' versus last year'}>{growthText}</b>
-              <ChevronRight size={17} />
-            </small>
-          </Link>
+          <div className="app-revenue-panel">
+            <div className="app-home-periods" role="group" aria-label="Revenue period">
+              {(['day','week','month','year'] as const).map(p=>(
+                <button key={p} type="button" aria-pressed={period===p} onClick={()=>setPeriod(p)}>{p[0].toUpperCase()+p.slice(1)}</button>
+              ))}
+            </div>
+            <Link className="app-revenue-hero" to={'/revenue-performance?date='+reportDate+'&period='+period}>
+              <span>{heroLabel} <small>ex VAT</small></span>
+              <strong>{money(heroRevenue)}</strong>
+              <small className="app-home-yoy" title={period==='day'?'Equivalent weekday '+priorDate+' · prior invoice-date revenue versus booked value, ex VAT':'Invoiced revenue for equivalent periods, ex VAT'}>
+                <span>Last year {comparisonLoading?'…':money(priorRevenue)}</span>
+                <b className={growth===null||Math.abs(growth)<0.05?'is-neutral':growth>0?'is-up':'is-down'} aria-label={growth===null?'Percentage change unavailable':growthText+' versus last year'}>{growthText}</b>
+                <ChevronRight size={17} />
+              </small>
+              {period!=='day' && <small className="app-home-period-note">Invoiced · through {new Date(reportDate+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})}</small>}
+            </Link>
+          </div>
           <div className="app-today-stats">
             <Link to={diaryLink}>
               <span>Scheduled jobs</span>
               <strong>{liveValue('Jobs Scheduled Today')}</strong>
-              <small>Distinct jobs</small>
+              <small>{activeCount === null ? 'Unavailable' : activeCount === 1 ? '1 job' : activeCount + ' jobs'}</small>
             </Link>
             <Link to={revenueLink}>
               <span>Average job value</span>
@@ -417,15 +444,9 @@ export default function Dashboard() {
             </Link>
           </div>
           <div className="app-home-remaining-heading">
-            <span>Jobs remaining</span>
+            <span>{date === today ? 'Jobs remaining' : 'Jobs by engineer'}</span>
             <small>
-              {remainingCount === null
-                ? 'Unavailable'
-                : date < today
-                  ? 'Current job status'
-                  : remainingCount === 0
-                    ? 'All work orders complete'
-                    : remainingCount + ' outstanding'}
+              {date === today && remainingCount !== null && remainingCount === 0 ? 'All work orders complete' : ''}
             </small>
           </div>
           <div className="app-home-engineers">
@@ -452,9 +473,11 @@ export default function Dashboard() {
                   <small>
                     {n === null
                       ? 'Unavailable'
-                      : n === 0
-                        ? 'None remaining'
-                        : 'Remaining'}
+                      : date !== today
+                        ? n === 1 ? 'Job' : 'Jobs'
+                        : n === 0
+                          ? 'None remaining'
+                          : 'Remaining'}
                   </small>
                 </Link>
               )
@@ -481,64 +504,11 @@ export default function Dashboard() {
               : 'Some diary information is unavailable.'}
           </p>
         )}
-        <section aria-label="Quick actions">
-          <h2 className="app-section-label">Quick actions</h2>
-          <div className="app-quick-actions">
-            {[
-              { label: 'Diary', to: diaryLink, icon: CalendarDays },
-              { label: 'Dispatch', to: diaryLink + '&view=map', icon: MapPin },
-              { label: 'Plan route', to: '/route-planner', icon: Route },
-              { label: 'Call desk', to: '/call-desk', icon: PhoneIncoming },
-            ].map((a) => (
-              <Link key={a.label} to={a.to}>
-                <span>
-                  <a.icon size={23} strokeWidth={1.8} />
-                </span>
-                <strong>{a.label}</strong>
-              </Link>
-            ))}
-          </div>
-        </section>
-        <section aria-label="Commercial performance">
-          <h2 className="app-section-label">Commercial</h2>
-          <div className="app-surface app-list">
-            {kpis
-              .filter(
-                (k) =>
-                  (date === today || k.title === 'Revenue — Month to Date') &&
-                  [
-                    'Revenue — Month to Date',
-                    'Outstanding Quotations',
-                    'New Enquiries',
-                    'Upcoming Service Renewals',
-                  ].includes(k.title),
-              )
-              .map((k) => (
-                <Link
-                  className={
-                    'app-list-row ' +
-                    (k.title === 'Outstanding Quotations'
-                      ? 'app-home-quote'
-                      : '')
-                  }
-                  key={k.title}
-                  to={
-                    k.title === 'Revenue — Month to Date'
-                      ? revenueLink + '&period=month'
-                      : '/' + k.to
-                  }
-                >
-                  <k.icon size={20} />
-                  <span>
-                    <strong>{k.title}</strong>
-                    <small>{liveStatus(k.title)}</small>
-                  </span>
-                  <b>{liveValue(k.title)}</b>
-                  <ChevronRight size={16} />
-                </Link>
-              ))}
-          </div>
-        </section>
+        <Link className="app-home-postcode" to={'/route-planner?mode=diary&date='+date}>
+          <MapPin size={24} />
+          <span><strong>Check postcode</strong><small>See where a new job fits into the route</small></span>
+          <ChevronRight size={20} />
+        </Link>
         <section aria-label="Selected day jobs">
           <div className="app-section-heading">
             <h2 className="app-section-label">
