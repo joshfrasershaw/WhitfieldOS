@@ -204,7 +204,7 @@ export default function ServiceM8Connection({
           <p>
             {status === 'connected'
               ? account
-              : 'A secure, read-only connection using a Cloudflare Worker runtime secret.'}
+              : 'A secure connection using a Cloudflare Worker runtime secret. Customer record edits depend on the key's write permissions.'}
           </p>
         </div>
       </div>
@@ -268,9 +268,7 @@ export default function ServiceM8Connection({
           <div className="sm8-section">
             <h3>Find a customer</h3>
             <p className="tool-help">
-              Exact customer name only. WhitfieldOS does not create, edit or
-              store customers. Results are visible only after verified staff
-              sign-in.
+              Exact customer name only. Use Customers to edit records. Results are visible only after verified staff sign-in.
             </p>
             <form
               className="sm8-search"
