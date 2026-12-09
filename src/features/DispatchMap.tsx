@@ -21,6 +21,17 @@ export type MapMarker = {
   locationAt?: string
 }
 const region = { lat: 52.78, lng: -2.67, zoom: 10 }
+type RouteMapPoint = { id: string; label: string; lat: number; lng: number; completed?: boolean }
+export type MapRoutePlan = { stops: RouteMapPoint[]; candidate?: RouteMapPoint; insertionIndex?: number }
+function routeCamera(route: MapRoutePlan, size: {w:number;h:number}): Camera {
+  const points = [...route.stops, ...(route.candidate ? [route.candidate] : [])]
+  if (!points.length) return region
+  const projected = points.map(p=>project(p.lat,p.lng,0))
+  const minX=Math.min(...projected.map(p=>p.x)),maxX=Math.max(...projected.map(p=>p.x))
+  const minY=Math.min(...projected.map(p=>p.y)),maxY=Math.max(...projected.map(p=>p.y))
+  const zoom=Math.max(3,Math.min(14,Math.log2(Math.min(Math.max(80,size.w-110)/Math.max(.0005,maxX-minX),Math.max(80,size.h-110)/Math.max(.0005,maxY-minY)))))
+  return {...unproject({x:(minX+maxX)/2,y:(minY+maxY)/2},0),zoom}
+}
 const shortName = (name: string) =>
   engineerName(name).split(/\s+/)[0] || 'Engineer'
 function Avatar({ marker }: { marker: MapMarker }) {
@@ -42,10 +53,12 @@ export default function DispatchMap({
   markers,
   onSelect,
   selectedId,
+  routePlan,
 }: {
   markers: MapMarker[]
   onSelect: (id: string) => void
   selectedId?: string
+  routePlan?: MapRoutePlan
 }) {
   const host = useRef<HTMLDivElement>(null)
   const drag = useRef<{
@@ -55,7 +68,8 @@ export default function DispatchMap({
     zoom: number
   } | null>(null)
   const [size, setSize] = useState({ w: 800, h: 560 })
-  const [camera, setCamera] = useState<Camera>(region)
+  const initialRoute = useRef(routePlan)
+  const [camera, setCamera] = useState<Camera>(()=>routePlan?routeCamera(routePlan,{w:400,h:400}):region)
   const [postcode, setPostcode] = useState('')
   const [notice, setNotice] = useState('')
   const [simple, setSimple] = useState(true)
@@ -70,9 +84,14 @@ export default function DispatchMap({
   useEffect(() => {
     const el = host.current
     if (!el) return
-    const observer = new ResizeObserver(() =>
-      setSize({ w: el.clientWidth, h: el.clientHeight }),
-    )
+    let initial = true
+    const observer = new ResizeObserver(() => {
+      const next = { w: el.clientWidth, h: el.clientHeight }
+      if(next.w<1 || next.h<1)return
+      setSize(next)
+      if(initial && initialRoute.current) setCamera(routeCamera(initialRoute.current,next))
+      initial=false
+    })
     observer.observe(el)
     const wheel = (e: WheelEvent) => {
       if (e.target instanceof Element && e.target.closest('.wos-map-info'))
@@ -155,6 +174,7 @@ export default function DispatchMap({
   }
   function fit() {
     setClusterIds([])
+    if(routePlan){setCamera(routeCamera(routePlan,size));return}
     if (!visible.length) {
       setCamera(region)
       return
@@ -192,6 +212,11 @@ export default function DispatchMap({
       h.includes(kind) ? h.filter((x) => x !== kind) : [...h, kind],
     )
   }
+  const screenPoint = (p: RouteMapPoint) => { const v=project(p.lat,p.lng,zoom); return {x:v.x-left,y:v.y-top} }
+  const routePoints = routePlan?.stops.map(screenPoint) ?? []
+  const newPoint = routePlan?.candidate ? screenPoint(routePlan.candidate) : null
+  const insertion = routePlan?.insertionIndex
+  const detour = newPoint && insertion !== undefined ? [routePoints[insertion-1],newPoint,routePoints[insertion]].filter((p):p is Point=>!!p) : []
   const legend = [
     { code: 'W', name: 'Booked', key: 'work' },
     { code: 'C', name: 'Completed', key: 'completed' },
@@ -200,7 +225,7 @@ export default function DispatchMap({
   ]
   return (
     <div className="wos-map-shell">
-      <form
+      {routePlan ? <div className="wos-route-map-controls"><span>Numbered diary route · straight-line guide</span><button className="wos-control" type="button" onClick={fit}><LocateFixed size={15}/> Fit route</button></div> : <form
         className="wos-map-search"
         onSubmit={(e) => {
           e.preventDefault()
@@ -250,7 +275,7 @@ export default function DispatchMap({
         >
           {simple ? 'Overview map' : 'Detailed map'}
         </button>
-      </form>
+      </form>}
       <div
         className={'wos-map ' + (simple ? 'wos-map-muted' : '')}
         ref={host}
@@ -331,6 +356,15 @@ export default function DispatchMap({
             />
           ))}
         </div>
+        {routePlan && <>
+          <svg className="wos-route-lines" width={size.w} height={size.h} viewBox={'0 0 '+size.w+' '+size.h} aria-hidden="true">
+            <polyline points={routePoints.map(p=>p.x+','+p.y).join(' ')} fill="none" stroke="#ffffff" strokeWidth="7" strokeLinejoin="round" strokeLinecap="round"/>
+            <polyline points={routePoints.map(p=>p.x+','+p.y).join(' ')} fill="none" stroke="#2869a6" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round"/>
+            {detour.length>1 && <polyline points={detour.map(p=>p.x+','+p.y).join(' ')} fill="none" stroke="#d17b22" strokeWidth="4" strokeDasharray="8 6" strokeLinecap="round" strokeLinejoin="round"/>}
+          </svg>
+          {routePlan.stops.map((stop,i)=><button key={stop.id} type="button" className={'wos-route-stop-pin'+(stop.completed?' completed':'')+(selectedId===stop.id?' selected':'')} style={{left:routePoints[i].x,top:routePoints[i].y}} onClick={()=>onSelect(stop.id)} title={(i+1)+'. '+stop.label} aria-label={'Stop '+(i+1)+': '+stop.label}>{i+1}</button>)}
+          {newPoint&&routePlan.candidate&&<button type="button" className="wos-route-candidate-pin" style={{left:newPoint.x,top:newPoint.y}} onClick={()=>onSelect(routePlan.candidate!.id)} title={routePlan.candidate.label} aria-label={'Prospective job '+routePlan.candidate.label}><LocateFixed size={19}/><small>{routePlan.candidate.label}</small></button>}
+        </>}
         {groups.map((g) => {
           const m = g.items[0].marker
           const status = markerStatus(m.status)
@@ -479,7 +513,7 @@ export default function DispatchMap({
             )}
           </div>
         )}
-        <div className="wos-map-legend wos-map-filters">
+        {routePlan ? <div className="wos-map-legend wos-route-map-legend"><span>● Diary route</span><span>– – Prospective detour</span></div> : <div className="wos-map-legend wos-map-filters">
           {legend.map((item) => (
             <button
               key={item.key}
@@ -493,7 +527,7 @@ export default function DispatchMap({
               {item.name}
             </button>
           ))}
-        </div>
+        </div>}
         <a
           className="wos-map-attribution"
           href="https://www.openstreetmap.org/copyright"
