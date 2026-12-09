@@ -459,6 +459,7 @@ export default function Layout() {
           </div>
         )}
         <main id="main" tabIndex={-1}>
+          {location.pathname === "/more" && <div className="app-more-tools"><button onClick={()=>setDialog("search")}><Search size={20}/>Search</button><button onClick={()=>setDialog("notifications")}><Bell size={20}/>Notifications</button><button onClick={()=>setDialog("profile")}><span className="app-more-avatar">W</span>Profile</button></div>}
           <Outlet />
         </main>
         <nav className="mobile-tabbar" aria-label="Quick navigation">
