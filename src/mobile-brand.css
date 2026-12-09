@@ -141,16 +141,16 @@
   .app-routes .wos-route-find-button,
   .app-routes .app-route-add,
   .workspace main .button:not(.secondary):not(.ghost) {
-    background: var(--w-action);
-    border-color: var(--w-action);
-    color: var(--w-surface);
+    background: var(--w-action-fill);
+    border-color: var(--w-action-fill);
+    color: var(--w-action-on);
   }
   .mh-primary:active,
   .app-routes .wos-route-find-button:hover,
   .workspace main .button:not(.secondary):not(.ghost):active {
     background: var(--w-action-pressed);
     border-color: var(--w-action-pressed);
-    color: var(--w-surface);
+    color: var(--w-action-on);
   }
   .mh-search:focus-within,
   .mh-edit-form input:focus,
@@ -177,7 +177,7 @@
   .sidebar .nav-item.active,
   .sidebar .nav-item:hover {
     background: var(--w-action-soft);
-    color: var(--w-action-pressed);
+    color: var(--w-action-ink);
   }
   .mh-segments button,
   .mh-conversation-tabs button,
@@ -198,12 +198,12 @@
   .app-period-tabs button[aria-pressed='true'],
   .workspace main .wos-tabs button[aria-pressed='true'],
   .app-routes .app-route-modes button[aria-pressed='true'] {
-    background: var(--w-surface);
-    color: var(--w-action);
+    background: var(--w-action-fill);
+    color: var(--w-action-on);
   }
   .mh-week button[aria-pressed='true'] b {
-    background: var(--w-action);
-    color: var(--w-surface);
+    background: var(--w-action-fill);
+    color: var(--w-action-on);
   }
   .mh-field small {
     color: var(--w-muted);
@@ -219,7 +219,7 @@
     border-radius: var(--w-radius-md);
   }
   /* Functional symbols, without decorative pastel tiles. Money retains green.
-     Engineer identity uses a separate colour; navigation uses orange. */
+     Engineer identity uses a separate colour; navigation uses Whitfield blue. */
   .mh-screen .mh-row-icon,
   .mh-screen .mh-row-icon:has(svg),
   .mh-screen .mh-contact-actions svg,
@@ -271,15 +271,15 @@
   /* Revenue stays a full blue surface, including the upper rounded edge. */
   .app-daily-home .app-revenue-panel {
     display: flow-root;
-    background: var(--w-info);
+    background: var(--w-brand-blue);
     color: var(--w-info-on);
   }
   .app-daily-home .app-revenue-hero {
-    background: var(--w-info);
+    background: var(--w-brand-blue);
     color: var(--w-info-on);
   }
   .app-daily-home .app-revenue-hero:active {
-    background: var(--w-info-deep);
+    background: var(--w-action-pressed);
   }
   .app-daily-home .app-revenue-hero > small,
   .app-daily-home .app-revenue-hero > span small,
@@ -293,14 +293,14 @@
     color: var(--w-danger-on-blue);
   }
   .app-home-periods {
-    background: var(--w-info-deep);
+    background: var(--w-info-soft);
   }
   .app-home-periods button {
     color: var(--w-info-secondary);
   }
   .app-home-periods button[aria-pressed='true'] {
-    background: var(--w-surface);
-    color: var(--w-action);
+    background: var(--w-brand-blue);
+    color: var(--w-action-on);
   }
   .app-daily-home .app-today-stats strong {
     color: var(--w-info);
@@ -321,9 +321,9 @@
   .app-home-postcode,
   .app-routes .wos-route-find,
   .app-routes .wos-route-fit {
-    background: var(--w-action-soft);
+    background: var(--w-info-soft);
     color: var(--w-action-ink);
-    border-color: var(--w-action-soft);
+    border-color: var(--w-brand-blue);
   }
   .app-home-postcode small,
   .app-routes .wos-route-find label,
@@ -487,6 +487,54 @@
     color: var(--w-surface);
     border-radius: var(--w-radius-pill);
   }
+  /* Shared brand surfaces for dates, route modes and customer shortcuts. */
+  .app-home-date,
+  .app-home-date .app-home-today,
+  .app-home-sync button,
+  .app-home-postcode {
+    background: var(--w-brand-blue);
+    color: var(--w-action-ink);
+  }
+  .app-home-date .app-home-today {
+    background: var(--w-info-soft);
+  }
+  .app-home-date button,
+  .app-home-date-picker,
+  .app-home-date-picker svg {
+    color: var(--w-action-ink);
+  }
+  .app-home-date-picker:focus-within {
+    outline-color: var(--w-action);
+  }
+  .app-routes .app-route-modes,
+  .app-routes .wos-route-view .wos-tabs,
+  .mh-segments,
+  .mh-conversation-tabs,
+  .app-period-tabs {
+    background: var(--w-info-soft);
+  }
+  .app-routes .app-route-modes button[aria-pressed='true'],
+  .app-routes .wos-route-view .wos-tabs button[aria-pressed='true'],
+  .mh-segments button[aria-pressed='true'],
+  .mh-conversation-tabs button[aria-pressed='true'],
+  .app-period-tabs button[aria-pressed='true'] {
+    background: var(--w-brand-blue);
+    color: var(--w-action-on);
+  }
+  .mh-screen .mh-customer-hub .mh-row-icon,
+  .mh-customer-hub .mh-row-icon:has(svg),
+  .mh-screen .mh-contact-actions a:has(svg) svg {
+    background: var(--w-brand-blue);
+    color: var(--w-action-ink);
+  }
+  .mh-screen .mh-customer-hub .mh-row-icon:has(.lucide-wallet),
+  .mh-customer-hub .mh-row-icon:has(.lucide-wallet) {
+    background: var(--w-success-soft);
+    color: var(--w-success);
+  }
+  .app-home-periods button:focus-visible {
+    outline-color: var(--w-action);
+  }
   /* Liquid glass tab bar. Keep legacy keyboard-hide rules intact by not
      overriding display on the outer bar. Only the tab track changes layout. */
   .workspace .mobile-tabbar {
@@ -597,7 +645,7 @@
   }
   @media (prefers-reduced-transparency: reduce) {
     .workspace .mobile-tabbar {
-      background: var(--w-surface);
+      background: var(--w-brand-blue);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
