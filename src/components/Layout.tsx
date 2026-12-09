@@ -13,10 +13,13 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import { groups, modules } from '../config/navigation'
+declare const __WOS_BUILD_SHA__: string
+const runningCommit = /^[a-f0-9]{40}$/.test(__WOS_BUILD_SHA__) ? __WOS_BUILD_SHA__ : ''
 type CommitInfo = { sha: string; message: string; date: string }
 function LatestCommit() {
   const [commit, setCommit] = useState<CommitInfo | null>(null)
   const [unavailable, setUnavailable] = useState(false)
+  const [checkedAt,setCheckedAt]=useState('')
   useEffect(() => {
     let active = true
     const controller = new AbortController()
@@ -29,6 +32,7 @@ function LatestCommit() {
         if (active) {
           setCommit({ sha: data.sha, message: data.commit.message.split('\n')[0], date: data.commit.committer?.date || '' })
           setUnavailable(false)
+          setCheckedAt(new Date().toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'}))
         }
       } catch {
         if (active) setUnavailable(true)
@@ -40,9 +44,9 @@ function LatestCommit() {
   }, [])
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 24px', fontSize: 11, color: '#565c5d', borderBottom: '1px solid #dde2e4', background: '#f8fafb', minWidth: 0 }}>
-      <span style={{ flexShrink: 0, fontWeight: 600 }}>Latest main commit</span>
+      <span style={{flexShrink:0,fontWeight:600}}>Running build {runningCommit ? runningCommit.slice(0,7) : 'unknown'}</span><span style={{flexShrink:0,color:'#657478'}}>· Latest main</span>
       {commit ? <a href={'https://github.com/joshfrasershaw/WhitfieldOS/commit/' + commit.sha} target="_blank" rel="noreferrer" title={commit.message} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#315879' }}>{commit.sha.slice(0,7)} · {commit.message}</a> : <span>{unavailable ? 'Unavailable' : 'Checking…'}</span>}
-      {commit && <span style={{ flexShrink: 0, marginLeft: 'auto' }}>{unavailable ? 'Last known · refresh failed' : commit.date ? new Date(commit.date).toLocaleString('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</span>}
+      <span style={{flexShrink:0,marginLeft:'auto'}}>{unavailable?'GitHub check failed':commit&&runningCommit?commit.sha===runningCommit?'Up to date':'Newer code on main · reload after deployment':'Build not verified'}{checkedAt?' · Checked '+checkedAt:''}</span>
     </div>
   )
 }
