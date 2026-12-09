@@ -1,4 +1,4 @@
-import { distanceKm, optimiseRoute } from './routing'
+import { distanceKm } from './routing'
 import type { Coordinate, PostcodePoint } from './routing'
 
 export type GeographicStop = Coordinate & { fixed: boolean; completed: boolean; approximate: boolean; detail: string }
@@ -10,17 +10,33 @@ export function routeLength(stops: PostcodePoint[]) {
 export function suggestGeographicOrder(stops: GeographicStop[]) {
   if (stops.length < 3) return [...stops]
   const next = [...stops]
-  // Use first and last diary locations as assumed endpoints, unless the operator changes the diary.
-  let i = 1
-  while (i < next.length - 1) {
-    if (next[i].fixed || next[i].completed) { i++; continue }
-    let end = i
-    while (end < next.length - 1 && !next[end].fixed && !next[end].completed) end++
-    const block = next.slice(i, end)
-    const ordered = optimiseRoute(next[i - 1], next[end], block)
-    const lookup = new Map(block.map(s => [s.id, s]))
-    next.splice(i, block.length, ...ordered.map(s => lookup.get(s.id)!))
-    i = end
+  // Improve the open path without assuming a depot. Fixed/completed visits
+  // remain at their original indices and cannot be crossed by a flexible visit.
+  for(let pass=0;pass<12 && next.length<=50;pass++){
+    let changed=false
+    let i=0
+    while(i<next.length){
+      if(next[i].fixed||next[i].completed){i++;continue}
+      let end=i
+      while(end<next.length&&!next[end].fixed&&!next[end].completed)end++
+      let best=routeLength(next)
+      for(let from=i;from<end;from++){
+        for(let to=i;to<end;to++){
+          if(from===to)continue
+          const trial=[...next]
+          const [stop]=trial.splice(from,1)
+          trial.splice(to,0,stop)
+          const length=routeLength(trial)
+          if(length<best-0.000001){
+            next.splice(0,next.length,...trial)
+            best=length
+            changed=true
+          }
+        }
+      }
+      i=end
+    }
+    if(!changed)break
   }
   return routeLength(next) <= routeLength(stops) + 0.000001 ? next : [...stops]
 }
