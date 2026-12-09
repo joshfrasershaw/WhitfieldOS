@@ -644,10 +644,13 @@ export function EngineerDiary() {
   const navigate = useNavigate()
   function selectView(v: 'list' | 'calendar' | 'map') {
     setView(v)
-    const params=new URLSearchParams(location.search)
-    if(params.has('view')){
+    const params = new URLSearchParams(location.search)
+    if (params.has('view')) {
       params.delete('view')
-      navigate({pathname:location.pathname,search:params.toString()},{replace:true,state:location.state})
+      navigate(
+        { pathname: location.pathname, search: params.toString() },
+        { replace: true, state: location.state },
+      )
     }
   }
   return (

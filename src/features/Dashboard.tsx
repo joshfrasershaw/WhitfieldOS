@@ -84,7 +84,9 @@ export default function Dashboard() {
   const now = new Date()
   const today = londonDay()
   const [selectedDate, setSelectedDate] = useViewState('home.date', londonDay)
-  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 800px)').matches)
+  const [mobile, setMobile] = useState(
+    () => window.matchMedia('(max-width: 800px)').matches,
+  )
   useEffect(() => {
     const media = window.matchMedia('(max-width: 800px)')
     const change = () => setMobile(media.matches)
@@ -92,11 +94,18 @@ export default function Dashboard() {
     return () => media.removeEventListener('change', change)
   }, [])
   const date = mobile ? selectedDate : today
-  const dateTitle = date === today ? 'Today' : date === shiftDay(today,-1) ? 'Yesterday' : date === shiftDay(today,1) ? 'Tomorrow' : 'Daily overview'
-  const touch = useRef<{x:number;y:number}|null>(null)
-  const dateQuery = '?date='+date
-  const diaryLink = '/diary/all'+dateQuery
-  const revenueLink = '/revenue-performance'+dateQuery
+  const dateTitle =
+    date === today
+      ? 'Today'
+      : date === shiftDay(today, -1)
+        ? 'Yesterday'
+        : date === shiftDay(today, 1)
+          ? 'Tomorrow'
+          : 'Daily overview'
+  const touch = useRef<{ x: number; y: number } | null>(null)
+  const dateQuery = '?date=' + date
+  const diaryLink = '/diary/all' + dateQuery
+  const revenueLink = '/revenue-performance' + dateQuery
   const { data, loading, enriching, error } = useDispatchData(date, date)
   const summary = bookedSummary(data, date, date)
   const [commercial, setCommercial] = useState<{
@@ -116,7 +125,18 @@ export default function Dashboard() {
     const controller = new AbortController()
     const update = (patch: Partial<typeof commercial>) => {
       if (!controller.signal.aborted)
-        setCommercial((previous) => ({ ...(previous.day===date?previous:{quotes:null,quoteStatus:'Loading',month:null,monthStatus:'Loading'}), ...patch, day: date }))
+        setCommercial((previous) => ({
+          ...(previous.day === date
+            ? previous
+            : {
+                quotes: null,
+                quoteStatus: 'Loading',
+                month: null,
+                monthStatus: 'Loading',
+              }),
+          ...patch,
+          day: date,
+        }))
     }
     async function counts() {
       try {
@@ -160,7 +180,7 @@ export default function Dashboard() {
         update({ month: null, monthStatus: 'Open Revenue to load' })
       }
     }
-    if(date===today) void counts()
+    if (date === today) void counts()
     void month()
     return () => controller.abort()
   }, [date, today])
@@ -173,7 +193,7 @@ export default function Dashboard() {
     !!data &&
     !data.scheduleError &&
     !(data.pendingJobIds || []).length &&
-    !(data.errors || []).some(e=>!jobs.has(e.id)) &&
+    !(data.errors || []).some((e) => !jobs.has(e.id)) &&
     !loading &&
     !enriching &&
     (data.activities || []).every((a) => jobs.has(a.jobId))
@@ -190,9 +210,28 @@ export default function Dashboard() {
       ).size
     : null
   const connected = !!data && !data.scheduleError
-  const average = summary.complete && !loading && !enriching && summary.total !== null && summary.count > 0 ? Math.round(summary.total / summary.count) : null
+  const average =
+    summary.complete &&
+    !loading &&
+    !enriching &&
+    summary.total !== null &&
+    summary.count > 0
+      ? Math.round(summary.total / summary.count)
+      : null
   const engineers = visibleStaff(data?.staff || [], loadDiaryPreferences())
-  const remainingFor = (id:string) => resolved && !data?.staffError ? new Set(work.filter(a=>{const job=jobs.get(a.jobId);return a.staffId===id && isJob(job) && job.status==='Work Order'}).map(a=>a.jobId)).size : null
+  const remainingFor = (id: string) =>
+    resolved && !data?.staffError
+      ? new Set(
+          work
+            .filter((a) => {
+              const job = jobs.get(a.jobId)
+              return (
+                a.staffId === id && isJob(job) && job.status === 'Work Order'
+              )
+            })
+            .map((a) => a.jobId),
+        ).size
+      : null
   const current =
     commercial.day === date
       ? commercial
@@ -241,33 +280,182 @@ export default function Dashboard() {
     <>
       <div className="mobile-dashboard app-daily-home">
         <header className="app-section-heading app-home-heading">
-          <div><h1>{dateTitle}</h1><p>{new Date(date+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</p></div>
-          <span className="app-source" role="status">{loading||enriching?'Updating…':connected?'ServiceM8':'Data unavailable'}</span>
+          <div>
+            <h1>{dateTitle}</h1>
+            <p>
+              {new Date(date + 'T12:00:00Z').toLocaleDateString('en-GB', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+                timeZone: 'UTC',
+              })}
+            </p>
+          </div>
+          <span className="app-source" role="status">
+            {loading || enriching
+              ? 'Updating…'
+              : connected
+                ? 'ServiceM8'
+                : 'Data unavailable'}
+          </span>
         </header>
-        <div className="app-home-date" aria-label="Daily reporting date" onTouchStart={e=>{touch.current={x:e.touches[0].clientX,y:e.touches[0].clientY}}} onTouchCancel={()=>{touch.current=null}} onTouchEnd={e=>{const start=touch.current;touch.current=null;if(!start)return;const dx=e.changedTouches[0].clientX-start.x,dy=e.changedTouches[0].clientY-start.y;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)setSelectedDate(d=>shiftDay(d,dx<0?1:-1))}}>
-          <button type="button" aria-label="Previous day" onClick={()=>setSelectedDate(d=>shiftDay(d,-1))}><ChevronLeft size={22}/></button>
-          <label className="app-home-date-picker"><CalendarDays size={18}/><span>{new Date(date+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}</span><input type="date" aria-label="Home reporting date" value={date} onChange={e=>{if(e.target.value)setSelectedDate(e.target.value)}}/></label>
-          <button type="button" aria-label="Next day" onClick={()=>setSelectedDate(d=>shiftDay(d,1))}><ChevronRight size={22}/></button>
-          <button type="button" className="app-home-today" onClick={()=>setSelectedDate(today)}>Today</button>
+        <div
+          className="app-home-date"
+          aria-label="Daily reporting date"
+          onTouchStart={(e) => {
+            touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }
+          }}
+          onTouchCancel={() => {
+            touch.current = null
+          }}
+          onTouchEnd={(e) => {
+            const start = touch.current
+            touch.current = null
+            if (!start) return
+            const dx = e.changedTouches[0].clientX - start.x,
+              dy = e.changedTouches[0].clientY - start.y
+            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5)
+              setSelectedDate((d) => shiftDay(d, dx < 0 ? 1 : -1))
+          }}
+        >
+          <button
+            type="button"
+            aria-label="Previous day"
+            onClick={() => setSelectedDate((d) => shiftDay(d, -1))}
+          >
+            <ChevronLeft size={22} />
+          </button>
+          <label className="app-home-date-picker">
+            <CalendarDays size={18} />
+            <span>
+              {new Date(date + 'T12:00:00Z').toLocaleDateString('en-GB', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                timeZone: 'UTC',
+              })}
+            </span>
+            <input
+              type="date"
+              aria-label="Home reporting date"
+              value={date}
+              onChange={(e) => {
+                if (e.target.value) setSelectedDate(e.target.value)
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            aria-label="Next day"
+            onClick={() => setSelectedDate((d) => shiftDay(d, 1))}
+          >
+            <ChevronRight size={22} />
+          </button>
+          <button
+            type="button"
+            className="app-home-today"
+            onClick={() => setSelectedDate(today)}
+          >
+            Today
+          </button>
         </div>
-        <section className="app-surface app-today-summary" aria-label="Daily business performance">
+        <section
+          className="app-surface app-today-summary"
+          aria-label="Daily business performance"
+        >
           <Link className="app-revenue-hero" to={revenueLink}>
-            <span>{date<today?'Booked revenue':'Expected revenue'} <small>ex VAT</small></span>
+            <span>
+              {date < today ? 'Booked revenue' : 'Expected revenue'}{' '}
+              <small>ex VAT</small>
+            </span>
             <strong>{liveValue('Expected Revenue Today')}</strong>
-            <small>{liveStatus('Expected Revenue Today')} · completion-day value <ChevronRight size={17}/></small>
+            <small>
+              {liveStatus('Expected Revenue Today')} · completion-day value{' '}
+              <ChevronRight size={17} />
+            </small>
           </Link>
           <div className="app-today-stats">
-            <Link to={diaryLink}><span>Scheduled jobs</span><strong>{liveValue('Jobs Scheduled Today')}</strong><small>Distinct jobs</small></Link>
-            <Link to={revenueLink}><span>Average job value</span><strong>{money(average)}</strong><small>{average!==null && summary.count!==activeCount ? summary.count+' completion-day jobs' : 'Ex VAT · per job'}</small></Link>
+            <Link to={diaryLink}>
+              <span>Scheduled jobs</span>
+              <strong>{liveValue('Jobs Scheduled Today')}</strong>
+              <small>Distinct jobs</small>
+            </Link>
+            <Link to={revenueLink}>
+              <span>Average job value</span>
+              <strong>{money(average)}</strong>
+              <small>
+                {average !== null && summary.count !== activeCount
+                  ? summary.count + ' completion-day jobs'
+                  : 'Ex VAT · per job'}
+              </small>
+            </Link>
           </div>
-          <div className="app-home-remaining-heading"><span>Jobs remaining</span><small>{remainingCount===null?'Unavailable':date<today?'Current job status':remainingCount===0?'All work orders complete':remainingCount+' outstanding'}</small></div>
+          <div className="app-home-remaining-heading">
+            <span>Jobs remaining</span>
+            <small>
+              {remainingCount === null
+                ? 'Unavailable'
+                : date < today
+                  ? 'Current job status'
+                  : remainingCount === 0
+                    ? 'All work orders complete'
+                    : remainingCount + ' outstanding'}
+            </small>
+          </div>
           <div className="app-home-engineers">
-          {engineers.map(s=>{const n=remainingFor(s.id);return <Link key={s.id} to={'/diary/'+s.id+dateQuery} state={{mhFrom:true}}><span>{engineerName(s.name).split(' ')[0]||s.name}</span><strong className={n===null?'':n===0?'is-complete':'is-outstanding'}>{n===null?'—':n}</strong><small>{n===null?'Unavailable':n===0?'None remaining':'Remaining'}</small></Link>})}
-          {!engineers.length&&<p className="app-list-empty">{loading?'Loading engineers…':'Engineer data unavailable or hidden'}</p>}
+            {engineers.map((s) => {
+              const n = remainingFor(s.id)
+              return (
+                <Link
+                  key={s.id}
+                  to={'/diary/' + s.id + dateQuery}
+                  state={{ mhFrom: true }}
+                >
+                  <span>{engineerName(s.name).split(' ')[0] || s.name}</span>
+                  <strong
+                    className={
+                      n === null
+                        ? ''
+                        : n === 0
+                          ? 'is-complete'
+                          : 'is-outstanding'
+                    }
+                  >
+                    {n === null ? '—' : n}
+                  </strong>
+                  <small>
+                    {n === null
+                      ? 'Unavailable'
+                      : n === 0
+                        ? 'None remaining'
+                        : 'Remaining'}
+                  </small>
+                </Link>
+              )
+            })}
+            {!engineers.length && (
+              <p className="app-list-empty">
+                {loading
+                  ? 'Loading engineers…'
+                  : 'Engineer data unavailable or hidden'}
+              </p>
+            )}
           </div>
         </section>
-        {date<today&&<p className="app-home-note">Historical diary and billing as currently recorded in ServiceM8, not an archived end-of-day snapshot.</p>}
-        {error&&<p className="app-home-note app-home-error" role="status">{error.includes('429')||error.includes('limit')?'ServiceM8 is limiting requests. Some figures may be unavailable.':'Some diary information is unavailable.'}</p>}
+        {date < today && (
+          <p className="app-home-note">
+            Historical diary and billing as currently recorded in ServiceM8, not
+            an archived end-of-day snapshot.
+          </p>
+        )}
+        {error && (
+          <p className="app-home-note app-home-error" role="status">
+            {error.includes('429') || error.includes('limit')
+              ? 'ServiceM8 is limiting requests. Some figures may be unavailable.'
+              : 'Some diary information is unavailable.'}
+          </p>
+        )}
         <section aria-label="Quick actions">
           <h2 className="app-section-label">Quick actions</h2>
           <div className="app-quick-actions">
@@ -290,17 +478,24 @@ export default function Dashboard() {
           <h2 className="app-section-label">Commercial</h2>
           <div className="app-surface app-list">
             {kpis
-              .filter((k) =>
-                (date===today || k.title==='Revenue — Month to Date') && [
-                  'Revenue — Month to Date',
-                  'Outstanding Quotations',
-                  'New Enquiries',
-                  'Upcoming Service Renewals',
-                ].includes(k.title),
+              .filter(
+                (k) =>
+                  (date === today || k.title === 'Revenue — Month to Date') &&
+                  [
+                    'Revenue — Month to Date',
+                    'Outstanding Quotations',
+                    'New Enquiries',
+                    'Upcoming Service Renewals',
+                  ].includes(k.title),
               )
               .map((k) => (
                 <Link
-                  className={'app-list-row '+(k.title==='Outstanding Quotations'?'app-home-quote':'')}
+                  className={
+                    'app-list-row ' +
+                    (k.title === 'Outstanding Quotations'
+                      ? 'app-home-quote'
+                      : '')
+                  }
                   key={k.title}
                   to={
                     k.title === 'Revenue — Month to Date'
@@ -321,7 +516,13 @@ export default function Dashboard() {
         </section>
         <section aria-label="Selected day jobs">
           <div className="app-section-heading">
-            <h2 className="app-section-label">{dateTitle==='Today'?'Today’s jobs':dateTitle==='Yesterday'?'Yesterday’s jobs':'Scheduled jobs'}</h2>
+            <h2 className="app-section-label">
+              {dateTitle === 'Today'
+                ? 'Today’s jobs'
+                : dateTitle === 'Yesterday'
+                  ? 'Yesterday’s jobs'
+                  : 'Scheduled jobs'}
+            </h2>
             <Link to={diaryLink}>
               View diary <ChevronRight size={15} />
             </Link>
@@ -335,11 +536,22 @@ export default function Dashboard() {
                 return (
                   <Link
                     className="app-list-row app-diary-preview"
-                    to={isJob(job)?"/records/job/"+job.id:diaryLink}
-                    state={{mhFrom:true}}
+                    to={isJob(job) ? '/records/job/' + job.id : diaryLink}
+                    state={{ mhFrom: true }}
                     key={a.id}
                   >
-                    <div className="app-home-job-time"><span className={"app-home-status "+markerStatus(isJob(job)?job.status:undefined).className}>{markerStatus(isJob(job)?job.status:undefined).code}</span><b>{timeLabel(a.start)}</b></div>
+                    <div className="app-home-job-time">
+                      <span
+                        className={
+                          'app-home-status ' +
+                          markerStatus(isJob(job) ? job.status : undefined)
+                            .className
+                        }
+                      >
+                        {markerStatus(isJob(job) ? job.status : undefined).code}
+                      </span>
+                      <b>{timeLabel(a.start)}</b>
+                    </div>
                     <span>
                       <strong>
                         {isJob(job)
