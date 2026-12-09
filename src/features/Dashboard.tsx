@@ -25,6 +25,7 @@ import {
   Plug,
   Check,
   ClipboardCheck,
+  Route,
 } from 'lucide-react'
 import { Panel, Empty, PageHeader } from '../components/ui'
 import {
@@ -125,7 +126,7 @@ export default function Dashboard() {
     const timer = window.setTimeout(() => {
       if (!controller.signal.aborted) setComparison({key:reportKey,result:null})
       controller.abort()
-    }, 45000)
+    }, period === 'day' ? 45000 : 150000)
     async function run() {
       try {
         const params = new URLSearchParams({date:reportDate,period})
@@ -430,7 +431,7 @@ export default function Dashboard() {
             <Link to={diaryLink}>
               <span>Scheduled jobs</span>
               <strong>{liveValue('Jobs Scheduled Today')}</strong>
-              <small>{activeCount === null ? 'Unavailable' : activeCount === 1 ? '1 job' : activeCount + ' jobs'}</small>
+              {activeCount === null && <small>Unavailable</small>}
             </Link>
             <Link to={revenueLink}>
               <span>Average job value</span>
