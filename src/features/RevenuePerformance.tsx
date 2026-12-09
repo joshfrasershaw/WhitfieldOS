@@ -1,0 +1,82 @@
+import {useEffect,useState} from 'react'
+import { RefreshCw, Copy } from 'lucide-react'
+import {bookedSummary,comparableDay,dayLabel,londonDay,monday,money,shiftDay,useDispatchData,usePlanningTarget,workingDays} from '../lib/dispatchData'
+import {futureUninvoiced,growthPercent,invoiceTotal,loadInvoices,weeklyMetrics} from '../lib/revenue'
+import type {InvoiceWindow} from '../lib/revenue'
+import './dispatch.css'
+const percent=(n:number|null)=>n===null?'—':(n>0?'+':'')+n.toFixed(1)+'%'
+type Windows={current:InvoiceWindow|null;prior:InvoiceWindow|null;last:InvoiceWindow|null;error:string;key:string;loading:boolean}
+export default function RevenuePerformance(){
+  const [date,setDate]=useState(londonDay)
+  const [target,setTarget]=usePlanningTarget()
+  const [growth,setGrowth]=useState('')
+  const [revision,setRevision]=useState(0)
+  const [forward,setForward]=useState(0)
+  const [copied,setCopied]=useState(false)
+  const start=monday(date),end=shiftDay(start,6),priorStart=comparableDay(start),priorEnd=comparableDay(end)
+  const cutoff=date<londonDay()?date:londonDay()<start?start:londonDay()
+  const queryKey=start+'|'+cutoff+'|'+revision
+  const schedule=useDispatchData(start,end)
+  const futureStart=shiftDay(date,1)
+  const nextDays=workingDays(futureStart,shiftDay(futureStart,30))
+  const futureEnd=nextDays[Math.max(0,forward-1)]||futureStart
+  const outlook=useDispatchData(futureStart,futureEnd,forward>0)
+  const [windows,setWindows]=useState<Windows>({current:null,prior:null,last:null,error:'',key:'',loading:true})
+  useEffect(()=>{
+    const c=new AbortController()
+    const timeout=window.setTimeout(()=>{if(!c.signal.aborted){setWindows(w=>w.key===queryKey?{...w,loading:false,error:'Invoice retrieval timed out'}:{current:null,prior:null,last:null,error:'Invoice retrieval timed out',key:queryKey,loading:false});c.abort()}},120000)
+    const run=async()=>{
+      let current:InvoiceWindow|null=null,prior:InvoiceWindow|null=null,last:InvoiceWindow|null=null
+      const issues:string[]=[]
+      try{
+        for(const part of ['current','prior','last'] as const){
+          if(c.signal.aborted)return
+          try{
+            const result=part==='current'?await loadInvoices(start,cutoff,c.signal):part==='prior'?await loadInvoices(priorStart,priorEnd,c.signal):await loadInvoices(shiftDay(start,-7),shiftDay(start,-1),c.signal)
+            if(part==='current')current=result;else if(part==='prior')prior=result;else last=result
+            if(result.error)issues.push(part+': '+result.error)
+          }catch(e){if(c.signal.aborted)return;issues.push(part+': '+(e instanceof Error?e.message:'Unavailable'))}
+          if(!c.signal.aborted)setWindows({current,prior,last,error:issues.join(' · '),key:queryKey,loading:true})
+          if(issues.some(s=>s.includes('429')||s.includes('rate limit')))break
+        }
+        if(!c.signal.aborted)setWindows({current,prior,last,error:issues.join(' · '),key:queryKey,loading:false})
+      }finally{window.clearTimeout(timeout)}
+    }
+    void run();return()=>{c.abort();window.clearTimeout(timeout)}
+  },[queryKey,start,cutoff,priorStart,priorEnd])
+  const w=windows.key===queryKey?windows:{current:null,prior:null,last:null,error:'',key:queryKey,loading:true}
+  const daily=bookedSummary(schedule.data,date,date)
+  const actual=invoiceTotal(w.current,start,cutoff)
+  const prior=invoiceTotal(w.prior,priorStart,priorEnd)
+  const dailyPrior=invoiceTotal(w.prior,comparableDay(date),comparableDay(date))
+  const priorWtd=invoiceTotal(w.prior,priorStart,comparableDay(cutoff))
+  const last=invoiceTotal(w.last,shiftDay(start,-7),shiftDay(start,-1))
+  const remaining=w.current?futureUninvoiced(schedule.data,start,end,new Set(w.current.rows.map(r=>r.id))):null
+  const configured=growth.trim()!==''&&Number.isFinite(Number(growth))?Math.max(-100,Math.min(1000,Number(growth))):null
+  const weekly=weeklyMetrics(actual,remaining,prior,configured)
+  const dailyGrowth=growthPercent(daily.total,dailyPrior)
+  const plan=workingDays(date,date).length*Math.round(target*100)
+  const future=bookedSummary(outlook.data,futureStart,futureEnd)
+  const forwardTarget=workingDays(futureStart,futureEnd).length*Math.round(target*100)
+  const report=[
+    'Revenue briefing — '+dayLabel(date)+' '+date.slice(0,4)+' (ex VAT)',
+    'Scheduled completion-day billing: '+money(daily.total)+'; planning target '+money(plan)+'.',
+    'Equivalent weekday '+comparableDay(date)+': '+money(dailyPrior)+' invoice-dated billing; forecast comparison '+percent(dailyGrowth)+'.',
+    'Week-to-date invoice-dated billing: '+money(actual)+'; remaining uninvoiced scheduled work: '+money(remaining)+'.',
+    'Forecast weekly close: '+money(weekly.forecast)+'; prior-year comparable week: '+money(prior)+'.',
+    'Growth target: '+money(weekly.target)+'; additional unbooked requirement: '+money(weekly.required)+'.',
+    weekly.required!==null&&weekly.required>0?'Review accepted unscheduled work, quotation follow-up, cancellations and capacity for the remaining and forward trading days.':'Review forward bookings and protect profitable delivery; do not force same-day sales.',
+    daily.total===null||weekly.forecast===null?'Some data is missing or still loading; do not treat unavailable figures as zero.':'Operational billing forecast, not reconciled accounting revenue.',
+  ].join('\n')
+  const metric=(label:string,value:string,detail:string)=><div><small>{label}</small><strong>{value}</strong><span>{detail}</span></div>
+  return <section className="wos-revenue"><header className="wos-heading"><div><h1>Revenue Performance</h1><p>Booked work, trading targets and forward commercial performance · ex VAT</p></div><button className="wos-control" onClick={()=>{schedule.reload();setRevision(n=>n+1);setCopied(false)}}><RefreshCw size={16}/> Refresh</button></header>
+  <div className="wos-toolbar" style={{borderRadius:8,marginBottom:14}}><label>Reporting date <input aria-label="Reporting date" type="date" max={londonDay()} value={date} onChange={e=>{if(e.target.value&&e.target.value<=londonDay())setDate(e.target.value)}}/></label><label>Daily planning target £ <input aria-label="Daily planning target" type="number" min={0} max={1000000} value={target} onChange={e=>setTarget(Number(e.target.value))}/></label><label>Weekly growth target % <input aria-label="Weekly growth target" type="number" min={-100} max={1000} placeholder="Not set" value={growth} onChange={e=>setGrowth(e.target.value)}/></label></div>
+  <p className="wos-help" role="status">{schedule.loading||schedule.enriching||w.loading?'Retrieving schedule and invoice billing…':'Reporting data retrieved where available.'} {schedule.error} {schedule.data?.scheduleError} {w.error}</p>
+  <div className="wos-kpis">{metric('Expected booked value today',money(daily.total),daily.complete?'Completion-day attribution':daily.unknown+' unresolved records')}{metric('Daily planning target',money(plan),'Weekday benchmark')}{metric('Daily planning variance',money(daily.total===null?null:daily.total-plan),'Booked less target')}{metric('Equivalent weekday growth',percent(dailyGrowth),comparableDay(date)+' · invoice-date comparison')}</div>
+  <div className="wos-kpis">{metric('Weekly closing forecast',money(weekly.forecast),'Invoice-dated actual + uninvoiced scheduled work')}{metric('Weekly growth target',money(weekly.target),configured===null?'Set growth target above':configured+'% against comparable week')}{metric('Additional unbooked revenue needed',money(weekly.required),'Gap beyond existing forecast')}{metric('Forecast growth',percent(weekly.forecastGrowth),'Against 52-week earlier baseline')}</div>
+  <section className="wos-report-panel"><h2>Trading week · {dayLabel(start)}–{dayLabel(end)}</h2><table><thead><tr><th>Measure</th><th>Ex VAT</th></tr></thead><tbody>{[['Invoice-dated billing to date',money(actual)],['Equivalent elapsed weekdays last year',money(priorWtd)],['Remaining scheduled uninvoiced value',money(remaining)],['Prior-year comparable full week',money(prior)],['Last week invoice-dated billing',money(last)],['Revenue required from all sources',money(weekly.remainingRequired)]].map(([label,value])=><tr key={label}><td>{label}</td><td><strong>{value}</strong></td></tr>)}</tbody></table><p className="wos-help">52-week weekday alignment; Christmas, bank holidays and 53-week trading-year exceptions require an agreed trading calendar. Invoice date can be populated at completion; totals use current billing lines and are not reconciled to Xero or credit notes. Pre-invoiced jobs are excluded from the remaining forecast to prevent duplication; staged invoices require reconciliation.</p></section>
+  <section className="wos-report-panel"><h2>Daily booked revenue</h2><table><thead><tr><th>Date</th><th>Booked</th><th>Target</th><th>Gap</th></tr></thead><tbody>{Array.from({length:7},(_,i)=>shiftDay(start,i)).map(d=>{const sum=bookedSummary(schedule.data,d,d);const p=workingDays(d,d).length*Math.round(target*100);return <tr key={d}><td>{dayLabel(d)}</td><td>{money(sum.total)}</td><td>{money(p)}</td><td>{money(sum.total===null?null:sum.total-p)}</td></tr>})}</tbody></table></section>
+  <section className="wos-report-panel"><h2>Forward bookings</h2><div style={{display:'flex',gap:8,flexWrap:'wrap'}}>{[5,10,20].map(n=><button key={n} className="wos-control" aria-pressed={forward===n} onClick={()=>setForward(n)}>Next {n} working days</button>)}</div>{forward>0?<p>{outlook.loading||outlook.enriching?'Loading forward bookings…':money(future.total)+' booked against '+money(forwardTarget)+' target. '+(future.complete?'Shortfall '+money(Math.max(0,forwardTarget-future.known)):future.unknown+' unresolved records.')} {outlook.error}</p>:<p className="wos-help">Choose a horizon to retrieve future work without unnecessary upstream requests.</p>}</section>
+  <section className="wos-report-panel"><div className="wos-detail-title"><h2>Management briefing for George</h2><button className="wos-control" onClick={async()=>{try{await navigator.clipboard.writeText(report);setCopied(true)}catch{setCopied(false)}}}><Copy size={16}/> {copied?'Copied':'Copy briefing'}</button></div><textarea readOnly aria-label="Daily management briefing" value={report}/></section>
+  </section>
+}
