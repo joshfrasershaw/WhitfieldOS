@@ -32,7 +32,10 @@ interface Job {
 }
 
 export default function RoutePlanner() {
-  const [mode, setMode] = useViewState<'diary' | 'manual'>('routes.mode','diary')
+  const [mode, setMode] = useViewState<'diary' | 'manual'>(
+    'routes.mode',
+    'diary',
+  )
   return (
     <>
       <PageHeader

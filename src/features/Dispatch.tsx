@@ -15,7 +15,15 @@ import {
 } from 'lucide-react'
 import DispatchMap from './DispatchMap'
 import AdaptiveSheet from '../components/AdaptiveSheet'
-import { defaultVisible, orderedStaff, visibleStaff, moveStaff, loadDiaryPreferences, saveDiaryPreferences, emptyPreferences } from '../lib/diaryPreferences'
+import {
+  defaultVisible,
+  orderedStaff,
+  visibleStaff,
+  moveStaff,
+  loadDiaryPreferences,
+  saveDiaryPreferences,
+  emptyPreferences,
+} from '../lib/diaryPreferences'
 import type { DiaryPreferences } from '../lib/diaryPreferences'
 import { engineerName } from '../lib/dispatchMap'
 import type { MapMarker } from './DispatchMap'
@@ -98,11 +106,14 @@ function JobCard({
 export default function Dispatch() {
   const [start, setStart] = useViewState('diary.date', londonDay)
   const [days, setDays] = useViewState('diary.days', 1)
-  const [staffId, setStaffId] = useViewState('diary.staff','')
-  const [preferences,setPreferences] = useState(loadDiaryPreferences)
-  const [editingStaff,setEditingStaff] = useState(false)
-  const [preferenceError,setPreferenceError] = useState(false)
-  const [mobileTimeline,setMobileTimeline] = useViewState('diary.timeline',false)
+  const [staffId, setStaffId] = useViewState('diary.staff', '')
+  const [preferences, setPreferences] = useState(loadDiaryPreferences)
+  const [editingStaff, setEditingStaff] = useState(false)
+  const [preferenceError, setPreferenceError] = useState(false)
+  const [mobileTimeline, setMobileTimeline] = useViewState(
+    'diary.timeline',
+    false,
+  )
   function changePreferences(next: DiaryPreferences) {
     setPreferences(next)
     setPreferenceError(!saveDiaryPreferences(next))
@@ -110,10 +121,21 @@ export default function Dispatch() {
     setSelected('')
   }
   const location = useLocation()
-  const [rememberedView, setView] = useViewState<'schedule' | 'map'>('diary.view','schedule')
-  const view = new URLSearchParams(location.search).get('view') === 'map' ? 'map' : new URLSearchParams(location.search).get('view') === 'schedule' ? 'schedule' : rememberedView
+  const [rememberedView, setView] = useViewState<'schedule' | 'map'>(
+    'diary.view',
+    'schedule',
+  )
+  const view =
+    new URLSearchParams(location.search).get('view') === 'map'
+      ? 'map'
+      : new URLSearchParams(location.search).get('view') === 'schedule'
+        ? 'schedule'
+        : rememberedView
   const navigate = useNavigate()
-  function switchView(next: 'schedule' | 'map') { setView(next); if(location.search) navigate('/dispatch', {replace:true}) }
+  function switchView(next: 'schedule' | 'map') {
+    setView(next)
+    if (location.search) navigate('/dispatch', { replace: true })
+  }
   const [showList, setShowList] = useState(false)
   const [selected, setSelected] = useState('')
   const [liveStaff, setLiveStaff] = useState<{
@@ -140,14 +162,13 @@ export default function Dispatch() {
   const ordered = orderedStaff(allStaff, preferences)
   const visible = visibleStaff(allStaff, preferences)
   const staff = visible.filter((s) => !staffId || s.id === staffId)
-  const displayedIds = new Set(staff.map(s=>s.id))
+  const displayedIds = new Set(staff.map((s) => s.id))
   const mapStaff = staff.filter(
     (s) => !!s.point || data?.activities.some((a) => a.staffId === s.id),
   )
   const activities = (data?.activities || [])
     .filter(
-      (a) =>
-        displayedIds.has(a.staffId) && !jobMap.get(a.jobId)?.excluded,
+      (a) => displayedIds.has(a.staffId) && !jobMap.get(a.jobId)?.excluded,
     )
     .sort((a, b) => a.start.localeCompare(b.start))
   const jobFor = (id: string) => {
@@ -324,7 +345,37 @@ export default function Dispatch() {
           <span>{summary.unknown} unresolved billing/date records</span>
         </div>
       </div>
-      <div className="app-date-strip" aria-label="Select diary day">{Array.from({length:7},(_,i)=>shiftDay(start,i-3)).map(d=><button type="button" key={d} aria-pressed={d===start} aria-label={dayLabel(d)} onClick={()=>{setStart(d);setDays(1);setSelected('')}}><span>{new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',timeZone:'UTC'})}</span><strong>{Number(d.slice(-2))}</strong><small>{new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{month:'short',timeZone:'UTC'})}</small></button>)}</div>
+      <div className="app-date-strip" aria-label="Select diary day">
+        {Array.from({ length: 7 }, (_, i) => shiftDay(start, i - 3)).map(
+          (d) => (
+            <button
+              type="button"
+              key={d}
+              aria-pressed={d === start}
+              aria-label={dayLabel(d)}
+              onClick={() => {
+                setStart(d)
+                setDays(1)
+                setSelected('')
+              }}
+            >
+              <span>
+                {new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', {
+                  weekday: 'short',
+                  timeZone: 'UTC',
+                })}
+              </span>
+              <strong>{Number(d.slice(-2))}</strong>
+              <small>
+                {new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', {
+                  month: 'short',
+                  timeZone: 'UTC',
+                })}
+              </small>
+            </button>
+          ),
+        )}
+      </div>
       <div className="wos-toolbar">
         <div className="wos-tabs">
           <button
@@ -333,7 +384,10 @@ export default function Dispatch() {
           >
             <CalendarDays size={17} /> Calendar
           </button>
-          <button aria-pressed={view === 'map'} onClick={() => switchView('map')}>
+          <button
+            aria-pressed={view === 'map'}
+            onClick={() => switchView('map')}
+          >
             <MapPin size={17} /> Dispatch map
           </button>
         </div>
@@ -393,7 +447,14 @@ export default function Dispatch() {
             </option>
           ))}
         </select>
-        <button className="wos-control" aria-expanded={editingStaff} aria-controls="diary-engineers" onClick={()=>setEditingStaff(v=>!v)}><SlidersHorizontal size={16}/> Engineers</button>
+        <button
+          className="wos-control"
+          aria-expanded={editingStaff}
+          aria-controls="diary-engineers"
+          onClick={() => setEditingStaff((v) => !v)}
+        >
+          <SlidersHorizontal size={16} /> Engineers
+        </button>
         <button
           className="wos-control"
           aria-expanded={showList}
@@ -402,15 +463,90 @@ export default function Dispatch() {
           <List size={17} /> Upcoming jobs
         </button>
       </div>
-      {editingStaff && <section className="wos-engineer-settings" id="diary-engineers" aria-label="Engineer display preferences">
-        <header><div><h2>Engineer display</h2><p>Choose who appears in your diary and dispatch map. Use the arrows to set the order.</p></div><button className="wos-control icon" aria-label="Close engineer display" onClick={()=>setEditingStaff(false)}><X size={17}/></button></header>
-        {ordered.map((s,i)=><div className="wos-engineer-setting-row" key={s.id}>
-          <label><input type="checkbox" checked={preferences.visibility[s.id] ?? defaultVisible(s)} onChange={e=>changePreferences({...preferences,visibility:{...preferences.visibility,[s.id]:e.target.checked}})}/><span>{engineerName(s.name)||s.name}</span></label>
-          <button className="wos-control icon" aria-label={'Move '+s.name+' up'} disabled={i===0} onClick={()=>changePreferences(moveStaff(allStaff,preferences,s.id,-1))}><ChevronUp size={18}/></button>
-          <button className="wos-control icon" aria-label={'Move '+s.name+' down'} disabled={i===ordered.length-1} onClick={()=>changePreferences(moveStaff(allStaff,preferences,s.id,1))}><ChevronDown size={18}/></button>
-        </div>)}
-        <footer><small>{visible.length} of {ordered.length} visible · {preferenceError?'Could not save on this device':'Saved on this device'}</small><button className="wos-control" onClick={()=>changePreferences(emptyPreferences)}>Reset defaults</button><button className="wos-control" onClick={()=>setEditingStaff(false)}>Done</button></footer>
-      </section>}
+      {editingStaff && (
+        <section
+          className="wos-engineer-settings"
+          id="diary-engineers"
+          aria-label="Engineer display preferences"
+        >
+          <header>
+            <div>
+              <h2>Engineer display</h2>
+              <p>
+                Choose who appears in your diary and dispatch map. Use the
+                arrows to set the order.
+              </p>
+            </div>
+            <button
+              className="wos-control icon"
+              aria-label="Close engineer display"
+              onClick={() => setEditingStaff(false)}
+            >
+              <X size={17} />
+            </button>
+          </header>
+          {ordered.map((s, i) => (
+            <div className="wos-engineer-setting-row" key={s.id}>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={preferences.visibility[s.id] ?? defaultVisible(s)}
+                  onChange={(e) =>
+                    changePreferences({
+                      ...preferences,
+                      visibility: {
+                        ...preferences.visibility,
+                        [s.id]: e.target.checked,
+                      },
+                    })
+                  }
+                />
+                <span>{engineerName(s.name) || s.name}</span>
+              </label>
+              <button
+                className="wos-control icon"
+                aria-label={'Move ' + s.name + ' up'}
+                disabled={i === 0}
+                onClick={() =>
+                  changePreferences(moveStaff(allStaff, preferences, s.id, -1))
+                }
+              >
+                <ChevronUp size={18} />
+              </button>
+              <button
+                className="wos-control icon"
+                aria-label={'Move ' + s.name + ' down'}
+                disabled={i === ordered.length - 1}
+                onClick={() =>
+                  changePreferences(moveStaff(allStaff, preferences, s.id, 1))
+                }
+              >
+                <ChevronDown size={18} />
+              </button>
+            </div>
+          ))}
+          <footer>
+            <small>
+              {visible.length} of {ordered.length} visible ·{' '}
+              {preferenceError
+                ? 'Could not save on this device'
+                : 'Saved on this device'}
+            </small>
+            <button
+              className="wos-control"
+              onClick={() => changePreferences(emptyPreferences)}
+            >
+              Reset defaults
+            </button>
+            <button
+              className="wos-control"
+              onClick={() => setEditingStaff(false)}
+            >
+              Done
+            </button>
+          </footer>
+        </section>
+      )}
       <div className="wos-status" role="status">
         {loading
           ? 'Loading diary…'
@@ -464,101 +600,159 @@ export default function Dispatch() {
             </>
           ) : days === 1 ? (
             <>
-            <div className="wos-mobile-diary-switch"><span>{dayLabel(start)}</span><div className="wos-tabs"><button aria-pressed={!mobileTimeline} onClick={()=>setMobileTimeline(false)}>Agenda</button><button aria-pressed={mobileTimeline} onClick={()=>setMobileTimeline(true)}>Timeline</button></div></div>
-            <div className={'wos-mobile-agenda'+(mobileTimeline?' timeline-active':'')} aria-label="Engineer agenda">
-              {staff.map(s=>{const bookings=activities.filter(a=>a.staffId===s.id&&overlaps(a,start));return <section className="wos-agenda-group" key={s.id}><header><strong>{engineerName(s.name)||s.name}</strong><small>{bookings.length} {bookings.length===1?'job':'jobs'}</small></header>{bookings.length?bookings.map(a=><JobCard key={a.id} activity={a} job={jobFor(a.jobId)} onSelect={()=>selectJob(a.jobId)}/>):<p>No appointments booked</p>}</section>})}
-              {!staff.length&&<p className="wos-calendar-empty">{loading?'Loading diary…':'No visible engineers. Use Engineers to change your view.'}</p>}
-            </div>
-            <div
-              className={'wos-diary'+(mobileTimeline?' mobile-timeline-active':'')}
-              role="region"
-              aria-label="Time based engineer diary"
-              tabIndex={0}
-            >
-              <div className="wos-diary-head">
-                <div className="wos-engineer">{dayLabel(start)}</div>
-                <div className="wos-hours" style={{ width }}>
-                  {hours.map((h) => (
-                    <span key={h} style={{ left: percent(h * 60) + '%' }}>
-                      {String(h).padStart(2, '0')}:00
-                    </span>
-                  ))}
+              <div className="wos-mobile-diary-switch">
+                <span>{dayLabel(start)}</span>
+                <div className="wos-tabs">
+                  <button
+                    aria-pressed={!mobileTimeline}
+                    onClick={() => setMobileTimeline(false)}
+                  >
+                    Agenda
+                  </button>
+                  <button
+                    aria-pressed={mobileTimeline}
+                    onClick={() => setMobileTimeline(true)}
+                  >
+                    Timeline
+                  </button>
                 </div>
               </div>
-              {staff.map((s) => {
-                const bookings = activities
-                  .filter((a) => a.staffId === s.id && overlaps(a, start))
-                  .sort(
-                    (a, b) => period(a, start).begin - period(b, start).begin,
+              <div
+                className={
+                  'wos-mobile-agenda' +
+                  (mobileTimeline ? ' timeline-active' : '')
+                }
+                aria-label="Engineer agenda"
+              >
+                {staff.map((s) => {
+                  const bookings = activities.filter(
+                    (a) => a.staffId === s.id && overlaps(a, start),
                   )
-                const laneEnds: number[] = []
-                const layout = bookings.map((a) => {
-                  const p = period(a, start)
-                  let lane = laneEnds.findIndex((end) => end <= p.begin)
-                  if (lane < 0) lane = laneEnds.length
-                  laneEnds[lane] = p.end
-                  return { a, p, lane }
-                })
-                return (
-                  <div className="wos-diary-row" key={s.id}>
-                    <div className="wos-engineer">
-                      <strong>{engineerName(s.name)||s.name}</strong>
-                      <small>
-                        {bookings.length} appointment
-                        {bookings.length === 1 ? '' : 's'}
-                      </small>
-                    </div>
-                    <div
-                      className="wos-track"
-                      style={{
-                        width,
-                        height: Math.max(106, laneEnds.length * 88 + 16),
-                        backgroundSize: 90 + 'px 100%',
-                      }}
-                    >
-                      {start === londonDay() &&
-                        now >= fromHour * 60 &&
-                        now <= toHour * 60 && (
-                          <div
-                            className="wos-now"
-                            style={{ left: percent(now) + '%' }}
-                          />
-                        )}
-                      {layout.map(({ a, p, lane }) => (
-                        <div
-                          className="wos-booking"
-                          key={a.id}
-                          style={{
-                            left: percent(p.begin) + '%',
-                            width:
-                              Math.max(2, percent(p.end) - percent(p.begin)) +
-                              '%',
-                            top: 8 + lane * 88,
-                            height: 80,
-                          }}
-                        >
+                  return (
+                    <section className="wos-agenda-group" key={s.id}>
+                      <header>
+                        <strong>{engineerName(s.name) || s.name}</strong>
+                        <small>
+                          {bookings.length}{' '}
+                          {bookings.length === 1 ? 'job' : 'jobs'}
+                        </small>
+                      </header>
+                      {bookings.length ? (
+                        bookings.map((a) => (
                           <JobCard
+                            key={a.id}
                             activity={a}
                             job={jobFor(a.jobId)}
                             onSelect={() => selectJob(a.jobId)}
                           />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )
-              })}
-              {!staff.length && (
-                <div className="wos-calendar-empty">
-                  {' '}
-                  {loading
-                    ? 'Loading engineer diary…'
-                    : data?.scheduleError || error
-                      ? 'Bookings unavailable. The diary remains ready for connection.'
+                        ))
+                      ) : (
+                        <p>No appointments booked</p>
+                      )}
+                    </section>
+                  )
+                })}
+                {!staff.length && (
+                  <p className="wos-calendar-empty">
+                    {loading
+                      ? 'Loading diary…'
                       : 'No visible engineers. Use Engineers to change your view.'}
+                  </p>
+                )}
+              </div>
+              <div
+                className={
+                  'wos-diary' +
+                  (mobileTimeline ? ' mobile-timeline-active' : '')
+                }
+                role="region"
+                aria-label="Time based engineer diary"
+                tabIndex={0}
+              >
+                <div className="wos-diary-head">
+                  <div className="wos-engineer">{dayLabel(start)}</div>
+                  <div className="wos-hours" style={{ width }}>
+                    {hours.map((h) => (
+                      <span key={h} style={{ left: percent(h * 60) + '%' }}>
+                        {String(h).padStart(2, '0')}:00
+                      </span>
+                    ))}
+                  </div>
                 </div>
-              )}
-            </div>
+                {staff.map((s) => {
+                  const bookings = activities
+                    .filter((a) => a.staffId === s.id && overlaps(a, start))
+                    .sort(
+                      (a, b) => period(a, start).begin - period(b, start).begin,
+                    )
+                  const laneEnds: number[] = []
+                  const layout = bookings.map((a) => {
+                    const p = period(a, start)
+                    let lane = laneEnds.findIndex((end) => end <= p.begin)
+                    if (lane < 0) lane = laneEnds.length
+                    laneEnds[lane] = p.end
+                    return { a, p, lane }
+                  })
+                  return (
+                    <div className="wos-diary-row" key={s.id}>
+                      <div className="wos-engineer">
+                        <strong>{engineerName(s.name) || s.name}</strong>
+                        <small>
+                          {bookings.length} appointment
+                          {bookings.length === 1 ? '' : 's'}
+                        </small>
+                      </div>
+                      <div
+                        className="wos-track"
+                        style={{
+                          width,
+                          height: Math.max(106, laneEnds.length * 88 + 16),
+                          backgroundSize: 90 + 'px 100%',
+                        }}
+                      >
+                        {start === londonDay() &&
+                          now >= fromHour * 60 &&
+                          now <= toHour * 60 && (
+                            <div
+                              className="wos-now"
+                              style={{ left: percent(now) + '%' }}
+                            />
+                          )}
+                        {layout.map(({ a, p, lane }) => (
+                          <div
+                            className="wos-booking"
+                            key={a.id}
+                            style={{
+                              left: percent(p.begin) + '%',
+                              width:
+                                Math.max(2, percent(p.end) - percent(p.begin)) +
+                                '%',
+                              top: 8 + lane * 88,
+                              height: 80,
+                            }}
+                          >
+                            <JobCard
+                              activity={a}
+                              job={jobFor(a.jobId)}
+                              onSelect={() => selectJob(a.jobId)}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                })}
+                {!staff.length && (
+                  <div className="wos-calendar-empty">
+                    {' '}
+                    {loading
+                      ? 'Loading engineer diary…'
+                      : data?.scheduleError || error
+                        ? 'Bookings unavailable. The diary remains ready for connection.'
+                        : 'No visible engineers. Use Engineers to change your view.'}
+                  </div>
+                )}
+              </div>
             </>
           ) : (
             <div
@@ -585,7 +779,7 @@ export default function Dispatch() {
                 <tbody>
                   {staff.map((s) => (
                     <tr key={s.id}>
-                      <th>{engineerName(s.name)||s.name}</th>
+                      <th>{engineerName(s.name) || s.name}</th>
                       {dates.map((d) => (
                         <td key={d}>
                           {activities
@@ -611,7 +805,11 @@ export default function Dispatch() {
           )}
           {selected &&
             (selectedJob || selectedStaff || selectedActivities.length > 0) && (
-              <AdaptiveSheet className="wos-detail" label="Appointment details" onClose={()=>setSelected('')}>
+              <AdaptiveSheet
+                className="wos-detail"
+                label="Appointment details"
+                onClose={() => setSelected('')}
+              >
                 <div className="wos-detail-title">
                   <h2>
                     {selectedStaff?.name ||
@@ -716,7 +914,8 @@ export default function Dispatch() {
       <p className="wos-help">
         Job billing is allocated once to expected completion day or actual
         completion day. A shared job's full value is associated with each
-        selected engineer, not additive across engineers. Company totals include hidden engineers; diary and map visibility do not change revenue.
+        selected engineer, not additive across engineers. Company totals include
+        hidden engineers; diary and map visibility do not change revenue.
       </p>
     </section>
   )

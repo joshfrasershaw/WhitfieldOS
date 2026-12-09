@@ -34,9 +34,9 @@ type Windows = {
   loading: boolean
 }
 export default function RevenuePerformance() {
-  const [date, setDate] = useViewState('revenue.date',londonDay)
+  const [date, setDate] = useViewState('revenue.date', londonDay)
   const [revision, setRevision] = useState(0)
-  const [forward, setForward] = useViewState('revenue.forward',0)
+  const [forward, setForward] = useViewState('revenue.forward', 0)
   const [copied, setCopied] = useState(false)
   const start = monday(date),
     end = shiftDay(start, 6),
