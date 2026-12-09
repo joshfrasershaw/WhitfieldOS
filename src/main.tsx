@@ -8,6 +8,9 @@ import {
   MoreScreen,
   EngineerScreen,
   EngineerDiary,
+  CustomerHub,
+  CustomerAction,
+  CustomerMessages,
   ClientDirectory,
   ClientRecord,
   ClientContacts,
@@ -60,7 +63,13 @@ createRoot(document.getElementById('root')!).render(
             <Route path="more" element={<MoreScreen />} />
             <Route path="diary" element={<EngineerScreen />} />
             <Route path="diary/:staffId" element={<EngineerDiary />} />
-            <Route path="clients" element={<ClientDirectory />} />
+            <Route path="clients" element={<CustomerHub />} />
+            <Route path="clients/directory" element={<ClientDirectory />} />
+            <Route path="clients/manage" element={<ClientDirectory />} />
+            <Route path="clients/new" element={<CustomerAction kind="new" />} />
+            <Route path="clients/booking" element={<CustomerAction kind="booking" />} />
+            <Route path="clients/messages" element={<CustomerMessages />} />
+            <Route path="clients/:id/messages" element={<CustomerMessages />} />
             <Route path="clients/:id" element={<ClientRecord />} />
             <Route path="clients/:id/contacts" element={<ClientContacts />} />
             <Route path="clients/:id/history" element={<ClientHistory />} />
