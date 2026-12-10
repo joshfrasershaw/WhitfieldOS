@@ -69,7 +69,7 @@ function rankedMatches(list: Product[], query: string) {
   })
   return ranked.filter(r => r.hits > 0).sort((a,b) => b.score-a.score || a.p.name.localeCompare(b.p.name)).map(r=>r.p)
 }
-function Camera({ onCode, torchPreference }: {onCode: (value: string) => void; torchPreference: {current: boolean}}) {
+function Camera({ onCode, getTorchPreference, setTorchPreference }: {onCode: (value: string) => void; getTorchPreference: () => boolean; setTorchPreference: (value: boolean) => void}) {
   const video = useRef<HTMLVideoElement>(null)
   const trackRef = useRef<MediaStreamTrack | null>(null)
   const [error, setError] = useState('')
@@ -85,7 +85,7 @@ function Camera({ onCode, torchPreference }: {onCode: (value: string) => void; t
     setTorchError('')
     try {
       await track.applyConstraints({ advanced: [{torch: next} as MediaTrackConstraintSet] })
-      torchPreference.current = next
+      setTorchPreference(next)
       if (trackRef.current === track) setTorchOn(next)
     } catch {
       if (trackRef.current === track) setTorchError('Torch could not be changed on this camera.')
@@ -122,7 +122,7 @@ function Camera({ onCode, torchPreference }: {onCode: (value: string) => void; t
           const capabilities = track.getCapabilities?.() as (MediaTrackCapabilities & {torch?: boolean | boolean[]}) | undefined
           const supported = capabilities?.torch === true || (Array.isArray(capabilities?.torch) && capabilities.torch.includes(true))
           setTorchAvailable(supported)
-          if (supported && torchPreference.current) {
+          if (supported && getTorchPreference()) {
             try {
               await track.applyConstraints({ advanced: [{torch: true} as MediaTrackConstraintSet] })
               if (!ended) setTorchOn(true)
@@ -159,7 +159,7 @@ function Camera({ onCode, torchPreference }: {onCode: (value: string) => void; t
     }
     void start()
     return stop
-  }, [onCode, torchPreference])
+  }, [onCode, getTorchPreference])
   return <div className="inventory-camera">
     <video ref={video} autoPlay playsInline muted aria-label="Barcode camera preview" />
     {!error && <div className="inventory-target" aria-hidden="true" />}
@@ -194,7 +194,7 @@ function exportLabels(list: Product[]) {
     const w=matrix.getWidth(),h=matrix.getHeight()
     let path=''
     for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(matrix.get(x,y))path+='M'+x+' '+y+'h1v1h-1z'
-    return '<article><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="'+path+'"/></svg><strong>'+escape(p.sku)+'</strong><span>'+escape([p.brand,p.name,p.colour,p.size,p.pack_quantity==null?'':p.pack_quantity+' per pack'].filter(Boolean).join(' · '))+'</span></article>'
+    return '<article><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="'+path+'"/></svg><strong>'+escape(p.sku)+'</strong><span>'+escape([p.brand && !p.name.toLowerCase().startsWith(p.brand.toLowerCase()) ? p.brand : '',p.name,p.colour,p.size,p.pack_quantity==null?'':p.pack_quantity+' per pack'].filter(Boolean).join(' · '))+'</span></article>'
   }).join('')
   download('Whitfield-SKU-labels.html','<!doctype html><html lang="en"><meta charset="utf-8"><title>Whitfield SKU labels</title><style>body{font:12px Arial;display:grid;grid-template-columns:repeat(auto-fill,minmax(45mm,1fr));gap:3mm}article{border:1px dashed #aaa;min-height:34mm;text-align:center;padding:2mm;break-inside:avoid}svg{display:block;width:24mm;height:24mm;margin:auto}strong,span{display:block;overflow-wrap:anywhere}@media print{body{margin:0}}</style><body>'+labels+'</body></html>','text/html;charset=utf-8')
 }
@@ -218,6 +218,8 @@ export default function Inventory() {
   const [notice,setNotice]=useState('')
   const [lastSaved,setLastSaved]=useState<Product|null>(null)
   const torchPreference=useRef(false)
+  const getTorchPreference=useCallback(()=>torchPreference.current,[])
+  const setTorchPreference=useCallback((value:boolean)=>{torchPreference.current=value},[])
   const [cameraKey,setCameraKey]=useState(0)
   const requestBusy=useRef(false)
   useEffect(()=>{
@@ -359,7 +361,7 @@ export default function Inventory() {
       <button onClick={()=>{setReorderOnly(false);void openProducts()}}><Package size={30}/><strong>Product inventory</strong><span>Stock, pricing, suppliers and labels</span></button>
     </div>}
     {screen==='scan'&&<div className="inventory-panel">
-      {!busy&&<Camera key={cameraKey} onCode={lookup} torchPreference={torchPreference}/>}
+      {!busy&&<Camera key={cameraKey} onCode={lookup} getTorchPreference={getTorchPreference} setTorchPreference={setTorchPreference}/>}
       {busy&&<p role="status">Checking inventory…</p>}
       <form className="inventory-form" onSubmit={e=>{e.preventDefault();void lookup(code,true)}}>
         <label>Product name, barcode or part number<input value={code} onChange={e=>setCode(e.target.value)} autoComplete="off" maxLength={128} placeholder="e.g. A17 or grip adhesive" required/></label>
