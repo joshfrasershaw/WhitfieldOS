@@ -301,6 +301,10 @@ export default function Dashboard() {
     const j = jobs.get(a.jobId)
     return !j?.excluded && (!isJob(j) || j.status !== 'Quote')
   })
+  const homeActivities = (data?.activities || []).filter((a) => {
+    const job = jobs.get(a.jobId)
+    return !job?.excluded || !!job.status
+  })
   const resolved =
     !!data &&
     !data.scheduleError &&
@@ -670,11 +674,7 @@ export default function Dashboard() {
             </Link>
           </div>
           <div className="app-surface app-list">
-            {[...(data?.activities || [])]
-              .filter((a) => {
-                const job = jobs.get(a.jobId)
-                return !job?.excluded || !!job.status
-              })
+            {[...homeActivities]
               .sort((a, b) => a.start.localeCompare(b.start))
               .slice(0, 8)
               .map((a) => {
@@ -744,7 +744,7 @@ export default function Dashboard() {
                   </Link>
                 )
               })}
-            {!activities.length && (
+            {!homeActivities.length && (
               <p className="app-list-empty">
                 {loading
                   ? 'Loading selected day…'
