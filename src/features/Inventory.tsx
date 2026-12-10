@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ScanLine, Package, Download, Printer, ArrowLeft, Plus, Search } from 'lucide-react'
+import { ScanLine, Package, Download, Printer, ArrowLeft, Plus, Search, Flashlight } from 'lucide-react'
 import { BarcodeFormat, BinaryBitmap, HybridBinarizer, MultiFormatReader, RGBLuminanceSource, QRCodeWriter } from '@zxing/library'
 import './inventory.css'
 
@@ -67,9 +67,30 @@ function rankedMatches(list: Product[], query: string) {
   })
   return ranked.filter(r => r.hits > 0).sort((a,b) => b.score-a.score || a.p.name.localeCompare(b.p.name)).map(r=>r.p)
 }
-function Camera({ onCode }: {onCode: (value: string) => void}) {
+function Camera({ onCode, torchPreference }: {onCode: (value: string) => void; torchPreference: {current: boolean}}) {
   const video = useRef<HTMLVideoElement>(null)
+  const trackRef = useRef<MediaStreamTrack | null>(null)
   const [error, setError] = useState('')
+  const [torchAvailable, setTorchAvailable] = useState(false)
+  const [torchOn, setTorchOn] = useState(false)
+  const [torchBusy, setTorchBusy] = useState(false)
+  const [torchError, setTorchError] = useState('')
+  async function toggleTorch() {
+    const track = trackRef.current
+    if (!track || track.readyState !== 'live' || torchBusy) return
+    const next = !torchOn
+    setTorchBusy(true)
+    setTorchError('')
+    try {
+      await track.applyConstraints({ advanced: [{torch: next} as MediaTrackConstraintSet] })
+      torchPreference.current = next
+      if (trackRef.current === track) setTorchOn(next)
+    } catch {
+      if (trackRef.current === track) setTorchError('Torch could not be changed on this camera.')
+    } finally {
+      setTorchBusy(false)
+    }
+  }
   useEffect(() => {
     let stream: MediaStream | undefined
     let ended = false
@@ -80,6 +101,7 @@ function Camera({ onCode }: {onCode: (value: string) => void}) {
     function stop() {
       ended = true
       if (timer) clearTimeout(timer)
+      if (trackRef.current && stream?.getVideoTracks().includes(trackRef.current)) trackRef.current = null
       stream?.getTracks().forEach(track => track.stop())
     }
     async function start() {
@@ -91,6 +113,23 @@ function Camera({ onCode }: {onCode: (value: string) => void}) {
         if (!v) { stop(); return }
         v.srcObject = stream
         await v.play()
+        if (ended) return
+        const track = stream.getVideoTracks()[0]
+        if (track) {
+          trackRef.current = track
+          const capabilities = track.getCapabilities?.() as (MediaTrackCapabilities & {torch?: boolean | boolean[]}) | undefined
+          const supported = capabilities?.torch === true || (Array.isArray(capabilities?.torch) && capabilities.torch.includes(true))
+          setTorchAvailable(supported)
+          if (supported && torchPreference.current) {
+            try {
+              await track.applyConstraints({ advanced: [{torch: true} as MediaTrackConstraintSet] })
+              if (!ended) setTorchOn(true)
+            } catch {
+              if (!ended) setTorchError('Torch could not be restored on this camera.')
+            }
+          }
+        }
+        if (ended) return
         function scan() {
           if (ended || !v || !ctx) return
           if (v.readyState >= 2 && v.videoWidth) {
@@ -118,10 +157,12 @@ function Camera({ onCode }: {onCode: (value: string) => void}) {
     }
     void start()
     return stop
-  }, [onCode])
+  }, [onCode, torchPreference])
   return <div className="inventory-camera">
     <video ref={video} autoPlay playsInline muted aria-label="Barcode camera preview" />
     {!error && <div className="inventory-target" aria-hidden="true" />}
+    {!error && <button type="button" aria-label={torchOn?'Turn torch off':'Turn torch on'} aria-pressed={torchOn} disabled={!torchAvailable||torchBusy} onClick={()=>void toggleTorch()} style={{position:'absolute',top:10,right:10,zIndex:2,display:'inline-flex',alignItems:'center',gap:6,minHeight:44,padding:'8px 12px',borderRadius:10,border:'1px solid rgba(255,255,255,.5)',background:torchOn?'#71b0ff':'rgba(0,0,0,.7)',color:torchOn?'#142c46':'white',fontWeight:600}}><Flashlight size={18}/>{torchAvailable?(torchOn?'Torch on':'Torch off'):'Torch unavailable'}</button>}
+    {torchError && !error && <p role="status" style={{position:'absolute',bottom:0,left:0,right:0,margin:8,fontSize:13}}>{torchError}</p>}
     {error && <p role="alert">{error}</p>}
   </div>
 }
@@ -173,6 +214,8 @@ export default function Inventory() {
   const [busy,setBusy]=useState(()=>new URLSearchParams(window.location.search).get('view')==='reorder')
   const [error,setError]=useState('')
   const [notice,setNotice]=useState('')
+  const [lastSaved,setLastSaved]=useState<Product|null>(null)
+  const torchPreference=useRef(false)
   const [cameraKey,setCameraKey]=useState(0)
   const requestBusy=useRef(false)
   useEffect(()=>{
@@ -232,12 +275,30 @@ export default function Inventory() {
         version: product.version,
         quantity: 1,
       })
+      setLastSaved(result.product)
       setNotice(result.product.name + ' · +1 added · ' + result.product.quantity + ' in stock')
       startScan()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to add stock.')
     } finally {
       requestBusy.current = false
+      setBusy(false)
+    }
+  }
+  async function editLastSaved() {
+    if (!lastSaved || requestBusy.current) return
+    requestBusy.current = true
+    setBusy(true)
+    setError('')
+    try {
+      const result = await api<{product:Product|null}>('?code='+encodeURIComponent(lastSaved.sku))
+      if (!result.product || result.product.id !== lastSaved.id) throw new Error('The last saved product could not be found.')
+      selectProduct(result.product,result.product.code,'scan')
+      setAction('details')
+    } catch(e) {
+      setError(e instanceof Error?e.message:'Unable to open the last saved product.')
+    } finally {
+      requestBusy.current=false
       setBusy(false)
     }
   }
@@ -271,6 +332,7 @@ export default function Inventory() {
     requestBusy.current=true;setBusy(true);setError('')
     try {
       const result=await api<{product:Product}>('',payload)
+      setLastSaved(result.product)
       setNotice(result.product.name+' saved · '+result.product.quantity+' in stock')
       if(origin==='products')await openProducts()
       else startScan()
@@ -284,14 +346,14 @@ export default function Inventory() {
       <h1>Inventory &amp; Purchasing</h1>
       <p>{screen==='scan'?'Scan a barcode or search by product name, part number or SKU.':screen==='edit'?'Update stock and product information.':screen==='products'?'Manage stock, suppliers and SKU labels.':'Stock management and product records.'}</p>
     </header>
-    {notice&&<p className="inventory-notice" role="status">{notice}</p>}
+    {notice && screen!=='edit' && <div className="inventory-notice" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}><span role="status" style={{minWidth:0,overflowWrap:'anywhere'}}>{notice}</span>{screen==='scan' && lastSaved && <button type="button" className="inventory-primary" disabled={busy} onClick={()=>void editLastSaved()} style={{flexShrink:0}}>Edit</button>}</div>}
     {error&&<p className="inventory-error" role="alert">{error}</p>}
     {screen==='home'&&<div className="inventory-cards">
       <button onClick={startScan}><ScanLine size={30}/><strong>Stock take</strong><span>Scan, count and update stock</span></button>
       <button onClick={()=>{setReorderOnly(false);void openProducts()}}><Package size={30}/><strong>Product inventory</strong><span>Stock, pricing, suppliers and labels</span></button>
     </div>}
     {screen==='scan'&&<div className="inventory-panel">
-      {!busy&&<Camera key={cameraKey} onCode={lookup}/>}
+      {!busy&&<Camera key={cameraKey} onCode={lookup} torchPreference={torchPreference}/>}
       {busy&&<p role="status">Checking inventory…</p>}
       <form className="inventory-form" onSubmit={e=>{e.preventDefault();void lookup(code,true)}}>
         <label>Product name, barcode or part number<input value={code} onChange={e=>setCode(e.target.value)} autoComplete="off" maxLength={128} placeholder="e.g. A17 or grip adhesive" required/></label>
