@@ -21,6 +21,7 @@ import {
   JobBilling,
 } from './features/MobileHierarchy'
 import Workspace from './features/Workspace'
+import Inventory from './features/Inventory'
 import Dispatch from './features/Dispatch'
 import RevenuePerformance from './features/RevenuePerformance'
 import { modules } from './config/navigation'
@@ -95,7 +96,9 @@ createRoot(document.getElementById('root')!).render(
                   key={m.id}
                   path={m.id}
                   element={
-                    m.id === 'dispatch' ? (
+                    m.id === 'inventory' ? (
+                      <Inventory />
+                    ) : m.id === 'dispatch' ? (
                       <Dispatch />
                     ) : m.id === 'revenue-performance' ? (
                       <RevenuePerformance />
