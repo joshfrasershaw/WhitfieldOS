@@ -85,6 +85,88 @@ const kpis = [
     to: 'renewals',
   },
 ]
+type ReorderProduct = {
+  id: string
+  sku: string
+  name: string
+  quantity: number
+  min_stock?: number | null
+  max_stock?: number | null
+  colour?: string | null
+  size?: string | null
+  supplier?: string | null
+}
+function ReorderPanel() {
+  const [rows, setRows] = useState<ReorderProduct[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    const controller = new AbortController()
+    let reading = false
+    async function load() {
+      if (reading || controller.signal.aborted) return
+      reading = true
+      try {
+        const next: ReorderProduct[] = []
+        for (let offset = 0; ; offset += 500) {
+          const response = await fetch('/api/inventory?offset=' + offset, {
+            cache: 'no-store',
+            signal: controller.signal,
+          })
+          if (!response.ok) throw new Error('Inventory unavailable')
+          const data = await response.json() as { products?: ReorderProduct[] }
+          if (!Array.isArray(data.products)) throw new Error('Invalid inventory response')
+          next.push(...data.products.filter(p => p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock))
+          if (data.products.length < 500) break
+        }
+        if (!controller.signal.aborted) {
+          setRows(next.sort((a, b) => a.quantity - b.quantity || a.name.localeCompare(b.name)))
+          setFailed(false)
+        }
+      } catch {
+        if (!controller.signal.aborted) setFailed(true)
+      } finally {
+        reading = false
+      }
+    }
+    void load()
+    const refresh = () => { if (!document.hidden) void load() }
+    const timer = window.setInterval(refresh, 60000)
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      controller.abort()
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [])
+  return (
+    <section aria-label="Stock to reorder" style={{background:'#fff',border:'1px solid #dce3e7',borderRadius:14,padding:16,margin:'12px 0',minWidth:0}}>
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
+        <h2 style={{fontSize:18,margin:0}}>Stock to reorder</h2>
+        <Link to="/inventory?view=reorder" style={{color:'#235994',fontWeight:600}}>View inventory <ChevronRight size={15} style={{display:'inline',verticalAlign:'middle'}} /></Link>
+      </div>
+      <p role="status" style={{margin:'10px 0',fontWeight:600,color:rows?.length?'#a52b21':'#565c5d'}}>
+        {failed ? 'Stock check unavailable' : rows === null ? 'Checking stock…' : rows.length === 0 ? 'No products below their minimum' : rows.length + (rows.length === 1 ? ' product needs ordering' : ' products need ordering')}
+      </p>
+      {failed && rows && <small>Last available stock results shown. Refresh before ordering.</small>}
+      {rows && rows.length > 0 && (
+        <div style={{maxHeight:420,overflowY:'auto'}}>
+          {rows.map(p => (
+            <div key={p.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,padding:'12px 0',borderTop:'1px solid #e5e8eb'}}>
+              <div style={{minWidth:0,overflowWrap:'anywhere'}}>
+                <strong>{p.name}</strong>
+                <small style={{display:'block',color:'#565c5d'}}>{[p.colour,p.size,p.supplier].filter(Boolean).join(' · ') || p.sku}</small>
+                <small style={{display:'block',color:'#565c5d'}}>{p.quantity} in stock · Min {p.min_stock} · Target {p.max_stock}</small>
+              </div>
+              <strong style={{flexShrink:0,color:'#a52b21'}}>Order {(p.max_stock ?? 0) - p.quantity}</strong>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
 export default function Dashboard() {
   const now = new Date()
   const today = londonDay()
@@ -433,6 +515,7 @@ export default function Dashboard() {
             </button>
           </div>
         </header>
+        {mobile && <ReorderPanel />}
         <div
           className="app-home-date"
           aria-label="Daily reporting date"
@@ -801,6 +884,7 @@ export default function Dashboard() {
             height={125}
           />
         </section>
+        {!mobile && <ReorderPanel />}
         <div className="section-label">
           <h2>Business at a glance</h2>
           <span>
