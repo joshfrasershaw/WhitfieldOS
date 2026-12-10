@@ -23,7 +23,7 @@ type Product = {
   updated_by: string
 }
 type Action = 'create' | 'count' | 'add' | 'remove' | 'details'
-type Screen = 'home' | 'scan' | 'products' | 'edit'
+type Screen = 'home' | 'scan' | 'products' | 'edit' | 'matches'
 type Draft = { name: string; quantity: string; cost: string; sale: string; supplier: string; category: string; colour: string; size: string; minStock: string; maxStock: string }
 const initialDraft: Draft = { name: '', quantity: '', cost: '', sale: '', supplier: '', category: '', colour: '', size: '', minStock: '', maxStock: '' }
 const money = (n: number | null) => n === null ? '—' : new Intl.NumberFormat('en-GB', {style:'currency',currency:'GBP'}).format(n)
@@ -45,6 +45,28 @@ async function products() {
   }
 }
 
+function rankedMatches(list: Product[], query: string) {
+  const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+  const q = normalize(query)
+  const terms = [...new Set(q.split(' ').filter(Boolean))]
+  const ranked = list.map(p => {
+    const name = normalize(p.name)
+    const code = normalize(p.code)
+    const sku = normalize(p.sku)
+    const fields = [name, code, sku, normalize([p.category,p.colour,p.size,p.supplier].filter(Boolean).join(' '))]
+    const words = fields.join(' ').split(' ')
+    let hits = 0
+    let score = 0
+    for (const term of terms) {
+      if (words.includes(term)) { hits++; score += 12 }
+      else if (term.length >= 2 && fields.some(f => f.includes(term))) { hits++; score += 5 }
+    }
+    if (q && (name === q || code === q || sku === q)) score += 100
+    else if (q && fields.some(f => f.includes(q))) score += 30
+    return { p, score: score + hits * 8 + (hits === terms.length ? 25 : 0), hits }
+  })
+  return ranked.filter(r => r.hits > 0).sort((a,b) => b.score-a.score || a.p.name.localeCompare(b.p.name)).map(r=>r.p)
+}
 function Camera({ onCode }: {onCode: (value: string) => void}) {
   const video = useRef<HTMLVideoElement>(null)
   const [error, setError] = useState('')
@@ -144,6 +166,9 @@ export default function Inventory() {
   const [tally,setTally]=useState(false)
   const [tallyCount,setTallyCount]=useState(0)
   const [list,setList]=useState<Product[]>([])
+  const [matches,setMatches]=useState<Product[]>([])
+  const [matchQuery,setMatchQuery]=useState('')
+  const [exactMatch,setExactMatch]=useState(false)
   const [search,setSearch]=useState('')
   const [busy,setBusy]=useState(()=>new URLSearchParams(window.location.search).get('view')==='reorder')
   const [error,setError]=useState('')
@@ -174,7 +199,16 @@ export default function Inventory() {
     setBusy(true);setError('');setNotice('')
     try{
       const result=await api<{product:Product|null}>('?code='+encodeURIComponent(identifier))
-      selectProduct(result.product,identifier,'scan',manual ? identifier : '')
+      if (manual) {
+        const all = await products()
+        const ranked = rankedMatches(all, identifier)
+        const exact = result.product
+        setMatches(exact ? [exact,...ranked.filter(p=>p.id!==exact.id)] : ranked)
+        setExactMatch(Boolean(exact))
+        setMatchQuery(identifier)
+        setCode(identifier)
+        setScreen('matches')
+      } else selectProduct(result.product,identifier,'scan')
     }catch(e){setError(e instanceof Error?e.message:'Lookup failed.');setCameraKey(k=>k+1)}
     finally{requestBusy.current=false;setBusy(false)}
   },[selectProduct])
@@ -184,7 +218,7 @@ export default function Inventory() {
     finally{setBusy(false)}
   }
   function startScan() {
-    setCode('');setError('');setScreen('scan');setCameraKey(k=>k+1)
+    setCode('');setMatches([]);setMatchQuery('');setError('');setScreen('scan');setCameraKey(k=>k+1)
   }
   async function addOneAndScan() {
     if (!product || origin !== 'scan' || requestBusy.current) return
@@ -246,9 +280,9 @@ export default function Inventory() {
   const visible=list.filter(p=>(!reorderOnly || (p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock)) && [p.name,p.code,p.sku,p.supplier||'',p.category||'',p.colour||'',p.size||''].some(v=>v.toLowerCase().includes(search.toLowerCase())))
   return <section className="inventory-workspace">
     <header className="inventory-header">
-      {screen!=='home'&&<button type="button" className="inventory-back" disabled={busy} onClick={()=>{setError('');if(screen==='edit'&&origin==='scan')startScan();else if(screen==='edit')setScreen('products');else setScreen('home')}}><ArrowLeft size={20}/> Back</button>}
+      {screen!=='home'&&<button type="button" className="inventory-back" disabled={busy} onClick={()=>{setError('');if(screen==='edit'&&origin==='scan')startScan();else if(screen==='edit')setScreen('products');else if(screen==='matches')startScan();else setScreen('home')}}><ArrowLeft size={20}/> Back</button>}
       <h1>Inventory &amp; Purchasing</h1>
-      <p>{screen==='scan'?'Scan a barcode or enter a part number.':screen==='edit'?'Update stock and product information.':screen==='products'?'Manage stock, suppliers and SKU labels.':'Stock management and product records.'}</p>
+      <p>{screen==='scan'?'Scan a barcode or search by product name, part number or SKU.':screen==='edit'?'Update stock and product information.':screen==='products'?'Manage stock, suppliers and SKU labels.':'Stock management and product records.'}</p>
     </header>
     {notice&&<p className="inventory-notice" role="status">{notice}</p>}
     {error&&<p className="inventory-error" role="alert">{error}</p>}
@@ -260,9 +294,27 @@ export default function Inventory() {
       {!busy&&<Camera key={cameraKey} onCode={lookup}/>}
       {busy&&<p role="status">Checking inventory…</p>}
       <form className="inventory-form" onSubmit={e=>{e.preventDefault();void lookup(code,true)}}>
-        <label>Barcode or part number<input value={code} onChange={e=>setCode(e.target.value)} autoComplete="off" maxLength={128} placeholder="Enter manually" required/></label>
+        <label>Product name, barcode or part number<input value={code} onChange={e=>setCode(e.target.value)} autoComplete="off" maxLength={128} placeholder="e.g. A17 or grip adhesive" required/></label>
         <button className="inventory-primary" disabled={busy}>Find product</button>
       </form>
+    </div>}
+    {screen==='matches' && <div className="inventory-panel inventory-form">
+      <form className="inventory-form" onSubmit={e=>{e.preventDefault();void lookup(code,true)}}>
+        <label>Search inventory<input value={code} onChange={e=>setCode(e.target.value)} autoComplete="off" maxLength={128} required /></label>
+        <button className="inventory-primary" disabled={busy}>Search again</button>
+      </form>
+      <h2>{matches.length ? matches.length + (matches.length === 1 ? ' possible match' : ' possible matches') : 'No matches found'}</h2>
+      {matches.map((p,i)=><div key={p.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,borderTop:'1px solid #dce3e7',padding:'12px 0'}}>
+        <div style={{minWidth:0,overflowWrap:'anywhere'}}>
+          {i===0 && <small style={{display:'block',color:'#235994',fontWeight:700}}>Best match</small>}
+          <strong>{p.name}</strong>
+          <small style={{display:'block'}}>{[p.colour,p.size,p.sku].filter(Boolean).join(' · ')}</small>
+          <small>{p.quantity} in stock</small>
+        </div>
+        <button className="inventory-primary" disabled={busy} onClick={()=>selectProduct(p,p.code,'scan')}>Edit</button>
+      </div>)}
+      {!exactMatch && <button className="inventory-primary" disabled={busy || code.trim()!==matchQuery} onClick={()=>selectProduct(null,matchQuery,'scan',matchQuery)}>Create new product</button>}
+      <button className="inventory-back" disabled={busy} onClick={startScan}>Return to scanner</button>
     </div>}
     {screen==='edit'&&<form className="inventory-panel inventory-form" onSubmit={save}>
       <div><h2>{product?.name||'New product'}</h2><p>{product?product.sku+' · '+product.quantity+' in stock': 'A unique SKU will be generated automatically.'}</p><small>Barcode / part number: {code}</small>{product && [product.category, product.colour, product.size].some(Boolean) && <p>{[product.category, product.colour, product.size].filter(Boolean).join(' · ')}</p>}{product && product.min_stock != null && product.max_stock != null && <p>Min / max: {product.min_stock} / {product.max_stock}{product.quantity < product.min_stock && <strong style={{color:'#a52b21'}}> · Order {product.max_stock-product.quantity}</strong>}</p>}</div>
