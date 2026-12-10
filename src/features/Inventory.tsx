@@ -171,6 +171,27 @@ export default function Inventory() {
   function startScan() {
     setCode('');setError('');setScreen('scan');setCameraKey(k=>k+1)
   }
+  async function addOneAndScan() {
+    if (!product || origin !== 'scan' || requestBusy.current) return
+    requestBusy.current = true
+    setBusy(true)
+    setError('')
+    try {
+      const result = await api<{ product: Product }>('', {
+        action: 'add',
+        id: product.id,
+        version: product.version,
+        quantity: 1,
+      })
+      setNotice(result.product.name + ' · +1 added · ' + result.product.quantity + ' in stock')
+      startScan()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to add stock.')
+    } finally {
+      requestBusy.current = false
+      setBusy(false)
+    }
+  }
   async function save(event:FormEvent) {
     event.preventDefault()
     if(requestBusy.current)return
@@ -219,8 +240,19 @@ export default function Inventory() {
     </div>}
     {screen==='edit'&&<form className="inventory-panel inventory-form" onSubmit={save}>
       <div><h2>{product?.name||'New product'}</h2><p>{product?product.sku+' · '+product.quantity+' in stock': 'A unique SKU will be generated automatically.'}</p><small>Barcode / part number: {code}</small></div>
+      {product && origin === 'scan' && (
+        <button
+          type="button"
+          className="inventory-primary"
+          style={{ minHeight: 58, fontSize: 18 }}
+          disabled={busy}
+          onClick={() => void addOneAndScan()}
+        >
+          {busy ? 'Saving…' : '+1 & scan next'}
+        </button>
+      )}
       {product&&<div className="inventory-actions" aria-label="Stock action">
-        {([['count','Set stock count'],['add','Add stock'],['remove','Remove stock'],['details','Edit product & pricing']] as const).map(([id,label])=><button type="button" key={id} aria-pressed={action===id} onClick={()=>{setAction(id);setField('quantity',id==='count'?String(product.quantity):'')}}>{label}</button>)}
+        {([['count','Set stock count'],['add','Add stock'],['remove','Remove stock'],['details','Edit product & pricing']] as const).map(([id,label])=><button type="button" key={id} disabled={busy} aria-pressed={action===id} onClick={()=>{setAction(id);setField('quantity',id==='count'?String(product.quantity):'')}}>{label}</button>)}
       </div>}
       {(action==='create'||action==='details')&&<>
         <label>Product name<input value={draft.name} onChange={e=>setField('name',e.target.value)} required maxLength={200}/></label>
