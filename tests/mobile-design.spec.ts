@@ -204,8 +204,19 @@ test('mobile workspace has its own home, floating navigation and retained diary 
       },
     }),
   )
-  await page.route('**/api/servicem8/mobile-records?*', (route) =>
-    route.fulfill({
+  await page.route('**/api/servicem8/mobile-records?*', (route) => {
+    const kind = new URL(route.request().url()).searchParams.get('kind')
+    if (kind === 'client')
+      return route.fulfill({ json: { client: { id: 'client', name: 'Test Customer', address: 'Test location', billingAddress: '' } } })
+    if (kind === 'job-contacts')
+      return route.fulfill({ json: { contacts: [] } })
+    if (kind === 'job-notes')
+      return route.fulfill({ json: { notes: [], next: '' } })
+    if (kind === 'history-ordered')
+      return route.fulfill({ json: { jobs: [], next: '' } })
+    if (kind !== 'job')
+      return route.fulfill({ status: 503, json: { error: 'test_unavailable' } })
+    return route.fulfill({
       json: {
         job: {
           id: 'job',
@@ -221,9 +232,10 @@ test('mobile workspace has its own home, floating navigation and retained diary 
           invoiceDate: '',
           paid: false,
         },
+
       },
-    }),
-  )
+    })
+  })
   await nav.getByRole('tab', { name: 'Diary', exact: true }).click()
   await page
     .getByRole('link', { name: 'George Whitfield', exact: true })

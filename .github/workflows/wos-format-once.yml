@@ -1,4 +1,4 @@
-name: Validate customer job workflow and updated navigation colours
+name: Validate job record response handling and diary return
 on:
   push:
     branches: [main, feat/whitfield-light-blue, feat/customer-job-parity]

@@ -129,6 +129,22 @@ function useRead<T>(path: string) {
       void readApi<T>(path, controller.signal)
         .then((data) => {
           if (controller.signal.aborted) return
+          // Never let an unexpected upstream shape crash the entire job card.
+          const kind = new URL(path, 'https://whitfieldos.invalid').searchParams.get('kind')
+          const arrayField: Record<string, string> = {
+            'job-contacts': 'contacts',
+            'history-ordered': 'jobs',
+            'job-notes': 'notes',
+            'job-documents': 'documents',
+            'job-sms': 'messages',
+            'job-photos': 'photos',
+          }
+          const field = kind ? arrayField[kind] : undefined
+          if (field && (!data || typeof data !== 'object' || !Array.isArray((data as Record<string, unknown>)[field])))
+            throw new Error('invalid_response')
+          if ((kind === 'client' || kind === 'job') &&
+            (!data || typeof data !== 'object' || !(data as Record<string, unknown>)[kind] || typeof (data as Record<string, unknown>)[kind] !== 'object'))
+            throw new Error('invalid_response')
           if (memory.size >= 40) {
             const first = memory.keys().next().value
             if (first) memory.delete(first)
