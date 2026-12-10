@@ -66,14 +66,21 @@ export default {
         : response
     }
 
-    if (pathname === '/api/servicem8/mobile-photo' || pathname === '/api/servicem8/mobile-document') {
+    if (
+      pathname === '/api/servicem8/mobile-photo' ||
+      pathname === '/api/servicem8/mobile-document'
+    ) {
       if (request.method !== 'GET')
         return json({ error: 'Method not allowed' }, 405, { Allow: 'GET' })
       if (!accessConfigured(env))
         return json({ error: 'staff_access_not_configured' }, 503)
       if (!(await verifyStaffAccess(request, env)))
         return json({ error: 'staff_sign_in_required' }, 401)
-      return mobilePhoto(await beginProviderRequest(env), url, pathname === '/api/servicem8/mobile-document')
+      return mobilePhoto(
+        await beginProviderRequest(env),
+        url,
+        pathname === '/api/servicem8/mobile-document',
+      )
     }
     if (pathname === '/api/servicem8/mobile-edit') {
       if (request.method !== 'POST')

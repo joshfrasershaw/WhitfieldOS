@@ -686,7 +686,11 @@ export default function Dashboard() {
                   status === 'Unsuccessful'
                     ? { code: 'U', name: status, className: 'problem' }
                     : status?.toLowerCase() === 'in progress'
-                      ? { code: 'P', name: 'In progress', className: 'progress' }
+                      ? {
+                          code: 'P',
+                          name: 'In progress',
+                          className: 'progress',
+                        }
                       : markerStatus(status)
                 return (
                   <Link

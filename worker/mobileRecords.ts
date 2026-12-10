@@ -263,43 +263,100 @@ export async function mobileRecords(
       }
     }
     if (kind === 'job-contacts') {
-      const rows = await all(env, 'jobcontact', "active eq 1 and job_uuid eq '" + recordId + "'")
-      if (rows.some((r) => id(r.job_uuid) !== recordId)) throw new Error('invalid_response')
+      const rows = await all(
+        env,
+        'jobcontact',
+        "active eq 1 and job_uuid eq '" + recordId + "'",
+      )
+      if (rows.some((r) => id(r.job_uuid) !== recordId))
+        throw new Error('invalid_response')
       return {
         status: 200,
         data: {
-          contacts: rows.filter((r) => id(r.uuid)).map((r) => ({
-            id: id(r.uuid),
-            name: [text(r.first, 100), text(r.last, 100)].filter(Boolean).join(' '),
-            email: text(r.email, 200),
-            phone: text(r.phone, 40),
-            mobile: text(r.mobile, 40),
-            type: text(r.type, 30),
-          })),
+          contacts: rows
+            .filter((r) => id(r.uuid))
+            .map((r) => ({
+              id: id(r.uuid),
+              name: [text(r.first, 100), text(r.last, 100)]
+                .filter(Boolean)
+                .join(' '),
+              email: text(r.email, 200),
+              phone: text(r.phone, 40),
+              mobile: text(r.mobile, 40),
+              type: text(r.type, 30),
+            })),
         },
       }
     }
     if (kind === 'history-ordered') {
-      const rows = await all(env, 'job', "active eq 1 and company_uuid eq '" + recordId + "'")
-      const rank = (s: string) => ['Work Order', 'Quote'].includes(s) ? 0 : 1
+      const rows = await all(
+        env,
+        'job',
+        "active eq 1 and company_uuid eq '" + recordId + "'",
+      )
+      const rank = (s: string) => (['Work Order', 'Quote'].includes(s) ? 0 : 1)
       const jobs = rows.map(job).filter((j) => j.id && j.clientId === recordId)
-      jobs.sort((a,b) => rank(a.status) - rank(b.status) ||
-        (b.createdDate || b.completionDate).localeCompare(a.createdDate || a.completionDate) ||
-        b.number.localeCompare(a.number, 'en', { numeric: true }))
-      return { status: 200, data: { jobs: [...new Map(jobs.map((j) => [j.id,j])).values()], next: '' } }
+      jobs.sort(
+        (a, b) =>
+          rank(a.status) - rank(b.status) ||
+          (b.createdDate || b.completionDate).localeCompare(
+            a.createdDate || a.completionDate,
+          ) ||
+          b.number.localeCompare(a.number, 'en', { numeric: true }),
+      )
+      return {
+        status: 200,
+        data: {
+          jobs: [...new Map(jobs.map((j) => [j.id, j])).values()],
+          next: '',
+        },
+      }
     }
     if (kind === 'job-notes' || kind === 'job-documents') {
-      const p = await page(env, kind === 'job-notes' ? 'note' : 'attachment',
-        "active eq 1 and related_object eq 'job' and related_object_uuid eq '" + recordId + "'", cursor)
-      if (p.rows.some((r) => id(r.related_object_uuid) !== recordId || r.related_object !== 'job'))
+      const p = await page(
+        env,
+        kind === 'job-notes' ? 'note' : 'attachment',
+        "active eq 1 and related_object eq 'job' and related_object_uuid eq '" +
+          recordId +
+          "'",
+        cursor,
+      )
+      if (
+        p.rows.some(
+          (r) =>
+            id(r.related_object_uuid) !== recordId ||
+            r.related_object !== 'job',
+        )
+      )
         throw new Error('invalid_response')
       if (kind === 'job-notes')
-        return { status: 200, data: { notes: p.rows.filter((r) => id(r.uuid)).map((r) => ({
-          id: id(r.uuid), note: text(r.note, 10000), timestamp: text(r.create_date || r.edit_date, 40),
-        })), next: p.next } }
-      return { status: 200, data: { documents: p.rows.filter((r) => id(r.uuid) && /^\.pdf$/i.test(str(r.file_type))).map((r) => ({
-        id: id(r.uuid), name: text(r.attachment_name, 200), source: text(r.attachment_source, 60), timestamp: text(r.timestamp || r.edit_date, 40),
-      })), next: p.next } }
+        return {
+          status: 200,
+          data: {
+            notes: p.rows
+              .filter((r) => id(r.uuid))
+              .map((r) => ({
+                id: id(r.uuid),
+                note: text(r.note, 10000),
+                timestamp: text(r.create_date || r.edit_date, 40),
+              })),
+            next: p.next,
+          },
+        }
+      return {
+        status: 200,
+        data: {
+          documents: p.rows
+            .filter((r) => id(r.uuid) && /^\.pdf$/i.test(str(r.file_type)))
+            .map((r) => ({
+              id: id(r.uuid),
+              name: text(r.attachment_name, 200),
+              source: text(r.attachment_source, 60),
+              timestamp: text(r.timestamp || r.edit_date, 40),
+            })),
+          next: p.next,
+        },
+      }
     }
     if (kind === 'history') {
       const p = await page(
@@ -484,7 +541,13 @@ export async function updateMobileRecord(
   )
     return fail(400, 'invalid_edit')
   const resource =
-    kind === 'client' ? 'company' : kind === 'contact' ? 'companycontact' : kind === 'job-contact' ? 'jobcontact' : null
+    kind === 'client'
+      ? 'company'
+      : kind === 'contact'
+        ? 'companycontact'
+        : kind === 'job-contact'
+          ? 'jobcontact'
+          : null
   const allowed =
     resource === 'company'
       ? ['name', 'address', 'billing_address']
@@ -597,7 +660,9 @@ export async function mobilePhoto(
     if (
       row.related_object !== 'job' ||
       id(row.related_object_uuid) !== jobId ||
-      !(document ? /^\.pdf$/i : /^\.(jpg|jpeg|png|webp|gif)$/i).test(str(row.file_type))
+      !(document ? /^\.pdf$/i : /^\.(jpg|jpeg|png|webp|gif)$/i).test(
+        str(row.file_type),
+      )
     )
       return fail(404, 'photo_not_found')
     const result = await guardedFetch(

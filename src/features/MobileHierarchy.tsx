@@ -1790,61 +1790,197 @@ export function ClientRecord() {
 }
 function contactLabel(type: string) {
   const t = type.toLowerCase()
-  return t === 'billing' || t === 'billing contact' ? 'Billing contact' : t === 'job' || t === 'job contact' ? 'Job contact' : type || 'Contact'
+  return t === 'billing' || t === 'billing contact'
+    ? 'Billing contact'
+    : t === 'job' || t === 'job contact'
+      ? 'Job contact'
+      : type || 'Contact'
 }
 function JobContacts({ jobId }: { jobId: string }) {
   const r = useRead<{ contacts: Contact[] }>(endpoint('job-contacts', jobId))
-  return <>
-    <Notice loading={r.loading} error={r.error} retry={r.reload} />
-    {r.data?.contacts.map((c) => <Group key={c.id} title={contactLabel(c.type)}>
-      <Field label="Name">{c.name}</Field>
-      <EditableField label="Email" value={c.email} kind="job-contact" clientId={jobId} recordId={c.id} field="email" reload={r.reload} />
-      <EditableField label="Phone" value={c.phone} kind="job-contact" clientId={jobId} recordId={c.id} field="phone" reload={r.reload} />
-      <EditableField label="Mobile" value={c.mobile} kind="job-contact" clientId={jobId} recordId={c.id} field="mobile" reload={r.reload} />
-    </Group>)}
-    {r.data && !r.data.contacts.length && <p className="mh-note">No job-specific contacts returned.</p>}
-  </>
+  return (
+    <>
+      <Notice loading={r.loading} error={r.error} retry={r.reload} />
+      {r.data?.contacts.map((c) => (
+        <Group key={c.id} title={contactLabel(c.type)}>
+          <Field label="Name">{c.name}</Field>
+          <EditableField
+            label="Email"
+            value={c.email}
+            kind="job-contact"
+            clientId={jobId}
+            recordId={c.id}
+            field="email"
+            reload={r.reload}
+          />
+          <EditableField
+            label="Phone"
+            value={c.phone}
+            kind="job-contact"
+            clientId={jobId}
+            recordId={c.id}
+            field="phone"
+            reload={r.reload}
+          />
+          <EditableField
+            label="Mobile"
+            value={c.mobile}
+            kind="job-contact"
+            clientId={jobId}
+            recordId={c.id}
+            field="mobile"
+            reload={r.reload}
+          />
+        </Group>
+      ))}
+      {r.data && !r.data.contacts.length && (
+        <p className="mh-note">No job-specific contacts returned.</p>
+      )}
+    </>
+  )
 }
-function JobHistoryList({ clientId, exclude = '' }: { clientId: string; exclude?: string }) {
-  const r = useRead<{ jobs: RecordJob[] }>(endpoint('history-ordered', clientId))
-  return <Group title="Job history">
-    <Notice loading={r.loading} error={r.error} retry={r.reload} />
-    {r.data?.jobs.filter((j) => j.id !== exclude).map((j) => <JobRow key={j.id} job={j} />)}
-    {r.data && !r.data.jobs.some((j) => j.id !== exclude) && <p className="mh-note">No other jobs recorded.</p>}
-  </Group>
+function JobHistoryList({
+  clientId,
+  exclude = '',
+}: {
+  clientId: string
+  exclude?: string
+}) {
+  const r = useRead<{ jobs: RecordJob[] }>(
+    endpoint('history-ordered', clientId),
+  )
+  return (
+    <Group title="Job history">
+      <Notice loading={r.loading} error={r.error} retry={r.reload} />
+      {r.data?.jobs
+        .filter((j) => j.id !== exclude)
+        .map((j) => (
+          <JobRow key={j.id} job={j} />
+        ))}
+      {r.data && !r.data.jobs.some((j) => j.id !== exclude) && (
+        <p className="mh-note">No other jobs recorded.</p>
+      )}
+    </Group>
+  )
 }
 function JobDiary({ jobId }: { jobId: string }) {
   const [view, setView] = useState<'notes' | 'documents' | 'messages'>('notes')
   const [cursor, setCursor] = useState('-1')
-  const notes = useRead<{ notes: { id: string; note: string; timestamp: string }[]; next: string }>(view === 'notes' ? endpoint('job-notes', jobId, { cursor }) : '')
-  const docs = useRead<{ documents: { id: string; name: string; source: string; timestamp: string }[]; next: string }>(view === 'documents' ? endpoint('job-documents', jobId, { cursor }) : '')
+  const notes = useRead<{
+    notes: { id: string; note: string; timestamp: string }[]
+    next: string
+  }>(view === 'notes' ? endpoint('job-notes', jobId, { cursor }) : '')
+  const docs = useRead<{
+    documents: { id: string; name: string; source: string; timestamp: string }[]
+    next: string
+  }>(view === 'documents' ? endpoint('job-documents', jobId, { cursor }) : '')
   const next = view === 'notes' ? notes.data?.next : docs.data?.next
-  return <section aria-label="Job diary" className="mh-group">
-    <h2>Job diary</h2>
-    <div className="mh-conversation-tabs" role="group" aria-label="Diary content">
-      {(['notes','documents','messages'] as const).map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => {setView(v); setCursor('-1')}}>{v === 'notes' ? 'Notes' : v === 'documents' ? 'Documents' : 'Texts & photos'}</button>)}
-    </div>
-    {view === 'notes' && <>
-      <Notice loading={notes.loading} error={notes.error} retry={notes.reload} />
-      {notes.data && <Group>
-        {[...notes.data.notes].sort((a,b) => b.timestamp.localeCompare(a.timestamp)).map((n) => <Field key={n.id} label={n.timestamp || 'Job note'}>{n.note}</Field>)}
-        {!notes.data.notes.length && <p className="mh-note">No notes on this page.</p>}
-      </Group>}
-    </>}
-    {view === 'documents' && <>
-      <Notice loading={docs.loading} error={docs.error} retry={docs.reload} />
-      {docs.data && <Group>
-        {[...docs.data.documents].sort((a,b) => b.timestamp.localeCompare(a.timestamp)).map((d) => <a key={d.id} className="mh-row" href={'/api/servicem8/mobile-document?' + new URLSearchParams({job: jobId, id: d.id})} target="_blank" rel="noreferrer">
-          <FileText size={21}/><span className="mh-row-content"><strong>{d.name || 'PDF document'}</strong><small>{[d.source, d.timestamp].filter(Boolean).join(' · ')}</small></span><ExternalLink size={17}/>
-        </a>)}
-        {!docs.data.documents.length && <p className="mh-note">No PDF documents on this page.</p>}
-      </Group>}
-    </>}
-    {view === 'messages' ? <JobConversation key={jobId} jobId={jobId}/> : <>
-      {next && <button className="mh-text-button" onClick={() => setCursor(next)}>More diary entries</button>}
-      {cursor !== '-1' && <button className="mh-text-button" onClick={() => setCursor('-1')}>First page</button>}
-    </>}
-  </section>
+  return (
+    <section aria-label="Job diary" className="mh-group">
+      <h2>Job diary</h2>
+      <div
+        className="mh-conversation-tabs"
+        role="group"
+        aria-label="Diary content"
+      >
+        {(['notes', 'documents', 'messages'] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={view === v}
+            onClick={() => {
+              setView(v)
+              setCursor('-1')
+            }}
+          >
+            {v === 'notes'
+              ? 'Notes'
+              : v === 'documents'
+                ? 'Documents'
+                : 'Texts & photos'}
+          </button>
+        ))}
+      </div>
+      {view === 'notes' && (
+        <>
+          <Notice
+            loading={notes.loading}
+            error={notes.error}
+            retry={notes.reload}
+          />
+          {notes.data && (
+            <Group>
+              {[...notes.data.notes]
+                .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
+                .map((n) => (
+                  <Field key={n.id} label={n.timestamp || 'Job note'}>
+                    {n.note}
+                  </Field>
+                ))}
+              {!notes.data.notes.length && (
+                <p className="mh-note">No notes on this page.</p>
+              )}
+            </Group>
+          )}
+        </>
+      )}
+      {view === 'documents' && (
+        <>
+          <Notice
+            loading={docs.loading}
+            error={docs.error}
+            retry={docs.reload}
+          />
+          {docs.data && (
+            <Group>
+              {[...docs.data.documents]
+                .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
+                .map((d) => (
+                  <a
+                    key={d.id}
+                    className="mh-row"
+                    href={
+                      '/api/servicem8/mobile-document?' +
+                      new URLSearchParams({ job: jobId, id: d.id })
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <FileText size={21} />
+                    <span className="mh-row-content">
+                      <strong>{d.name || 'PDF document'}</strong>
+                      <small>
+                        {[d.source, d.timestamp].filter(Boolean).join(' · ')}
+                      </small>
+                    </span>
+                    <ExternalLink size={17} />
+                  </a>
+                ))}
+              {!docs.data.documents.length && (
+                <p className="mh-note">No PDF documents on this page.</p>
+              )}
+            </Group>
+          )}
+        </>
+      )}
+      {view === 'messages' ? (
+        <JobConversation key={jobId} jobId={jobId} />
+      ) : (
+        <>
+          {next && (
+            <button className="mh-text-button" onClick={() => setCursor(next)}>
+              More diary entries
+            </button>
+          )}
+          {cursor !== '-1' && (
+            <button className="mh-text-button" onClick={() => setCursor('-1')}>
+              First page
+            </button>
+          )}
+        </>
+      )}
+    </section>
+  )
 }
 export function ClientContacts() {
   const { id = '' } = useParams()
@@ -1912,15 +2048,19 @@ export function ClientContacts() {
 }
 export function ClientHistory() {
   const { id = '' } = useParams()
-  return <Screen title="Job history" back={'/clients/' + id}>
-    <JobHistoryList key={id} clientId={id}/>
-  </Screen>
+  return (
+    <Screen title="Job history" back={'/clients/' + id}>
+      <JobHistoryList key={id} clientId={id} />
+    </Screen>
+  )
 }
 export function JobRecordScreen() {
   const { id = '' } = useParams()
   const r = useRead<{ job: RecordJob }>(endpoint('job', id))
   const j = r.data?.job
-  const customer = useRead<{ client: Client }>(j?.clientId ? endpoint('client', j.clientId) : '')
+  const customer = useRead<{ client: Client }>(
+    j?.clientId ? endpoint('client', j.clientId) : '',
+  )
   return (
     <Screen
       title={j?.number ? 'Job #' + j.number : 'Job details'}
@@ -1939,13 +2079,17 @@ export function JobRecordScreen() {
               </div>
             </div>
           </Group>
-          <Notice loading={customer.loading} error={customer.error} retry={customer.reload} />
+          <Notice
+            loading={customer.loading}
+            error={customer.error}
+            retry={customer.reload}
+          />
           <Group title="Job information">
             <Field label="Job description">{j.description}</Field>
             <Field label="Work completed">{j.workDone}</Field>
           </Group>
-          <JobContacts key={id} jobId={id}/>
-          <JobDiary key={id} jobId={id}/>
+          <JobContacts key={id} jobId={id} />
+          <JobDiary key={id} jobId={id} />
           <Group>
             {j.clientId && (
               <RowLink to={'/clients/' + j.clientId} icon={<Users size={21} />}>
@@ -1984,15 +2128,20 @@ export function JobRecordScreen() {
               </RowLink>
             )}
           </Group>
-          {j.clientId && <JobHistoryList key={j.clientId} clientId={j.clientId} exclude={id}/>}
+          {j.clientId && (
+            <JobHistoryList
+              key={j.clientId}
+              clientId={j.clientId}
+              exclude={id}
+            />
+          )}
           <a
             className="mh-external"
             href={'https://go.servicem8.com/openjob/' + id}
             target="_blank"
             rel="noreferrer"
           >
-            Other actions in ServiceM8{' '}
-            <ExternalLink size={16} />
+            Other actions in ServiceM8 <ExternalLink size={16} />
           </a>
         </>
       )}
