@@ -495,8 +495,8 @@ export default function TriageFlow() {
   const [group, setGroup] = useState<GroupId | null>(null)
   const [fuel, setFuel] = useState('')
   const [topicId, setTopicId] = useState('')
-  const [stepIndex, setStepIndex] = useState(0)
-  const [value, setValue] = useState('')
+  const [work, setWork] = useState('')
+  const [topicSearch, setTopicSearch] = useState('')
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [handoff, setHandoff] = useState<'photos' | 'george' | null>(null)
   const [copied, setCopied] = useState(false)
@@ -509,7 +509,13 @@ export default function TriageFlow() {
     () => (topic ? makeSteps(topic, inferredShowerType) : []),
     [topic, inferredShowerType],
   )
-  const step = steps[stepIndex]
+  const relevantSteps = steps.filter(s => !commonFields.some(field => field.key === s.key))
+  const missing = relevantSteps.filter(s => !answers[s.key]?.trim())
+  const safetyNeeded = relevantSteps.some(s => s.key === 'safety')
+  const safetyBlocked = (safetyNeeded && answers.safety !== 'No') || answers.safety === 'Yes' || answers.safety === 'Not sure' || topicId === 'gas-emergency'
+  const ready = Boolean(topic && !safetyBlocked && answers.postcode?.trim() && missing.length === 0)
+  const nextQuestion = safetyNeeded && answers.safety !== 'No' ? relevantSteps.find(s=>s.key==='safety') : missing[0]
+  const shownTopics = (group === 'leaks' ? leakLocations.map(loc=>({id:loc.topic,title:loc.label})) : topics.filter(t=>!group || t.group===group)).filter(t=>t.title.toLowerCase().includes(topicSearch.toLowerCase()))
   const photoLink = whatsappPhotoUrl(answers.phone || '')
   const rawDecision = topic ? getDecision(topic, answers) : null
   const decision =
@@ -528,157 +534,77 @@ export default function TriageFlow() {
     setGroup(next)
     setTopicId('')
     setFuel('')
+    setWork('')
+    setTopicSearch('')
     setHandoff(null)
     setCopied(false)
-    if (next === 'boilers') setView('fuel')
-    else setView('choose')
+    setAnswers(previous => ({ name: previous.name || '', phone: previous.phone || '', postcode: previous.postcode || '', issue: previous.issue || '', safety: previous.safety || '' }))
+    setView('home')
   }
-  function selectTopic(
-    id: string,
-    carriedAnswers: Record<string, string> = {},
-  ) {
+  function selectTopic(id: string, carriedAnswers: Record<string, string> = {}) {
     if (id === 'gas-emergency') {
       setTopicId(id)
-      setView('gas-alert')
+      setAnswers(previous=>({...previous,safety:'Not sure'}))
       setSafetyReturn('home')
+      setView('gas-alert')
       return
     }
+    const nextTopic = topicById.get(id)
+    const nextSteps = nextTopic ? makeSteps(nextTopic, carriedAnswers['shower-inferred'] || '') : []
     setTopicId(id)
     setView('questions')
-    // The appearance helper has already collected the customer's details.
-    // Don't repeat that information when moving into the identified type.
-    setStepIndex(carriedAnswers['shower-inferred'] ? commonFields.length : 0)
-    setValue('')
-    setAnswers((previous) => ({
-      postcode: previous.postcode || '',
-      name: previous.name || '',
-      phone: previous.phone || '',
-      issue: previous.issue || '',
-      ...carriedAnswers,
-    }))
+    setAnswers(previous => {
+      const retained: Record<string,string> = {}
+      for (const key of ['postcode','name','phone','issue','safety','urgency']) if (previous[key]) retained[key] = previous[key]
+      for (const s of nextSteps) if (steps.some(old=>old.key===s.key && old.prompt===s.prompt) && previous[s.key]) retained[s.key]=previous[s.key]
+      return {...retained,...carriedAnswers}
+    })
     setHandoff(null)
     setCopied(false)
     setDiaryConfirmed(false)
   }
-  function chooseBoilerWork(item: string) {
-    const diag: Record<string, string> = {
-      Gas: 'gas-diagnostic',
-      Oil: 'oil-diagnostic',
-      LPG: 'lpg-diagnostic',
-      Electric: 'electric-diagnostic',
-      'Back boiler': 'back-diagnostic',
-    }
-    const service: Record<string, string> = {
-      Gas: 'gas-service',
-      Oil: 'oil-service',
-      LPG: 'lpg-service',
-      'Back boiler': 'back-service',
-    }
-    if (fuel === 'Not sure') {
-      selectTopic('general-diagnostic')
-      return
-    }
-    if (item === 'New installation') {
-      selectTopic('new-boiler')
-      return
-    }
-    if (item === 'Leaking boiler') {
-      selectTopic('boiler-leak')
-      return
-    }
-    selectTopic(
-      item === 'Service'
-        ? service[fuel] || 'general-diagnostic'
-        : diag[fuel] || 'general-diagnostic',
-    )
+  function chooseBoilerWork(item: string, selectedFuel = fuel) {
+    setWork(item)
+    const diag: Record<string, string> = { Gas:'gas-diagnostic', Oil:'oil-diagnostic', LPG:'lpg-diagnostic', Electric:'electric-diagnostic', 'Back boiler':'back-diagnostic' }
+    const service: Record<string, string> = { Gas:'gas-service', Oil:'oil-service', LPG:'lpg-service', 'Back boiler':'back-service' }
+    if (!selectedFuel) { setTopicId(''); return }
+    if (item === 'New installation') selectTopic('new-boiler')
+    else if (item === 'Leaking boiler') selectTopic('boiler-leak')
+    else selectTopic(item === 'Service' ? service[selectedFuel] || 'general-diagnostic' : diag[selectedFuel] || 'general-diagnostic')
   }
   function routeAnswer(key: string, answer: string) {
+    setCopied(false)
+    setAnswers(previous => ({ ...previous, [key]: answer }))
     if (key === 'safety' && answer !== 'No') {
-      setAnswers((a) => ({ ...a, [key]: answer }))
       setSafetyReturn('questions')
       setView('gas-alert')
       return
     }
-    const next = { ...answers, [key]: answer }
-    setAnswers(next)
-    // Waste/base toilet leaks have an existing exclusion: don't keep asking
-    // unrelated questions after this critical answer.
-    if (
-      key === 'toilet-source' &&
-      (answer === 'Waste pipe at back' || answer === 'Base of toilet')
-    ) {
-      setView('result')
-      setValue('')
-      return
-    }
     if (key === 'shower-type-confirm' && answer.startsWith('No /')) {
       setHandoff('photos')
-      setView('result')
-      setValue('')
       return
     }
     if (topic) {
       const reroute = nextTopicForAnswer(key, answer, topic)
       if (reroute) {
-        selectTopic(
-          reroute,
-          key === 'shower-appearance' ? { 'shower-inferred': answer } : {},
-        )
+        selectTopic(reroute, key === 'shower-appearance' ? { 'shower-inferred': answer } : { [key]: answer })
         return
       }
-      if (key === 'shower-appearance') {
-        setHandoff('photos')
-        setView('result')
-        setValue('')
-        return
-      }
-    }
-    if (stepIndex + 1 >= steps.length) {
-      setView('result')
-      setValue('')
-    } else {
-      setStepIndex(stepIndex + 1)
-      setValue(next[steps[stepIndex + 1].key] || '')
+      if (key === 'shower-appearance') setHandoff('photos')
     }
   }
   function goBack() {
-    if (view === 'gas-alert') {
-      setView(safetyReturn)
-      return
-    }
-    if (view === 'result') {
-      setView('questions')
-      setStepIndex(steps.length - 1)
-      setValue(answers[steps[steps.length - 1]?.key] || '')
-      return
-    }
-    if (view === 'questions' && stepIndex > 0) {
-      setStepIndex(stepIndex - 1)
-      setValue(answers[steps[stepIndex - 1].key] || '')
-      return
-    }
-    if (view === 'boiler-work') {
-      setView('fuel')
-      return
-    }
-    if (view === 'fuel' || view === 'choose') {
-      setView('home')
-      return
-    }
-    if (view === 'questions') {
-      setView(group === 'boilers' ? 'fuel' : 'choose')
-      return
-    }
-    setView('home')
+    if (view === 'gas-alert') { setView(safetyReturn); return }
+    setView(topic ? 'questions' : 'home')
   }
   function reset() {
     setView('home')
     setGroup(null)
     setFuel('')
+    setWork('')
+    setTopicSearch('')
     setTopicId('')
-    setStepIndex(0)
     setAnswers({})
-    setValue('')
     setHandoff(null)
     setCopied(false)
     setCopiedPhotos(false)
@@ -723,7 +649,7 @@ export default function TriageFlow() {
       <PageHeader
         title="Triage & Diagnostics"
         kicker="OPERATIONS"
-        description="Call-handling decisions guided by Whitfield scripts. Click the answer, capture details and finish with a clear next step."
+        description="Capture the call in any order. Follow the suggested questions only when you need them."
       />
       <div className="foundation-notice">
         <PhoneCall size={15} />
@@ -744,6 +670,7 @@ export default function TriageFlow() {
           type="button"
           onClick={() => {
             setSafetyReturn(view)
+            setAnswers(previous=>({...previous,safety:'Not sure'}))
             setView('gas-alert')
           }}
         >
@@ -751,12 +678,12 @@ export default function TriageFlow() {
         </button>
       </section>
       <div className="triage-top-actions">
-        {view !== 'home' && (
+        {(view === 'result' || view === 'gas-alert') && (
           <button className="button secondary" onClick={goBack}>
             <ArrowLeft size={15} /> Back
           </button>
         )}
-        {view !== 'home' && (
+        {(
           <button className="button secondary" onClick={reset}>
             <RotateCcw size={15} /> New enquiry
           </button>
@@ -766,193 +693,77 @@ export default function TriageFlow() {
         </span>
       </div>
 
-      {view === 'home' && (
-        <div className="triage-main">
-          <h2>What is the customer calling about?</h2>
-          <p className="tool-help">
-            Start with their description — “boiler”, “leak” and “toilet” all
-            lead to related scripts.
-          </p>
-          <div className="triage-topic-grid">
-            {groups.map((item) => (
-              <button
-                key={item.id}
-                className="triage-choice"
-                type="button"
-                onClick={() => chooseGroup(item.id)}
-              >
-                <span className="triage-choice-category">
-                  {groupIcons[item.id]}
-                </span>
-                <strong>{item.title}</strong>
-                <small>{item.description}</small>
-                <ChevronRight size={18} />
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {view === 'fuel' && (
-        <div className="triage-main">
-          <h2>What sort of boiler is it?</h2>
-          <p className="tool-help">
-            Ask the customer which fuel it uses. If they don't know, choose Not
-            sure and collect details for review.
-          </p>
-          <div className="triage-options">
-            {boilerFuels.map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => {
-                  setFuel(item)
-                  setView('boiler-work')
-                }}
-              >
-                {item}
-                <ChevronRight size={15} />
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      {view === 'boiler-work' && (
-        <div className="triage-main">
-          <span className="triage-eyebrow">{fuel} boiler</span>
-          <h2>What does the customer need?</h2>
-          <div className="triage-options">
-            {boilerWork.map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => chooseBoilerWork(item)}
-              >
-                {item}
-                <ChevronRight size={15} />
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {view === 'choose' && group && (
-        <div className="triage-main">
-          <h2>
-            {group === 'leaks'
-              ? 'Where is the leak coming from?'
-              : groups.find((g) => g.id === group)?.title}
-          </h2>
-          <p className="tool-help">
-            Choose the closest match. If the source is unclear, use the photo or
-            George handover.
-          </p>
-          <div className="triage-options">
-            {(group === 'leaks'
-              ? leakLocations.map((loc) => ({
-                  ...loc,
-                  id: loc.topic,
-                  title: loc.label,
-                }))
-              : topics.filter((item) => item.group === group)
-            ).map((item, i) => (
-              <button
-                key={item.id + '-' + i}
-                type="button"
-                onClick={() => selectTopic(item.id)}
-              >
-                {item.title}
-                <ChevronRight size={15} />
-              </button>
-            ))}
-          </div>
-          <button
-            className="triage-inline-option"
-            onClick={() => selectTopic('general-diagnostic')}
-          >
-            None of these — general diagnostic / refer
-          </button>
-        </div>
-      )}
-
-      {view === 'questions' && topic && step && (
-        <div className="triage-main">
-          <div className="triage-progress">
-            <span>{topic.title}</span>
-            <span>
-              Question {stepIndex + 1} of {steps.length}
-            </span>
-          </div>
-          <div className="triage-progress-bar">
-            <span
-              style={{ width: ((stepIndex + 1) / steps.length) * 100 + '%' }}
-            />
-          </div>
-          <div className="triage-question">
-            <span className="triage-eyebrow">ASK THE CALLER</span>
-            <h2>{step.prompt}</h2>
-            {step.options ? (
-              <div className="triage-options">
-                {step.options.map((option) => (
-                  <button
-                    type="button"
-                    key={option}
-                    onClick={() => routeAnswer(step.key, option)}
-                  >
-                    {option}
-                    <ChevronRight size={15} />
-                  </button>
-                ))}
+      {view !== 'gas-alert' && view !== 'result' && (
+        <div className="triage-main" style={{display:'grid',gap:16}}>
+          <section className="triage-question">
+            <h2>Customer details</h2>
+            <p className="tool-help">Capture whenever the caller mentions them.</p>
+            <div style={{display:'grid',gap:10}}>
+              {commonFields.filter(s=>s.key!=='issue').map(s=>(
+                <label key={s.key} style={{display:'grid',gap:4}}>
+                  {s.key==='name'?'Name':s.key==='phone'?'Telephone':'Postcode'}
+                  <input type={s.type||'text'} value={answers[s.key]||''} onChange={e=>routeAnswer(s.key,e.target.value)} placeholder={s.key==='postcode'?'Property postcode':s.key==='phone'?'Callback number':'Customer name'}/>
+                </label>
+              ))}
+              <label style={{display:'grid',gap:4}}>
+                Reported problem
+                <textarea rows={3} value={answers.issue||''} placeholder="Capture what the caller says as they speak" onChange={e=>routeAnswer('issue',e.target.value)} style={{width:'100%',padding:10,border:'1px solid #c7d0d6',borderRadius:8,font:'inherit'}}/>
+              </label>
+            </div>
+          </section>
+          <section className="triage-question">
+            <h2>Enquiry type</h2>
+            <div className="triage-options" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:6}}>
+              {groups.map(g=>(
+                <button type="button" key={g.id} aria-pressed={group===g.id} style={group===g.id?{background:'#71b0ff',color:'#142c46'}:undefined} onClick={()=>chooseGroup(g.id)}>{groupIcons[g.id]}</button>
+              ))}
+            </div>
+            {group==='boilers' ? (
+              <div style={{display:'grid',gap:12,marginTop:14}}>
+                <div><strong>Fuel / boiler type</strong><div className="triage-options">
+                  {boilerFuels.map(item=><button key={item} type="button" aria-pressed={fuel===item} style={fuel===item?{background:'#71b0ff',color:'#142c46'}:undefined} onClick={()=>{setFuel(item);if(work)chooseBoilerWork(work,item)}}>{item}</button>)}
+                </div></div>
+                <div><strong>Reason for call</strong><div className="triage-options">
+                  {boilerWork.map(item=><button key={item} type="button" aria-pressed={work===item} style={work===item?{background:'#71b0ff',color:'#142c46'}:undefined} onClick={()=>chooseBoilerWork(item)}>{item}</button>)}
+                </div></div>
               </div>
             ) : (
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  routeAnswer(step.key, value.trim() || 'Not supplied')
-                }}
-              >
-                <input
-                  autoFocus={false}
-                  type={step.type || 'text'}
-                  aria-label="Answer"
-                  value={value}
-                  placeholder="Type the caller's answer…"
-                  onChange={(e) => setValue(e.target.value)}
-                />
-                <button
-                  className="button"
-                  type="submit"
-                  disabled={!!step.required && !value.trim()}
-                >
-                  Continue <ArrowRight size={15} />
-                </button>
-              </form>
+              <div style={{display:'grid',gap:8,marginTop:12}}>
+                <label style={{display:'grid',gap:4}}>Find specific enquiry
+                  <input value={topicSearch} onChange={e=>setTopicSearch(e.target.value)} placeholder="e.g. electric shower, blocked toilet"/>
+                </label>
+                {(group || topicSearch.trim()) && <div className="triage-options">
+                  {shownTopics.map((item,i)=><button key={item.id+'-'+i} type="button" aria-pressed={topicId===item.id} style={topicId===item.id?{background:'#71b0ff',color:'#142c46'}:undefined} onClick={()=>selectTopic(item.id)}>{item.title}<ChevronRight size={15}/></button>)}
+                  {!shownTopics.length && <p>No matching script. Choose another term or refer for review.</p>}
+                  <button type="button" onClick={()=>selectTopic('general-diagnostic')}>General diagnostic / refer</button>
+                </div>}
+              </div>
             )}
-            {!step.required && (
-              <button
-                className="triage-inline-option"
-                type="button"
-                onClick={() => routeAnswer(step.key, 'Not sure')}
-              >
-                Not sure / not provided — continue
-              </button>
-            )}
-          </div>
-          <div className="triage-live-help">
-            <strong>Useful wording</strong>
-            <p>
-              {topic.group === 'showers'
-                ? answers['shower-intent'] ===
-                  'Repair a fault / temperature problem'
-                  ? 'This is a fault enquiry, not a replacement quote. Let me take the details and arrange a review before suggesting a repair or price.'
-                  : topic.id === 'shower-unknown'
-                    ? 'If they do not know the shower type, ask whether they see a white wall unit, an exposed mixer bar, a large rainfall head or concealed controls. These are clues rather than confirmation; photos may be needed.'
-                    : 'We have established the type of shower. Let me confirm whether the customer wants a fault assessed, an existing unit replaced, or a completely new installation before discussing prices.'
-                : topic.outcome === 'diagnostic'
-                  ? DISPATCH_SCRIPT
-                  : topic.message || REVIEW_SCRIPT}
-            </p>
-          </div>
+            {topic && <p><strong>Selected:</strong> {topic.title}</p>}
+          </section>
+          {topic && (
+            <section className="triage-question">
+              <h2>Details to establish</h2>
+              {nextQuestion && <div className="triage-live-help"><strong>Suggested next question</strong><p>{nextQuestion.prompt}</p></div>}
+              {!answers.postcode?.trim() && <p className="tool-help">Property postcode still needed before routine outcome.</p>}
+              <p className="tool-help">{relevantSteps.length-missing.length} of {relevantSteps.length} answered · choose any question.</p>
+              {relevantSteps.map(s=>(
+                <div key={topic.id+'-'+s.key} style={{borderTop:'1px solid #dce3e7',padding:'12px 0',display:'grid',gap:8}}>
+                  <strong>{s.prompt}{s.required?' *':''}</strong>
+                  {s.options ? (
+                    <div className="triage-options">
+                      {s.options.map(option=><button type="button" key={option} aria-pressed={answers[s.key]===option} style={answers[s.key]===option?{background:'#71b0ff',color:'#142c46'}:undefined} onClick={()=>routeAnswer(s.key,option)}>{option}{answers[s.key]===option&&<Check size={15}/>}</button>)}
+                    </div>
+                  ) : (
+                    <input type={s.type||'text'} aria-label={s.prompt} value={answers[s.key]||''} placeholder="Type answer" onChange={e=>routeAnswer(s.key,e.target.value)}/>
+                  )}
+                  {!s.required && <button type="button" className="triage-inline-option" onClick={()=>routeAnswer(s.key,'Not sure')}>Not sure / not provided</button>}
+                </div>
+              ))}
+              <button className="button" type="button" disabled={!ready} onClick={()=>setView('result')}>Review outcome <ArrowRight size={15}/></button>
+              {!ready && <p className="tool-help">Complete outstanding checks or use the photo / manager referral below. Routine outcomes require the safety checks and postcode.</p>}
+            </section>
+          )}
         </div>
       )}
 
@@ -975,7 +786,7 @@ export default function TriageFlow() {
         </div>
       )}
 
-      {view === 'result' && topic && decision && (
+      {view === 'result' && topic && decision && !safetyBlocked && (
         <div className="triage-main triage-outcome">
           <div className="triage-outcome-head">
             <ClipboardCheck size={25} />
@@ -1065,7 +876,7 @@ export default function TriageFlow() {
         </div>
       )}
 
-      {view !== 'gas-alert' && view !== 'home' && (
+      {view !== 'gas-alert' && (
         <div className="triage-fallbacks">
           <h3>Need to defer this enquiry?</h3>
           <p>
@@ -1175,7 +986,8 @@ export default function TriageFlow() {
               {topic && (
                 <button
                   className="button secondary"
-                  onClick={() => setView('result')}
+                  disabled={safetyBlocked}
+                  onClick={() => { if (!safetyBlocked) setView('result') }}
                 >
                   Complete triage with this handover <ArrowRight size={14} />
                 </button>
