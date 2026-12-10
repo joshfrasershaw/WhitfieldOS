@@ -51,6 +51,35 @@ export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const url = new URL(request.url)
     const { pathname } = url
+    if (pathname === '/api/inventory') {
+      if (!['GET', 'POST'].includes(request.method))
+        return json({ error: 'Method not allowed' }, 405, { Allow: 'GET, POST' })
+      if (!accessConfigured(env))
+        return json({ error: 'Staff access not configured' }, 503)
+      if (!(await verifyStaffAccess(request, env)))
+        return json({ error: 'Staff sign-in required' }, 401)
+      if (request.method === 'POST' && request.headers.get('origin') !== url.origin)
+        return json({ error: 'Invalid request origin' }, 403)
+      try {
+        const endpoint = new URL('https://jahelqynzedkihptkoir.supabase.co/functions/v1/inventory')
+        endpoint.search = url.search
+        const response = await fetch(endpoint, {
+          method: request.method,
+          headers: {
+            'cf-access-jwt-assertion': request.headers.get('cf-access-jwt-assertion')!,
+            'Content-Type': 'application/json',
+          },
+          body: request.method === 'POST' ? await request.text() : undefined,
+          signal: AbortSignal.timeout(18000),
+        })
+        return new Response(response.body, {
+          status: response.status,
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store, private', 'X-Content-Type-Options': 'nosniff' },
+        })
+      } catch {
+        return json({ error: 'Inventory service unavailable' }, 502)
+      }
+    }
     if (pathname === '/api/health') {
       if (request.method !== 'GET' && request.method !== 'HEAD') {
         return json({ error: 'Method not allowed' }, 405, {
