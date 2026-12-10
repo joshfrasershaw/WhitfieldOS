@@ -1211,7 +1211,9 @@ function JobPhotoTile({
     <button
       type="button"
       className="mh-gallery-tile"
-      aria-label={failed ? 'Retry photo' : 'View ' + (photo.name || 'job photo')}
+      aria-label={
+        failed ? 'Retry photo' : 'View ' + (photo.name || 'job photo')
+      }
       onClick={() => {
         if (failed) {
           setFailed(false)
@@ -1423,10 +1425,7 @@ function JobConversation({ jobId }: { jobId: string }) {
         </button>
       )}
       {photoCursor !== '-1' && (
-        <button
-          className="mh-text-button"
-          onClick={() => setPhotoCursor('-1')}
-        >
+        <button className="mh-text-button" onClick={() => setPhotoCursor('-1')}>
           First page
         </button>
       )}

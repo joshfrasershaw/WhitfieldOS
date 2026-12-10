@@ -240,7 +240,9 @@ export default function PeriodComparison({
                                 : 'wos-comparison-down'
                           }
                         >
-                          <strong>{liveDay ? 'Pending' : pct(change.percent)}</strong>
+                          <strong>
+                            {liveDay ? 'Pending' : pct(change.percent)}
+                          </strong>
                           <small>
                             {change.absolute === null
                               ? '—'

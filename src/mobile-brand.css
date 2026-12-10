@@ -691,7 +691,9 @@
     -webkit-appearance: none;
     appearance: none;
   }
-  .app-routes .wos-route-toolbar input[type='date']::-webkit-date-and-time-value {
+  .app-routes
+    .wos-route-toolbar
+    input[type='date']::-webkit-date-and-time-value {
     min-width: 0;
     text-align: left;
   }
