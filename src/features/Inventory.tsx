@@ -13,14 +13,17 @@ type Product = {
   cost_price: number | null
   sale_price: number | null
   supplier: string | null
+  category?: string | null
+  colour?: string | null
+  size?: string | null
   version: number
   updated_at: string
   updated_by: string
 }
 type Action = 'create' | 'count' | 'add' | 'remove' | 'details'
 type Screen = 'home' | 'scan' | 'products' | 'edit'
-type Draft = { name: string; quantity: string; cost: string; sale: string; supplier: string }
-const initialDraft: Draft = { name: '', quantity: '', cost: '', sale: '', supplier: '' }
+type Draft = { name: string; quantity: string; cost: string; sale: string; supplier: string; category: string; colour: string; size: string }
+const initialDraft: Draft = { name: '', quantity: '', cost: '', sale: '', supplier: '', category: '', colour: '', size: '' }
 const money = (n: number | null) => n === null ? '—' : new Intl.NumberFormat('en-GB', {style:'currency',currency:'GBP'}).format(n)
 
 async function api<T>(query = '', data?: Record<string, unknown>): Promise<T> {
@@ -113,7 +116,7 @@ function exportCsv(list: Product[]) {
     if (/^[=+@\-\t\r\n]/.test(text)) text = "'" + text
     return '"' + text.replaceAll('"','""') + '"'
   }
-  const rows = [['SKU','Barcode / part number','Product','Quantity','Cost ex VAT','Sale ex VAT','Supplier','Last updated','Updated by'],...list.map(p=>[p.sku,p.code,p.name,p.quantity,p.cost_price,p.sale_price,p.supplier,p.updated_at,p.updated_by])]
+  const rows = [['SKU','Barcode / part number','Product','Category','Colour','Size','Quantity','Cost ex VAT','Sale ex VAT','Supplier','Last updated','Updated by'],...list.map(p=>[p.sku,p.code,p.name,p.category,p.colour,p.size,p.quantity,p.cost_price,p.sale_price,p.supplier,p.updated_at,p.updated_by])]
   download('Whitfield-inventory.csv', '\uFEFF' + rows.map(r=>r.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8')
 }
 function exportLabels(list: Product[]) {
@@ -124,7 +127,7 @@ function exportLabels(list: Product[]) {
     const w=matrix.getWidth(),h=matrix.getHeight()
     let path=''
     for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(matrix.get(x,y))path+='M'+x+' '+y+'h1v1h-1z'
-    return '<article><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="'+path+'"/></svg><strong>'+escape(p.sku)+'</strong><span>'+escape(p.name)+'</span></article>'
+    return '<article><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="'+path+'"/></svg><strong>'+escape(p.sku)+'</strong><span>'+escape([p.name,p.colour,p.size].filter(Boolean).join(' · '))+'</span></article>'
   }).join('')
   download('Whitfield-SKU-labels.html','<!doctype html><html lang="en"><meta charset="utf-8"><title>Whitfield SKU labels</title><style>body{font:12px Arial;display:grid;grid-template-columns:repeat(auto-fill,minmax(45mm,1fr));gap:3mm}article{border:1px dashed #aaa;min-height:34mm;text-align:center;padding:2mm;break-inside:avoid}svg{display:block;width:24mm;height:24mm;margin:auto}strong,span{display:block;overflow-wrap:anywhere}@media print{body{margin:0}}</style><body>'+labels+'</body></html>','text/html;charset=utf-8')
 }
@@ -151,7 +154,7 @@ export default function Inventory() {
     setOrigin(from)
     setAction(p?'count':'create')
     setTally(false)
-    setDraft(p?{name:p.name,quantity:String(p.quantity),cost:p.cost_price===null?'':String(p.cost_price),sale:p.sale_price===null?'':String(p.sale_price),supplier:p.supplier||''}:{...initialDraft,name:manualName})
+    setDraft(p?{name:p.name,quantity:String(p.quantity),cost:p.cost_price===null?'':String(p.cost_price),sale:p.sale_price===null?'':String(p.sale_price),supplier:p.supplier||'',category:p.category||'',colour:p.colour||'',size:p.size||''}:{...initialDraft,name:manualName})
     setScreen('edit')
   },[])
   const lookup=useCallback(async (value:string, manual = false)=>{
@@ -208,6 +211,9 @@ export default function Inventory() {
     }
     if(action==='create'||action==='details'){
       payload.name=draft.name.trim();payload.supplier=draft.supplier.trim()||null
+      payload.category = draft.category.trim() || null
+      payload.colour = draft.colour.trim() || null
+      payload.size = draft.size.trim() || null
       payload.cost_price=draft.cost===''?null:Number(draft.cost)
       payload.sale_price=draft.sale===''?null:Number(draft.sale)
     }
@@ -220,7 +226,7 @@ export default function Inventory() {
     } catch(e){setError(e instanceof Error?e.message:'Save failed.')}
     finally{requestBusy.current=false;setBusy(false)}
   }
-  const visible=list.filter(p=>[p.name,p.code,p.sku,p.supplier||''].some(v=>v.toLowerCase().includes(search.toLowerCase())))
+  const visible=list.filter(p=>[p.name,p.code,p.sku,p.supplier||'',p.category||'',p.colour||'',p.size||''].some(v=>v.toLowerCase().includes(search.toLowerCase())))
   return <section className="inventory-workspace">
     <header className="inventory-header">
       {screen!=='home'&&<button type="button" className="inventory-back" disabled={busy} onClick={()=>{setError('');if(screen==='edit'&&origin==='scan')startScan();else if(screen==='edit')setScreen('products');else setScreen('home')}}><ArrowLeft size={20}/> Back</button>}
@@ -242,7 +248,7 @@ export default function Inventory() {
       </form>
     </div>}
     {screen==='edit'&&<form className="inventory-panel inventory-form" onSubmit={save}>
-      <div><h2>{product?.name||'New product'}</h2><p>{product?product.sku+' · '+product.quantity+' in stock': 'A unique SKU will be generated automatically.'}</p><small>Barcode / part number: {code}</small></div>
+      <div><h2>{product?.name||'New product'}</h2><p>{product?product.sku+' · '+product.quantity+' in stock': 'A unique SKU will be generated automatically.'}</p><small>Barcode / part number: {code}</small>{product && [product.category, product.colour, product.size].some(Boolean) && <p>{[product.category, product.colour, product.size].filter(Boolean).join(' · ')}</p>}</div>
       {product && origin === 'scan' && !tally && (
         <button
           type="button"
@@ -259,6 +265,11 @@ export default function Inventory() {
       </div>}
       {(action==='create'||action==='details')&&<>
         <label>Product name<input value={draft.name} onChange={e=>setField('name',e.target.value)} required maxLength={200}/></label>
+        <label>Category (optional)<input value={draft.category} onChange={e=>setField('category',e.target.value)} maxLength={120} placeholder="e.g. Sealants" /></label>
+        <div style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(0,1fr)',gap:10}}>
+          <label>Colour (optional)<input value={draft.colour} onChange={e=>setField('colour',e.target.value)} maxLength={120} placeholder="e.g. White" /></label>
+          <label>Size (optional)<input value={draft.size} onChange={e=>setField('size',e.target.value)} maxLength={120} placeholder="e.g. 300 ml or 22 mm" /></label>
+        </div>
         <label>Cost price (£ ex VAT, optional)<input type="number" min="0" step="0.01" value={draft.cost} onChange={e=>setField('cost',e.target.value)}/></label>
         <label>Selling price (£ ex VAT, optional)<input type="number" min="0" step="0.01" value={draft.sale} onChange={e=>setField('sale',e.target.value)}/></label>
         <label>Supplier (optional)<input value={draft.supplier} maxLength={200} onChange={e=>setField('supplier',e.target.value)}/></label>
@@ -345,10 +356,10 @@ export default function Inventory() {
         <button disabled={busy||!list.length} onClick={()=>exportCsv(list)}><Download size={18}/> Download CSV</button>
         <button disabled={busy||!list.length} onClick={()=>exportLabels(list)}><Printer size={18}/> Download QR labels</button>
       </div>
-      <label className="inventory-search"><Search size={18}/><input aria-label="Search stock" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search product, SKU or supplier"/></label>
+      <label className="inventory-search"><Search size={18}/><input aria-label="Search stock" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search product, SKU, category, colour or size"/></label>
       {busy?<p role="status">Loading inventory…</p>:<><p>{visible.length} products</p>
       <div className="inventory-table-wrap"><table><thead><tr><th>Product / SKU</th><th>Stock</th><th>Cost</th><th>Sale</th><th>Supplier</th><th>Action</th></tr></thead><tbody>
-        {visible.map(p=><tr key={p.id}><td><strong>{p.name}</strong><small>{p.sku} · {p.code}</small></td><td>{p.quantity}</td><td>{money(p.cost_price)}</td><td>{money(p.sale_price)}</td><td>{p.supplier||'—'}</td><td><button onClick={()=>selectProduct(p,p.code,'products')}>Edit</button></td></tr>)}
+        {visible.map(p=><tr key={p.id}><td><strong>{p.name}</strong>{[p.category,p.colour,p.size].some(Boolean)&&<small>{[p.category,p.colour,p.size].filter(Boolean).join(' · ')}</small>}<small>{p.sku} · {p.code}</small></td><td>{p.quantity}</td><td>{money(p.cost_price)}</td><td>{money(p.sale_price)}</td><td>{p.supplier||'—'}</td><td><button onClick={()=>selectProduct(p,p.code,'products')}>Edit</button></td></tr>)}
       </tbody></table></div>{!visible.length&&!error&&<p>No matching products. Start with a stock take.</p>}</>}
     </div>}
   </section>
