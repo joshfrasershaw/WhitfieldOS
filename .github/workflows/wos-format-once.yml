@@ -1,7 +1,11 @@
-name: Validate protected draft selling-price edits
+name: Validate draft price edits and invoice information
 on:
   push:
-    branches: [main, feat/whitfield-light-blue, feat/customer-job-parity, feat/customer-billing-prices]
+    branches:
+      - main
+      - feat/whitfield-light-blue
+      - feat/customer-job-parity
+      - feat/customer-billing-prices
     paths: ['.github/workflows/wos-format-once.yml']
 permissions:
   contents: write
