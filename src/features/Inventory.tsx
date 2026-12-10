@@ -16,14 +16,16 @@ type Product = {
   category?: string | null
   colour?: string | null
   size?: string | null
+  min_stock?: number | null
+  max_stock?: number | null
   version: number
   updated_at: string
   updated_by: string
 }
 type Action = 'create' | 'count' | 'add' | 'remove' | 'details'
 type Screen = 'home' | 'scan' | 'products' | 'edit'
-type Draft = { name: string; quantity: string; cost: string; sale: string; supplier: string; category: string; colour: string; size: string }
-const initialDraft: Draft = { name: '', quantity: '', cost: '', sale: '', supplier: '', category: '', colour: '', size: '' }
+type Draft = { name: string; quantity: string; cost: string; sale: string; supplier: string; category: string; colour: string; size: string; minStock: string; maxStock: string }
+const initialDraft: Draft = { name: '', quantity: '', cost: '', sale: '', supplier: '', category: '', colour: '', size: '', minStock: '', maxStock: '' }
 const money = (n: number | null) => n === null ? '—' : new Intl.NumberFormat('en-GB', {style:'currency',currency:'GBP'}).format(n)
 
 async function api<T>(query = '', data?: Record<string, unknown>): Promise<T> {
@@ -116,7 +118,7 @@ function exportCsv(list: Product[]) {
     if (/^[=+@\-\t\r\n]/.test(text)) text = "'" + text
     return '"' + text.replaceAll('"','""') + '"'
   }
-  const rows = [['SKU','Barcode / part number','Product','Category','Colour','Size','Quantity','Cost ex VAT','Sale ex VAT','Supplier','Last updated','Updated by'],...list.map(p=>[p.sku,p.code,p.name,p.category,p.colour,p.size,p.quantity,p.cost_price,p.sale_price,p.supplier,p.updated_at,p.updated_by])]
+  const rows = [['SKU','Barcode / part number','Product','Category','Colour','Size','Quantity','Minimum stock','Maximum stock','Suggested reorder','Cost ex VAT','Sale ex VAT','Supplier','Last updated','Updated by'],...list.map(p=>[p.sku,p.code,p.name,p.category,p.colour,p.size,p.quantity,p.min_stock,p.max_stock,p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock ? p.max_stock-p.quantity : '',p.cost_price,p.sale_price,p.supplier,p.updated_at,p.updated_by])]
   download('Whitfield-inventory.csv', '\uFEFF' + rows.map(r=>r.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8')
 }
 function exportLabels(list: Product[]) {
@@ -154,7 +156,7 @@ export default function Inventory() {
     setOrigin(from)
     setAction(p?'count':'create')
     setTally(false)
-    setDraft(p?{name:p.name,quantity:String(p.quantity),cost:p.cost_price===null?'':String(p.cost_price),sale:p.sale_price===null?'':String(p.sale_price),supplier:p.supplier||'',category:p.category||'',colour:p.colour||'',size:p.size||''}:{...initialDraft,name:manualName})
+    setDraft(p?{name:p.name,quantity:String(p.quantity),cost:p.cost_price===null?'':String(p.cost_price),sale:p.sale_price===null?'':String(p.sale_price),supplier:p.supplier||'',category:p.category||'',colour:p.colour||'',size:p.size||'',minStock:p.min_stock==null?'':String(p.min_stock),maxStock:p.max_stock==null?'':String(p.max_stock)}:{...initialDraft,name:manualName})
     setScreen('edit')
   },[])
   const lookup=useCallback(async (value:string, manual = false)=>{
@@ -214,6 +216,14 @@ export default function Inventory() {
       payload.category = draft.category.trim() || null
       payload.colour = draft.colour.trim() || null
       payload.size = draft.size.trim() || null
+      const min = draft.minStock.trim() === '' ? null : Number(draft.minStock)
+      const max = draft.maxStock.trim() === '' ? null : Number(draft.maxStock)
+      if ((min === null) !== (max === null) || (min !== null && max !== null && (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min < 0 || max < min || max > 2147483647))) {
+        setError('Enter both minimum and maximum stock levels, with maximum at least minimum, or leave both blank.')
+        return
+      }
+      payload.min_stock = min
+      payload.max_stock = max
       payload.cost_price=draft.cost===''?null:Number(draft.cost)
       payload.sale_price=draft.sale===''?null:Number(draft.sale)
     }
@@ -248,7 +258,7 @@ export default function Inventory() {
       </form>
     </div>}
     {screen==='edit'&&<form className="inventory-panel inventory-form" onSubmit={save}>
-      <div><h2>{product?.name||'New product'}</h2><p>{product?product.sku+' · '+product.quantity+' in stock': 'A unique SKU will be generated automatically.'}</p><small>Barcode / part number: {code}</small>{product && [product.category, product.colour, product.size].some(Boolean) && <p>{[product.category, product.colour, product.size].filter(Boolean).join(' · ')}</p>}</div>
+      <div><h2>{product?.name||'New product'}</h2><p>{product?product.sku+' · '+product.quantity+' in stock': 'A unique SKU will be generated automatically.'}</p><small>Barcode / part number: {code}</small>{product && [product.category, product.colour, product.size].some(Boolean) && <p>{[product.category, product.colour, product.size].filter(Boolean).join(' · ')}</p>}{product && product.min_stock != null && product.max_stock != null && <p>Min / max: {product.min_stock} / {product.max_stock}{product.quantity < product.min_stock && <strong style={{color:'#a52b21'}}> · Order {product.max_stock-product.quantity}</strong>}</p>}</div>
       {product && origin === 'scan' && !tally && (
         <button
           type="button"
@@ -271,6 +281,11 @@ export default function Inventory() {
         <label>Cost price (£ ex VAT, optional)<input type="number" min="0" step="0.01" value={draft.cost} onChange={e=>setField('cost',e.target.value)}/></label>
         <label>Selling price (£ ex VAT, optional)<input type="number" min="0" step="0.01" value={draft.sale} onChange={e=>setField('sale',e.target.value)}/></label>
         <label>Supplier (optional)<input value={draft.supplier} maxLength={200} onChange={e=>setField('supplier',e.target.value)}/></label>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 10 }}>
+          <label>Minimum stock (optional)<input type="number" inputMode="numeric" min="0" max="2147483647" step="1" value={draft.minStock} onChange={e=>setField('minStock',e.target.value)} placeholder="Reorder below" /></label>
+          <label>Maximum stock (optional)<input type="number" inputMode="numeric" min="0" max="2147483647" step="1" value={draft.maxStock} onChange={e=>setField('maxStock',e.target.value)} placeholder="Reorder up to" /></label>
+        </div>
+        <small>When stock falls below the minimum, Home will suggest ordering up to the maximum. Leave both blank to disable alerts.</small>
       </>}
       {action !== 'details' && (
         <div style={{ display: 'grid', gap: 10 }}>
@@ -356,8 +371,8 @@ export default function Inventory() {
       </div>
       <label className="inventory-search"><Search size={18}/><input aria-label="Search stock" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search product, SKU, category, colour or size"/></label>
       {busy?<p role="status">Loading inventory…</p>:<><p>{visible.length} products</p>
-      <div className="inventory-table-wrap"><table><thead><tr><th>Product / SKU</th><th>Stock</th><th>Cost</th><th>Sale</th><th>Supplier</th><th>Action</th></tr></thead><tbody>
-        {visible.map(p=><tr key={p.id}><td><strong>{p.name}</strong>{[p.category,p.colour,p.size].some(Boolean)&&<small>{[p.category,p.colour,p.size].filter(Boolean).join(' · ')}</small>}<small>{p.sku} · {p.code}</small></td><td>{p.quantity}</td><td>{money(p.cost_price)}</td><td>{money(p.sale_price)}</td><td>{p.supplier||'—'}</td><td><button onClick={()=>selectProduct(p,p.code,'products')}>Edit</button></td></tr>)}
+      <div className="inventory-table-wrap"><table><thead><tr><th>Product / SKU</th><th>Stock</th><th>Min / max</th><th>To order</th><th>Cost</th><th>Sale</th><th>Supplier</th><th>Action</th></tr></thead><tbody>
+        {visible.map(p=><tr key={p.id}><td><strong>{p.name}</strong>{[p.category,p.colour,p.size].some(Boolean)&&<small>{[p.category,p.colour,p.size].filter(Boolean).join(' · ')}</small>}<small>{p.sku} · {p.code}</small></td><td>{p.quantity}</td><td>{p.min_stock == null || p.max_stock == null ? '—' : p.min_stock + ' / ' + p.max_stock}</td><td>{p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock ? <strong style={{color:'#a52b21'}}>{p.max_stock-p.quantity}</strong> : '—'}</td><td>{money(p.cost_price)}</td><td>{money(p.sale_price)}</td><td>{p.supplier||'—'}</td><td><button onClick={()=>selectProduct(p,p.code,'products')}>Edit</button></td></tr>)}
       </tbody></table></div>{!visible.length&&!error&&<p>No matching products. Start with a stock take.</p>}</>}
     </div>}
   </section>
