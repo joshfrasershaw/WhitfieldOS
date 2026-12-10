@@ -1,0 +1,247 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import { ScanLine, Package, Download, Printer, ArrowLeft, Plus, Search } from 'lucide-react'
+import { BarcodeFormat, BinaryBitmap, HybridBinarizer, MultiFormatReader, RGBLuminanceSource, QRCodeWriter } from '@zxing/library'
+import './inventory.css'
+
+type Product = {
+  id: string
+  sku: string
+  code: string
+  name: string
+  quantity: number
+  cost_price: number | null
+  sale_price: number | null
+  supplier: string | null
+  version: number
+  updated_at: string
+  updated_by: string
+}
+type Action = 'create' | 'count' | 'add' | 'remove' | 'details'
+type Screen = 'home' | 'scan' | 'products' | 'edit'
+type Draft = { name: string; quantity: string; cost: string; sale: string; supplier: string }
+const initialDraft: Draft = { name: '', quantity: '', cost: '', sale: '', supplier: '' }
+const money = (n: number | null) => n === null ? '—' : new Intl.NumberFormat('en-GB', {style:'currency',currency:'GBP'}).format(n)
+
+async function api<T>(query = '', data?: Record<string, unknown>): Promise<T> {
+  const response = await fetch('/api/inventory' + query, data ? {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data), cache: 'no-store'
+  } : {cache:'no-store'})
+  const payload = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(payload.error || 'Inventory is unavailable. Please try again.')
+  return payload as T
+}
+async function products() {
+  const list: Product[] = []
+  for (let offset = 0; ; offset += 500) {
+    const result = await api<{ products: Product[] }>('?offset=' + offset)
+    list.push(...result.products)
+    if (result.products.length < 500) return list
+  }
+}
+
+function Camera({ onCode }: {onCode: (value: string) => void}) {
+  const video = useRef<HTMLVideoElement>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let stream: MediaStream | undefined
+    let ended = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const canvas = document.createElement('canvas')
+    const ctx = canvas.getContext('2d', {willReadFrequently:true})
+    const reader = new MultiFormatReader()
+    function stop() {
+      ended = true
+      if (timer) clearTimeout(timer)
+      stream?.getTracks().forEach(track => track.stop())
+    }
+    async function start() {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia || !ctx) throw new Error()
+        stream = await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}})
+        if (ended) { stream.getTracks().forEach(track=>track.stop()); return }
+        const v = video.current
+        if (!v) { stop(); return }
+        v.srcObject = stream
+        await v.play()
+        function scan() {
+          if (ended || !v || !ctx) return
+          if (v.readyState >= 2 && v.videoWidth) {
+            const w = Math.min(960, v.videoWidth)
+            const h = Math.round(v.videoHeight * w / v.videoWidth)
+            canvas.width = w
+            canvas.height = h
+            ctx.drawImage(v, 0, 0, w, h)
+            const rgba = ctx.getImageData(0,0,w,h).data
+            const pixels = new Uint8ClampedArray(w*h)
+            for (let i=0;i<pixels.length;i++) pixels[i]=(rgba[i*4]+2*rgba[i*4+1]+rgba[i*4+2])/4
+            try {
+              const result = reader.decode(new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(pixels,w,h))))
+              const code = result.getText()
+              if (code) { stop(); onCode(code); return }
+            } catch { /* No readable barcode in this frame. */ }
+          }
+          timer = setTimeout(scan, 220)
+        }
+        scan()
+      } catch {
+        if (!ended) setError('Camera unavailable. Allow camera access or enter the part number below.')
+        stream?.getTracks().forEach(track=>track.stop())
+      }
+    }
+    void start()
+    return stop
+  }, [onCode])
+  return <div className="inventory-camera">
+    <video ref={video} autoPlay playsInline muted aria-label="Barcode camera preview" />
+    {!error && <div className="inventory-target" aria-hidden="true" />}
+    {error && <p role="alert">{error}</p>}
+  </div>
+}
+
+function download(name: string, content: string, type: string) {
+  const url = URL.createObjectURL(new Blob([content], {type}))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+function exportCsv(list: Product[]) {
+  const cell = (value: unknown) => {
+    let text = String(value ?? '')
+    if (/^[=+@\-\t\r\n]/.test(text)) text = "'" + text
+    return '"' + text.replaceAll('"','""') + '"'
+  }
+  const rows = [['SKU','Barcode / part number','Product','Quantity','Cost ex VAT','Sale ex VAT','Supplier','Last updated','Updated by'],...list.map(p=>[p.sku,p.code,p.name,p.quantity,p.cost_price,p.sale_price,p.supplier,p.updated_at,p.updated_by])]
+  download('Whitfield-inventory.csv', '\uFEFF' + rows.map(r=>r.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8')
+}
+function exportLabels(list: Product[]) {
+  const escape = (value: string) => value.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c] || c))
+  const writer = new QRCodeWriter()
+  const labels = list.map(p => {
+    const matrix = writer.encode(p.sku, BarcodeFormat.QR_CODE, 0, 0, new Map())
+    const w=matrix.getWidth(),h=matrix.getHeight()
+    let path=''
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(matrix.get(x,y))path+='M'+x+' '+y+'h1v1h-1z'
+    return '<article><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="'+path+'"/></svg><strong>'+escape(p.sku)+'</strong><span>'+escape(p.name)+'</span></article>'
+  }).join('')
+  download('Whitfield-SKU-labels.html','<!doctype html><html lang="en"><meta charset="utf-8"><title>Whitfield SKU labels</title><style>body{font:12px Arial;display:grid;grid-template-columns:repeat(auto-fill,minmax(45mm,1fr));gap:3mm}article{border:1px dashed #aaa;min-height:34mm;text-align:center;padding:2mm;break-inside:avoid}svg{display:block;width:24mm;height:24mm;margin:auto}strong,span{display:block;overflow-wrap:anywhere}@media print{body{margin:0}}</style><body>'+labels+'</body></html>','text/html;charset=utf-8')
+}
+export default function Inventory() {
+  const [screen,setScreen]=useState<Screen>('home')
+  const [origin,setOrigin]=useState<'scan'|'products'>('scan')
+  const [code,setCode]=useState('')
+  const [product,setProduct]=useState<Product|null>(null)
+  const [action,setAction]=useState<Action>('create')
+  const [draft,setDraft]=useState<Draft>(initialDraft)
+  const [list,setList]=useState<Product[]>([])
+  const [search,setSearch]=useState('')
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  const [notice,setNotice]=useState('')
+  const [cameraKey,setCameraKey]=useState(0)
+  const requestBusy=useRef(false)
+  const setField=(field:keyof Draft,value:string)=>setDraft(d=>({...d,[field]:value}))
+  const selectProduct=useCallback((p:Product|null, identifier:string, from:'scan'|'products')=>{
+    setProduct(p)
+    setCode(identifier)
+    setOrigin(from)
+    setAction(p?'count':'create')
+    setDraft(p?{name:p.name,quantity:String(p.quantity),cost:p.cost_price===null?'':String(p.cost_price),sale:p.sale_price===null?'':String(p.sale_price),supplier:p.supplier||''}:{...initialDraft})
+    setScreen('edit')
+  },[])
+  const lookup=useCallback(async (value:string)=>{
+    if(requestBusy.current)return
+    const identifier=value.trim()
+    if(!identifier||identifier.length>128){setError('Enter a valid barcode or part number.');return}
+    requestBusy.current=true
+    setBusy(true);setError('');setNotice('')
+    try{
+      const result=await api<{product:Product|null}>('?code='+encodeURIComponent(identifier))
+      selectProduct(result.product,identifier,'scan')
+    }catch(e){setError(e instanceof Error?e.message:'Lookup failed.');setCameraKey(k=>k+1)}
+    finally{requestBusy.current=false;setBusy(false)}
+  },[selectProduct])
+  async function openProducts() {
+    setScreen('products');setBusy(true);setError('')
+    try{setList(await products())}catch(e){setError(e instanceof Error?e.message:'Unable to load products.')}
+    finally{setBusy(false)}
+  }
+  function startScan() {
+    setCode('');setError('');setScreen('scan');setCameraKey(k=>k+1)
+  }
+  async function save(event:FormEvent) {
+    event.preventDefault()
+    if(requestBusy.current)return
+    const payload: Record<string,unknown>={action}
+    if(product){payload.id=product.id;payload.version=product.version}
+    if(action==='create')payload.code=code
+    if(action!=='details'){
+      const q=Number(draft.quantity)
+      if(!draft.quantity.trim()||!Number.isSafeInteger(q)||q<0||(['add','remove'].includes(action)&&q===0)){setError('Enter a valid stock quantity.');return}
+      payload.quantity=q
+    }
+    if(action==='create'||action==='details'){
+      payload.name=draft.name.trim();payload.supplier=draft.supplier.trim()||null
+      payload.cost_price=draft.cost===''?null:Number(draft.cost)
+      payload.sale_price=draft.sale===''?null:Number(draft.sale)
+    }
+    requestBusy.current=true;setBusy(true);setError('')
+    try {
+      const result=await api<{product:Product}>('',payload)
+      setNotice(result.product.name+' saved · '+result.product.quantity+' in stock')
+      if(origin==='products')await openProducts()
+      else startScan()
+    } catch(e){setError(e instanceof Error?e.message:'Save failed.')}
+    finally{requestBusy.current=false;setBusy(false)}
+  }
+  const visible=list.filter(p=>[p.name,p.code,p.sku,p.supplier||''].some(v=>v.toLowerCase().includes(search.toLowerCase())))
+  return <section className="inventory-workspace">
+    <header className="inventory-header">
+      {screen!=='home'&&<button type="button" className="inventory-back" disabled={busy} onClick={()=>{setError('');if(screen==='edit'&&origin==='scan')startScan();else if(screen==='edit')setScreen('products');else setScreen('home')}}><ArrowLeft size={20}/> Back</button>}
+      <h1>Inventory &amp; Purchasing</h1>
+      <p>{screen==='scan'?'Scan a barcode or enter a part number.':screen==='edit'?'Update stock and product information.':screen==='products'?'Manage stock, suppliers and SKU labels.':'Stock management and product records.'}</p>
+    </header>
+    {notice&&<p className="inventory-notice" role="status">{notice}</p>}
+    {error&&<p className="inventory-error" role="alert">{error}</p>}
+    {screen==='home'&&<div className="inventory-cards">
+      <button onClick={startScan}><ScanLine size={30}/><strong>Stock take</strong><span>Scan, count and update stock</span></button>
+      <button onClick={()=>void openProducts()}><Package size={30}/><strong>Product inventory</strong><span>Stock, pricing, suppliers and labels</span></button>
+    </div>}
+    {screen==='scan'&&<div className="inventory-panel">
+      {!busy&&<Camera key={cameraKey} onCode={lookup}/>}
+      {busy&&<p role="status">Checking inventory…</p>}
+      <form className="inventory-form" onSubmit={e=>{e.preventDefault();void lookup(code)}}>
+        <label>Barcode or part number<input value={code} onChange={e=>setCode(e.target.value)} autoComplete="off" maxLength={128} placeholder="Enter manually" required/></label>
+        <button className="inventory-primary" disabled={busy}>Find product</button>
+      </form>
+    </div>}
+    {screen==='edit'&&<form className="inventory-panel inventory-form" onSubmit={save}>
+      <div><h2>{product?.name||'New product'}</h2><p>{product?product.sku+' · '+product.quantity+' in stock': 'A unique SKU will be generated automatically.'}</p><small>Barcode / part number: {code}</small></div>
+      {product&&<div className="inventory-actions" aria-label="Stock action">
+        {([['count','Set stock count'],['add','Add stock'],['remove','Remove stock'],['details','Edit product & pricing']] as const).map(([id,label])=><button type="button" key={id} aria-pressed={action===id} onClick={()=>{setAction(id);setField('quantity',id==='count'?String(product.quantity):'')}}>{label}</button>)}
+      </div>}
+      {(action==='create'||action==='details')&&<>
+        <label>Product name<input value={draft.name} onChange={e=>setField('name',e.target.value)} required maxLength={200}/></label>
+        <label>Cost price (£ ex VAT, optional)<input type="number" min="0" step="0.01" value={draft.cost} onChange={e=>setField('cost',e.target.value)}/></label>
+        <label>Selling price (£ ex VAT, optional)<input type="number" min="0" step="0.01" value={draft.sale} onChange={e=>setField('sale',e.target.value)}/></label>
+        <label>Supplier (optional)<input value={draft.supplier} maxLength={200} onChange={e=>setField('supplier',e.target.value)}/></label>
+      </>}
+      {action!=='details'&&<label>{action==='add'?'Quantity to add':action==='remove'?'Quantity to remove':'Quantity in stock'}<input type="number" inputMode="numeric" min={action==='add'||action==='remove'?1:0} step="1" value={draft.quantity} onChange={e=>setField('quantity',e.target.value)} required/></label>}
+      <button className="inventory-primary" disabled={busy}>{busy?'Saving…':origin==='scan'?'Save & scan next':'Save changes'}</button>
+    </form>}
+    {screen==='products'&&<div className="inventory-panel">
+      <div className="inventory-toolbar">
+        <button className="inventory-primary" disabled={busy} onClick={startScan}><Plus size={18}/> Add / scan</button>
+        <button disabled={busy||!list.length} onClick={()=>exportCsv(list)}><Download size={18}/> Download CSV</button>
+        <button disabled={busy||!list.length} onClick={()=>exportLabels(list)}><Printer size={18}/> Download QR labels</button>
+      </div>
+      <label className="inventory-search"><Search size={18}/><input aria-label="Search stock" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search product, SKU or supplier"/></label>
+      {busy?<p role="status">Loading inventory…</p>:<><p>{visible.length} products</p>
+      <div className="inventory-table-wrap"><table><thead><tr><th>Product / SKU</th><th>Stock</th><th>Cost</th><th>Sale</th><th>Supplier</th><th>Action</th></tr></thead><tbody>
+        {visible.map(p=><tr key={p.id}><td><strong>{p.name}</strong><small>{p.sku} · {p.code}</small></td><td>{p.quantity}</td><td>{money(p.cost_price)}</td><td>{money(p.sale_price)}</td><td>{p.supplier||'—'}</td><td><button onClick={()=>selectProduct(p,p.code,'products')}>Edit</button></td></tr>)}
+      </tbody></table></div>{!visible.length&&!error&&<p>No matching products. Start with a stock take.</p>}</>}
+    </div>}
+  </section>
+}
