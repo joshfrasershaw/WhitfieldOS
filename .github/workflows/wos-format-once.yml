@@ -1,4 +1,4 @@
-name: Validate sampled Whitfield blue palette
+name: Validate mobile spacing and photo gallery
 on:
   push:
     branches: [main, feat/whitfield-light-blue]
