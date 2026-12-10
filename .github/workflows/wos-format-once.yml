@@ -1,4 +1,4 @@
-name: Validate customer and job parity
+name: Validate customer job workflow and updated navigation colours
 on:
   push:
     branches: [main, feat/whitfield-light-blue, feat/customer-job-parity]
