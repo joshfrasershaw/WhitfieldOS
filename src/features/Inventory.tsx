@@ -136,6 +136,7 @@ export default function Inventory() {
   const [action,setAction]=useState<Action>('create')
   const [draft,setDraft]=useState<Draft>(initialDraft)
   const [tally,setTally]=useState(false)
+  const [tallyCount,setTallyCount]=useState(0)
   const [list,setList]=useState<Product[]>([])
   const [search,setSearch]=useState('')
   const [busy,setBusy]=useState(false)
@@ -196,7 +197,7 @@ export default function Inventory() {
   }
   async function save(event:FormEvent) {
     event.preventDefault()
-    if(requestBusy.current)return
+    if(requestBusy.current || tally)return
     const payload: Record<string,unknown>={action}
     if(product){payload.id=product.id;payload.version=product.version}
     if(action==='create')payload.code=code
@@ -253,20 +254,6 @@ export default function Inventory() {
           {busy ? 'Saving…' : '+1 & scan next'}
         </button>
       )}
-      {product && !tally && (
-        <button
-          type="button"
-          className="inventory-primary"
-          disabled={busy}
-          onClick={() => {
-            setAction('count')
-            setTally(true)
-            setField('quantity', '0')
-          }}
-        >
-          Start tap counter
-        </button>
-      )}
       {product&&!tally&&<div className="inventory-actions" aria-label="Stock action">
         {([['count','Set stock count'],['add','Add stock'],['remove','Remove stock'],['details','Edit product & pricing']] as const).map(([id,label])=><button type="button" key={id} disabled={busy} aria-pressed={action===id} onClick={()=>{setTally(false);setAction(id);setField('quantity',id==='count'?String(product.quantity):'')}}>{label}</button>)}
       </div>}
@@ -276,55 +263,81 @@ export default function Inventory() {
         <label>Selling price (£ ex VAT, optional)<input type="number" min="0" step="0.01" value={draft.sale} onChange={e=>setField('sale',e.target.value)}/></label>
         <label>Supplier (optional)<input value={draft.supplier} maxLength={200} onChange={e=>setField('supplier',e.target.value)}/></label>
       </>}
-      {action === 'create' && !tally && (
-        <button
-          type="button"
-          className="inventory-primary"
-          disabled={busy}
-          onClick={() => {
-            setTally(true)
-            setField('quantity', '0')
-          }}
-        >
-          Start tap counter
-        </button>
-      )}
-      {tally && (
+      {action !== 'details' && (
         <div style={{ display: 'grid', gap: 10 }}>
-          <p style={{ margin: 0 }}>Physical stock count · tap once per item</p>
-          <output
-            aria-live="polite"
-            aria-label="Counted quantity"
-            style={{ textAlign: 'center', fontSize: 56, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}
-          >
-            {draft.quantity}
-          </output>
-          <button
-            type="button"
-            className="inventory-primary"
-            style={{ minHeight: 108, fontSize: 26, touchAction: 'manipulation' }}
-            disabled={busy}
-            onClick={() => setDraft(d => ({ ...d, quantity: String(Math.min(2147483647, Number(d.quantity) + 1)) }))}
-          >
-            +1
-          </button>
-          <div className="inventory-actions">
+          <label htmlFor="inventory-quantity">
+            {action === 'add' ? 'Quantity to add' : action === 'remove' ? 'Quantity to remove' : 'Quantity in stock'}
+          </label>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
+            <input
+              id="inventory-quantity"
+              type="number"
+              inputMode="numeric"
+              min={action === 'add' || action === 'remove' ? 1 : 0}
+              step="1"
+              value={draft.quantity}
+              onChange={e => setField('quantity', e.target.value)}
+              required
+              disabled={busy || tally}
+              style={{ flex: 1, width: 0 }}
+            />
             <button
               type="button"
-              disabled={busy || Number(draft.quantity) === 0}
-              onClick={() => setDraft(d => ({ ...d, quantity: String(Math.max(0, Number(d.quantity) - 1)) }))}
+              className="inventory-primary"
+              aria-expanded={tally}
+              aria-controls="inventory-tally"
+              disabled={busy}
+              style={{ flexShrink: 0 }}
+              onClick={() => {
+                if (!tally) setTallyCount(0)
+                setTally(!tally)
+              }}
             >
-              Undo −1
-            </button>
-            <button type="button" disabled={busy} onClick={() => setTally(false)}>
-              Enter manually
+              Click counter
             </button>
           </div>
-          <small>Saving replaces the recorded stock quantity with this count.</small>
+          {tally && (
+            <div id="inventory-tally" style={{ display: 'grid', gap: 10, padding: 14, border: '1px solid #dce3e7', borderRadius: 12 }}>
+              <output
+                aria-live="polite"
+                aria-label="Counted quantity"
+                style={{ textAlign: 'center', fontSize: 56, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}
+              >
+                {tallyCount}
+              </output>
+              <button
+                type="button"
+                className="inventory-primary"
+                style={{ minHeight: 108, fontSize: 26, touchAction: 'manipulation' }}
+                disabled={busy}
+                onClick={() => setTallyCount(n => Math.min(2147483647, n + 1))}
+              >
+                +1
+              </button>
+              <div className="inventory-actions">
+                <button type="button" disabled={busy || tallyCount === 0} onClick={() => setTallyCount(n => Math.max(0, n - 1))}>
+                  Undo −1
+                </button>
+                <button type="button" disabled={busy} onClick={() => setTally(false)}>
+                  Cancel
+                </button>
+              </div>
+              <button
+                type="button"
+                className="inventory-primary"
+                disabled={busy || ((action === 'add' || action === 'remove') && tallyCount === 0)}
+                onClick={() => {
+                  setField('quantity', String(tallyCount))
+                  setTally(false)
+                }}
+              >
+                Use count
+              </button>
+            </div>
+          )}
         </div>
       )}
-      {action!=='details'&&!tally&&<label>{action==='add'?'Quantity to add':action==='remove'?'Quantity to remove':'Quantity in stock'}<input type="number" inputMode="numeric" min={action==='add'||action==='remove'?1:0} step="1" value={draft.quantity} onChange={e=>setField('quantity',e.target.value)} required/></label>}
-      <button className="inventory-primary" disabled={busy}>{busy?'Saving…':tally?(origin==='scan'?'Save count & scan next':'Save count'):origin==='scan'?'Save & scan next':'Save changes'}</button>
+      <button className="inventory-primary" disabled={busy || tally}>{busy?'Saving…':origin==='scan'?'Save & scan next':'Save changes'}</button>
     </form>}
     {screen==='products'&&<div className="inventory-panel">
       <div className="inventory-toolbar">
