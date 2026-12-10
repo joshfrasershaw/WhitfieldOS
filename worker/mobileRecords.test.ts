@@ -276,32 +276,87 @@ describe('job parity reads', () => {
 
 describe('draft job selling price edits', () => {
   const jobId = '123e4567-e89b-12d3-a456-426614174001'
-  const editPrice = (value = '590') => new Request('https://example.invalid/api/servicem8/mobile-edit', {
-    method: 'POST', headers: { Origin: 'https://example.invalid', 'Content-Type': 'application/json' },
-    body: JSON.stringify({ kind: 'job-price', clientId: jobId, recordId: id, field: 'price', previous: '199.00', value }),
-  })
+  const editPrice = (value = '590') =>
+    new Request('https://example.invalid/api/servicem8/mobile-edit', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://example.invalid',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        kind: 'job-price',
+        clientId: jobId,
+        recordId: id,
+        field: 'price',
+        previous: '199.00',
+        value,
+      }),
+    })
   it('writes only draft line selling price and verifies the provider result', async () => {
     let price = '199.00'
     const fetcher = vi.fn(async (input: string, init?: RequestInit) => {
       if (new URL(input).pathname.endsWith('/job.json'))
-        return Response.json([{ uuid: jobId, status: 'Work Order', invoice_sent: 0, payment_processed: 0, payment_received: 0 }])
+        return Response.json([
+          {
+            uuid: jobId,
+            status: 'Work Order',
+            invoice_sent: 0,
+            payment_processed: 0,
+            payment_received: 0,
+          },
+        ])
       if (init?.method === 'POST') {
-        expect(JSON.parse(String(init.body))).toEqual({ job_uuid: jobId, quantity: '1', price: '590.00', displayed_amount: '590.00', displayed_amount_is_tax_inclusive: '0' })
+        expect(JSON.parse(String(init.body))).toEqual({
+          job_uuid: jobId,
+          quantity: '1',
+          price: '590.00',
+          displayed_amount: '590.00',
+          displayed_amount_is_tax_inclusive: '0',
+        })
         price = '590.00'
         return new Response(null, { status: 200 })
       }
-      return Response.json([{ uuid: id, job_uuid: jobId, price, quantity: '1', displayed_amount: price, displayed_amount_is_tax_inclusive: '0' }])
+      return Response.json([
+        {
+          uuid: id,
+          job_uuid: jobId,
+          price,
+          quantity: '1',
+          displayed_amount: price,
+          displayed_amount_is_tax_inclusive: '0',
+        },
+      ])
     })
     vi.stubGlobal('fetch', fetcher)
-    expect(await updateMobileRecord(env, editPrice())).toEqual({ status: 200, data: { saved: true, value: '590.00' } })
+    expect(await updateMobileRecord(env, editPrice())).toEqual({
+      status: 200,
+      data: { saved: true, value: '590.00' },
+    })
     expect(fetcher).toHaveBeenCalledTimes(4)
   })
   it('rejects invalid prices and protects an issued invoice', async () => {
     const fetcher = vi.fn(async (input: string, init?: RequestInit) => {
       expect(init?.method).not.toBe('POST')
       if (new URL(input).pathname.endsWith('/job.json'))
-        return Response.json([{ uuid: jobId, status: 'Work Order', invoice_sent: 1, payment_processed: 0, payment_received: 0 }])
-      return Response.json([{ uuid: id, job_uuid: jobId, price: '199.00', quantity: '1', displayed_amount: '199.00', displayed_amount_is_tax_inclusive: '0' }])
+        return Response.json([
+          {
+            uuid: jobId,
+            status: 'Work Order',
+            invoice_sent: 1,
+            payment_processed: 0,
+            payment_received: 0,
+          },
+        ])
+      return Response.json([
+        {
+          uuid: id,
+          job_uuid: jobId,
+          price: '199.00',
+          quantity: '1',
+          displayed_amount: '199.00',
+          displayed_amount_is_tax_inclusive: '0',
+        },
+      ])
     })
     vi.stubGlobal('fetch', fetcher)
     expect((await updateMobileRecord(env, editPrice('-1'))).status).toBe(400)

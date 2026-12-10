@@ -433,10 +433,10 @@ function EditableField({
                     error === 'servicem8_write_401'
                   ? 'ServiceM8 refused write access. Check API key permissions.'
                   : error === 'billing_locked_or_unsupported'
-                  ? 'This item is locked or cannot safely be edited here. Use ServiceM8.'
-                : error === 'write_not_verified_refresh_record'
-                    ? 'ServiceM8 accepted the request, but the result could not be verified. Refresh the record.'
-                    : error}
+                    ? 'This item is locked or cannot safely be edited here. Use ServiceM8.'
+                    : error === 'write_not_verified_refresh_record'
+                      ? 'ServiceM8 accepted the request, but the result could not be verified. Refresh the record.'
+                      : error}
             </p>
           )}
           <div className="mh-edit-buttons">
@@ -2232,29 +2232,54 @@ export function JobBilling() {
   return (
     <Screen title="Billing" back={'/records/job/' + id}>
       <Notice loading={j.loading} error={j.error} retry={j.reload} />
-      {j.data && <Group title="Invoice information">
-        <Field label="Billing address">{j.data.job.billingAddress || j.data.job.address}</Field>
-        <Field label="Invoice status">{j.data.job.paid ? 'Paid' : j.data.job.invoiceSent ? 'Sent' : 'Not sent'}</Field>
-        <Field label="Invoice total · inc VAT">{money(j.data.job.grossPence)}</Field>
-      </Group>}
+      {j.data && (
+        <Group title="Invoice information">
+          <Field label="Billing address">
+            {j.data.job.billingAddress || j.data.job.address}
+          </Field>
+          <Field label="Invoice status">
+            {j.data.job.paid
+              ? 'Paid'
+              : j.data.job.invoiceSent
+                ? 'Sent'
+                : 'Not sent'}
+          </Field>
+          <Field label="Invoice total · inc VAT">
+            {money(j.data.job.grossPence)}
+          </Field>
+        </Group>
+      )}
       <Notice loading={r.loading} error={r.error} retry={r.reload} />
       {r.data && (
         <>
           <Group title="Items and services">
             {r.data.lines.map((l) => (
               <div key={l.id}>
-              <div className="mh-billing-line">
-                <div>
-                  <strong>{l.name || 'Unnamed item'}</strong>
-                  <small>
-                    {l.quantity ?? '—'} × {money(l.unitPence)}
-                  </small>
+                <div className="mh-billing-line">
+                  <div>
+                    <strong>{l.name || 'Unnamed item'}</strong>
+                    <small>
+                      {l.quantity ?? '—'} × {money(l.unitPence)}
+                    </small>
+                  </div>
+                  <b>{money(l.totalPence)}</b>
                 </div>
-                <b>{money(l.totalPence)}</b>
-              </div>
-              {j.data?.job.billingEditable && l.priceEditable && typeof l.priceRaw === 'string' && (
-                <EditableField label="Unit selling price · £ ex VAT" value={l.priceRaw} kind="job-price" clientId={id} recordId={l.id} field="price" reload={() => {r.reload(); j.reload()}} />
-              )}
+                {j.data?.job.billingEditable &&
+                  l.priceEditable &&
+                  typeof l.priceRaw === 'string' && (
+                    <EditableField
+                      label="Unit selling price · £ ex VAT"
+                      value={l.priceRaw}
+                      kind="job-price"
+                      clientId={id}
+                      recordId={l.id}
+                      field="price"
+                      reload={() => {
+                        r.reload()
+                        j.reload()
+                      }}
+                    />
+                  )}
               </div>
             ))}
             {!r.data.lines.length && (
@@ -2268,8 +2293,10 @@ export function JobBilling() {
             </div>
           </Group>
           <p className="mh-note">
-            Itemised charges exclude VAT. Missing totals are not treated as zero.
-            Only existing ex-VAT items on unissued quotes and work orders can be edited here. Issued, paid, exported and bundled items stay locked.
+            Itemised charges exclude VAT. Missing totals are not treated as
+            zero. Only existing ex-VAT items on unissued quotes and work orders
+            can be edited here. Issued, paid, exported and bundled items stay
+            locked.
           </p>
         </>
       )}

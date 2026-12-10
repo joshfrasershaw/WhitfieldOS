@@ -36,7 +36,8 @@ const client = (r: Row) => ({
   address: text(r.address),
   billingAddress: text(r.billing_address),
 })
-const falseFlag = (v: unknown) => v === false || v === 0 || v === '0' || v === 'false'
+const falseFlag = (v: unknown) =>
+  v === false || v === 0 || v === '0' || v === 'false'
 const draftBilling = (r: Row) =>
   ['Quote', 'Work Order'].includes(str(r.status)) &&
   [r.invoice_sent, r.payment_processed, r.payment_received].every(falseFlag)
@@ -586,7 +587,8 @@ export async function updateMobileRecord(
           : 500
   if (
     next.length > limit ||
-    (field === 'price' && (!/^\d{1,6}(\.\d{1,2})?$/.test(next) || Number(next) > 999999.99)) ||
+    (field === 'price' &&
+      (!/^\d{1,6}(\.\d{1,2})?$/.test(next) || Number(next) > 999999.99)) ||
     (field === 'name' && !next) ||
     (field === 'email' && next && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next)) ||
     (['phone', 'mobile'].includes(field) &&
@@ -615,7 +617,13 @@ export async function updateMobileRecord(
       resource === 'company'
         ? { name: str(before.name), [field]: next }
         : resource === 'jobmaterial'
-          ? { job_uuid: clientId, quantity: str(before.quantity), price: Number(next).toFixed(2), displayed_amount: Number(next).toFixed(2), displayed_amount_is_tax_inclusive: '0' }
+          ? {
+              job_uuid: clientId,
+              quantity: str(before.quantity),
+              price: Number(next).toFixed(2),
+              displayed_amount: Number(next).toFixed(2),
+              displayed_amount_is_tax_inclusive: '0',
+            }
           : { [field]: next }
     const res = await guardedFetch(
       env,
@@ -648,7 +656,14 @@ export async function updateMobileRecord(
     // Never automatically retry a write; verify via a fresh read.
     try {
       const after = await one(env, resource, recordId)
-      if (resource === 'jobmaterial' ? (id(after.job_uuid) !== clientId || Number(after.price) !== Number(next) || Number(after.displayed_amount) !== Number(next) || !falseFlag(after.displayed_amount_is_tax_inclusive)) : str(after[field]) !== next)
+      if (
+        resource === 'jobmaterial'
+          ? id(after.job_uuid) !== clientId ||
+            Number(after.price) !== Number(next) ||
+            Number(after.displayed_amount) !== Number(next) ||
+            !falseFlag(after.displayed_amount_is_tax_inclusive)
+          : str(after[field]) !== next
+      )
         return fail(409, 'write_not_verified_refresh_record')
       return { status: 200, data: { saved: true, value: str(after[field]) } }
     } catch {
