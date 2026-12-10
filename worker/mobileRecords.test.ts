@@ -199,3 +199,31 @@ describe('mobile record edits', () => {
     expect(fetcher).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('job parity reads', () => {
+  const other = '123e4567-e89b-12d3-a456-426614174001'
+  it('prioritises outstanding jobs and then newest history', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json([
+      { uuid: id, company_uuid: id, status: 'Completed', date: '2026-01-01' },
+      { uuid: other, company_uuid: id, status: 'Work Order', date: '2025-01-01' },
+    ])))
+    const r = await mobileRecords(env, url('history-ordered'))
+    expect(r.status).toBe(200)
+    expect(r.data.jobs).toEqual([expect.objectContaining({id: other}), expect.objectContaining({id})])
+  })
+  it('returns only PDF files for the requested job', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json([
+      { uuid: id, related_object: 'job', related_object_uuid: id, file_type: '.pdf', attachment_name: 'Certificate' },
+      { uuid: other, related_object: 'job', related_object_uuid: id, file_type: '.jpg' },
+    ])))
+    const r = await mobileRecords(env, url('job-documents'))
+    expect(r.status).toBe(200)
+    expect(r.data.documents).toEqual([expect.objectContaining({name: 'Certificate'})])
+  })
+  it('rejects notes belonging to another job', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json([
+      { uuid: id, related_object: 'job', related_object_uuid: other, note: 'Private' },
+    ])))
+    expect((await mobileRecords(env, url('job-notes'))).status).toBe(503)
+  })
+})
