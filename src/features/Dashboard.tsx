@@ -670,53 +670,74 @@ export default function Dashboard() {
             </Link>
           </div>
           <div className="app-surface app-list">
-            {[...activities]
+            {[...(data?.activities || [])]
+              .filter((a) => {
+                const job = jobs.get(a.jobId)
+                return !job?.excluded || !!job.status
+              })
               .sort((a, b) => a.start.localeCompare(b.start))
               .slice(0, 8)
               .map((a) => {
                 const job = jobs.get(a.jobId)
+                const staffName =
+                  data?.staff.find((s) => s.id === a.staffId)?.name || ''
+                const status = job?.status
+                const marker =
+                  status === 'Unsuccessful'
+                    ? { code: 'U', name: status, className: 'problem' }
+                    : status?.toLowerCase() === 'in progress'
+                      ? { code: 'P', name: 'In progress', className: 'progress' }
+                      : markerStatus(status)
                 return (
                   <Link
-                    className="app-list-row app-diary-preview"
+                    className={
+                      'app-list-row app-diary-preview home-status-' +
+                      marker.className
+                    }
                     style={
                       {
-                        '--w-engineer-tone': engineerTone(
-                          a.staffId,
-                          data?.staff.find((s) => s.id === a.staffId)?.name,
-                        ),
+                        '--w-engineer-tone': engineerTone(a.staffId, staffName),
                       } as CSSProperties
                     }
-                    to={isJob(job) ? '/records/job/' + job.id : diaryLink}
+                    to={job?.number ? '/records/job/' + job.id : diaryLink}
                     state={{ mhFrom: true }}
                     key={a.id}
                   >
-                    <div className="app-home-job-time">
-                      <span
-                        className={
-                          'app-home-status ' +
-                          markerStatus(isJob(job) ? job.status : undefined)
-                            .className
-                        }
-                      >
-                        {markerStatus(isJob(job) ? job.status : undefined).code}
+                    <span
+                      className={'app-home-status ' + marker.className}
+                      aria-hidden="true"
+                    >
+                      {marker.code}
+                    </span>
+                    <span className="app-home-job-details">
+                      <span className="app-home-job-heading">
+                        <b>{timeLabel(a.start)}</b>
+                        <strong>
+                          {job?.number
+                            ? '#' +
+                              job.number +
+                              ' · ' +
+                              (job.area || 'Scheduled job')
+                            : 'Job details pending'}
+                        </strong>
                       </span>
-                      <b>{timeLabel(a.start)}</b>
-                    </div>
-                    <span>
-                      <strong>
-                        {isJob(job)
-                          ? '#' +
-                            job.number +
-                            ' · ' +
-                            (job.area || 'Scheduled job')
-                          : 'Job details pending'}
-                      </strong>
-                      <small>
-                        <span className="w-engineer-name">
-                          {data?.staff.find((s) => s.id === a.staffId)?.name ||
+                      <small className="app-home-job-meta">
+                        <span
+                          className="app-home-engineer-dot"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {engineerName(staffName).split(/\s+/)[0] ||
                             'Engineer unavailable'}
-                        </span>{' '}
-                        · {isJob(job) ? job.status : 'Scheduled'}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="app-home-job-status-label">
+                          {status === 'Work Order'
+                            ? 'Work order'
+                            : status
+                              ? marker.name
+                              : 'Scheduled'}
+                        </span>
                       </small>
                     </span>
                     <ChevronRight size={16} />

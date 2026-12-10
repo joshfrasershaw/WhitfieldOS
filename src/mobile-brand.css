@@ -735,3 +735,81 @@
     color: var(--w-muted);
   }
 }
+
+/* Home job rows: status on the left, engineer identity as a small dot. */
+@media (max-width: 800px) {
+  .app-list-row.app-diary-preview {
+    --home-status-tone: var(--w-neutral-strong);
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) 16px;
+    gap: 10px;
+    box-shadow: inset 3px 0 var(--home-status-tone);
+  }
+  .app-list-row.app-diary-preview.home-status-completed {
+    --home-status-tone: var(--w-success);
+  }
+  .app-list-row.app-diary-preview.home-status-work {
+    --home-status-tone: var(--w-upcoming);
+  }
+  .app-list-row.app-diary-preview.home-status-quote {
+    --home-status-tone: #a45b16;
+  }
+  .app-list-row.app-diary-preview.home-status-progress {
+    --home-status-tone: #087782;
+  }
+  .app-list-row.app-diary-preview.home-status-problem {
+    --home-status-tone: var(--w-danger);
+  }
+  .app-list-row.app-diary-preview[class*='home-status-'] {
+    box-shadow: inset 3px 0 var(--home-status-tone);
+  }
+  .app-list-row.app-diary-preview > .app-home-status {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    background: var(--home-status-tone);
+    color: var(--w-surface);
+    font-size: 13px;
+  }
+  .app-home-job-details {
+    min-width: 0;
+  }
+  .app-home-job-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+    row-gap: 2px;
+    color: var(--w-ink);
+  }
+  .app-diary-preview .app-home-job-heading b {
+    max-width: none;
+    white-space: nowrap;
+    font-size: 14px;
+    color: var(--w-ink);
+  }
+  .app-diary-preview .app-home-job-heading strong {
+    font-weight: 500;
+    font-size: 14px;
+  }
+  .app-diary-preview .app-home-job-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--w-ink);
+  }
+  .app-home-engineer-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--w-engineer-tone, var(--w-muted));
+    flex-shrink: 0;
+  }
+  .app-home-job-status-label {
+    color: var(--home-status-tone);
+    font-weight: 650;
+  }
+}

@@ -88,6 +88,13 @@ test('mobile workspace has its own home, floating navigation and retained diary 
   await expect(page.locator('.desktop-dashboard')).toBeHidden()
   await expect(page.locator('.desktop-build')).toBeHidden()
   await expect(page.locator('.app-revenue-hero strong')).toHaveText('£199.00')
+  const jobMeta = page.locator('.app-home-job-meta').first()
+  await expect(jobMeta).toHaveText('George·Work order')
+  await expect(jobMeta.locator('.app-home-engineer-dot')).toBeVisible()
+  await expect(jobMeta.locator('.app-home-job-status-label')).toHaveCSS(
+    'color',
+    'rgb(40, 90, 155)',
+  )
   await expect(page.locator('.topbar')).toBeHidden()
   await expect(page.locator('.app-revenue-panel')).toHaveCSS(
     'background-color',

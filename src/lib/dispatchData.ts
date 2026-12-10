@@ -29,7 +29,15 @@ export type Job = {
   grossPence?: number | null
   billingError?: string | null
 }
-export type JobRecord = Job | { id: string; excluded: true }
+export type JobRecord =
+  | Job
+  | {
+      id: string
+      excluded: true
+      status?: string
+      number?: string
+      area?: string
+    }
 export type Activity = {
   id: string
   jobId: string

@@ -183,7 +183,19 @@ async function jobSummary(env: ServiceM8Env, id: string) {
   const job = rows.find((j) => j.uuid === id)
   if (!job) throw new Error('invalid_response')
   const quote = str(job.status) === 'Quote'
-  if (!allowedStatus(job) && !quote) return { id, excluded: true as const }
+  if (!allowedStatus(job) && !quote) {
+    const status = str(job.status)
+    // Keep non-billable statuses out of revenue and routing calculations.
+    if (status === 'Unsuccessful' || status.toLowerCase() === 'in progress')
+      return {
+        id,
+        excluded: true as const,
+        status,
+        number: str(job.generated_job_id),
+        area: str(job.geo_city),
+      }
+    return { id, excluded: true as const }
+  }
   const bill = quote
     ? { value: null, error: null }
     : await settled(
