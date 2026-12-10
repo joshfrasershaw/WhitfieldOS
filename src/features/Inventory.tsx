@@ -145,16 +145,16 @@ export default function Inventory() {
   const [cameraKey,setCameraKey]=useState(0)
   const requestBusy=useRef(false)
   const setField=(field:keyof Draft,value:string)=>setDraft(d=>({...d,[field]:value}))
-  const selectProduct=useCallback((p:Product|null, identifier:string, from:'scan'|'products')=>{
+  const selectProduct=useCallback((p:Product|null, identifier:string, from:'scan'|'products', manualName = '')=>{
     setProduct(p)
     setCode(identifier)
     setOrigin(from)
     setAction(p?'count':'create')
     setTally(false)
-    setDraft(p?{name:p.name,quantity:String(p.quantity),cost:p.cost_price===null?'':String(p.cost_price),sale:p.sale_price===null?'':String(p.sale_price),supplier:p.supplier||''}:{...initialDraft})
+    setDraft(p?{name:p.name,quantity:String(p.quantity),cost:p.cost_price===null?'':String(p.cost_price),sale:p.sale_price===null?'':String(p.sale_price),supplier:p.supplier||''}:{...initialDraft,name:manualName})
     setScreen('edit')
   },[])
-  const lookup=useCallback(async (value:string)=>{
+  const lookup=useCallback(async (value:string, manual = false)=>{
     if(requestBusy.current)return
     const identifier=value.trim()
     if(!identifier||identifier.length>128){setError('Enter a valid barcode or part number.');return}
@@ -162,7 +162,7 @@ export default function Inventory() {
     setBusy(true);setError('');setNotice('')
     try{
       const result=await api<{product:Product|null}>('?code='+encodeURIComponent(identifier))
-      selectProduct(result.product,identifier,'scan')
+      selectProduct(result.product,identifier,'scan',manual ? identifier : '')
     }catch(e){setError(e instanceof Error?e.message:'Lookup failed.');setCameraKey(k=>k+1)}
     finally{requestBusy.current=false;setBusy(false)}
   },[selectProduct])
@@ -236,7 +236,7 @@ export default function Inventory() {
     {screen==='scan'&&<div className="inventory-panel">
       {!busy&&<Camera key={cameraKey} onCode={lookup}/>}
       {busy&&<p role="status">Checking inventory…</p>}
-      <form className="inventory-form" onSubmit={e=>{e.preventDefault();void lookup(code)}}>
+      <form className="inventory-form" onSubmit={e=>{e.preventDefault();void lookup(code,true)}}>
         <label>Barcode or part number<input value={code} onChange={e=>setCode(e.target.value)} autoComplete="off" maxLength={128} placeholder="Enter manually" required/></label>
         <button className="inventory-primary" disabled={busy}>Find product</button>
       </form>
