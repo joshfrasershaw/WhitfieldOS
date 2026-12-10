@@ -36,6 +36,16 @@ const client = (r: Row) => ({
   address: text(r.address),
   billingAddress: text(r.billing_address),
 })
+const falseFlag = (v: unknown) => v === false || v === 0 || v === '0' || v === 'false'
+const draftBilling = (r: Row) =>
+  ['Quote', 'Work Order'].includes(str(r.status)) &&
+  [r.invoice_sent, r.payment_processed, r.payment_received].every(falseFlag)
+const exVatLine = (r: Row) =>
+  falseFlag(r.displayed_amount_is_tax_inclusive) &&
+  !str(r.job_material_bundle_uuid).trim() &&
+  numeric(r.quantity) !== null &&
+  numeric(r.price) !== null &&
+  numeric(r.price) === numeric(r.displayed_amount)
 const job = (r: Row) => ({
   id: id(r.uuid),
   clientId: id(r.company_uuid),
@@ -49,6 +59,7 @@ const job = (r: Row) => ({
   createdDate: text(r.date, 30),
   billingAddress: text(r.billing_address),
   invoiceSent: Number(r.invoice_sent) === 1,
+  billingEditable: draftBilling(r),
   completionDate: text(r.completion_date, 30),
   invoiceDate: text(r.invoice_date, 30),
   paid: Number(r.payment_received) === 1,
@@ -461,6 +472,8 @@ export async function mobileRecords(
             name: text(r.name, 500),
             quantity: numeric(r.quantity),
             unitPence: pence(r.price),
+            priceRaw: str(r.price),
+            priceEditable: exVatLine(r),
             totalPence: netPence([r]),
           })),
           netPence: netPence(unique),
@@ -547,11 +560,15 @@ export async function updateMobileRecord(
         ? 'companycontact'
         : kind === 'job-contact'
           ? 'jobcontact'
-          : null
+          : kind === 'job-price'
+            ? 'jobmaterial'
+            : null
   const allowed =
     resource === 'company'
       ? ['name', 'address', 'billing_address']
-      : ['email', 'phone', 'mobile']
+      : resource === 'jobmaterial'
+        ? ['price']
+        : ['email', 'phone', 'mobile']
   if (
     !resource ||
     !allowed.includes(field) ||
@@ -569,6 +586,7 @@ export async function updateMobileRecord(
           : 500
   if (
     next.length > limit ||
+    (field === 'price' && (!/^\d{1,6}(\.\d{1,2})?$/.test(next) || Number(next) > 999999.99)) ||
     (field === 'name' && !next) ||
     (field === 'email' && next && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next)) ||
     (['phone', 'mobile'].includes(field) &&
@@ -582,6 +600,12 @@ export async function updateMobileRecord(
       return fail(404, 'contact_not_found')
     if (resource === 'jobcontact' && id(before.job_uuid) !== clientId)
       return fail(404, 'contact_not_found')
+    if (resource === 'jobmaterial') {
+      if (id(before.job_uuid) !== clientId) return fail(404, 'item_not_found')
+      const jobRecord = await one(env, 'job', clientId)
+      if (!draftBilling(jobRecord) || !exVatLine(before))
+        return fail(409, 'billing_locked_or_unsupported')
+    }
     if (str(before[field]) !== previous)
       return fail(409, 'record_changed_refresh_first')
     if (next === previous)
@@ -590,7 +614,9 @@ export async function updateMobileRecord(
     const patch: Row =
       resource === 'company'
         ? { name: str(before.name), [field]: next }
-        : { [field]: next }
+        : resource === 'jobmaterial'
+          ? { job_uuid: clientId, quantity: str(before.quantity), price: Number(next).toFixed(2), displayed_amount: Number(next).toFixed(2), displayed_amount_is_tax_inclusive: '0' }
+          : { [field]: next }
     const res = await guardedFetch(
       env,
       'https://api.servicem8.com/api_1.0/' +
@@ -622,7 +648,7 @@ export async function updateMobileRecord(
     // Never automatically retry a write; verify via a fresh read.
     try {
       const after = await one(env, resource, recordId)
-      if (str(after[field]) !== next)
+      if (resource === 'jobmaterial' ? (id(after.job_uuid) !== clientId || Number(after.price) !== Number(next) || Number(after.displayed_amount) !== Number(next) || !falseFlag(after.displayed_amount_is_tax_inclusive)) : str(after[field]) !== next)
         return fail(409, 'write_not_verified_refresh_record')
       return { status: 200, data: { saved: true, value: str(after[field]) } }
     } catch {
