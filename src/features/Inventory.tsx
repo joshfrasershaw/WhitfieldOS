@@ -266,10 +266,8 @@ export default function Inventory() {
       {(action==='create'||action==='details')&&<>
         <label>Product name<input value={draft.name} onChange={e=>setField('name',e.target.value)} required maxLength={200}/></label>
         <label>Category (optional)<input value={draft.category} onChange={e=>setField('category',e.target.value)} maxLength={120} placeholder="e.g. Sealants" /></label>
-        <div style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(0,1fr)',gap:10}}>
-          <label>Colour (optional)<input value={draft.colour} onChange={e=>setField('colour',e.target.value)} maxLength={120} placeholder="e.g. White" /></label>
-          <label>Size (optional)<input value={draft.size} onChange={e=>setField('size',e.target.value)} maxLength={120} placeholder="e.g. 300 ml or 22 mm" /></label>
-        </div>
+        <label>Product colour (optional)<input value={draft.colour} onChange={e=>setField('colour',e.target.value)} maxLength={120} placeholder="e.g. White or Clear" /></label>
+        <label>Product size (ml, dimensions or pack size — optional)<input value={draft.size} onChange={e=>setField('size',e.target.value)} maxLength={120} placeholder="e.g. 450 ml, 22 mm or 100 per box" /></label>
         <label>Cost price (£ ex VAT, optional)<input type="number" min="0" step="0.01" value={draft.cost} onChange={e=>setField('cost',e.target.value)}/></label>
         <label>Selling price (£ ex VAT, optional)<input type="number" min="0" step="0.01" value={draft.sale} onChange={e=>setField('sale',e.target.value)}/></label>
         <label>Supplier (optional)<input value={draft.supplier} maxLength={200} onChange={e=>setField('supplier',e.target.value)}/></label>
@@ -277,7 +275,7 @@ export default function Inventory() {
       {action !== 'details' && (
         <div style={{ display: 'grid', gap: 10 }}>
           <label htmlFor="inventory-quantity">
-            {action === 'add' ? 'Quantity to add' : action === 'remove' ? 'Quantity to remove' : 'Quantity in stock'}
+            {action === 'add' ? 'Quantity to add' : action === 'remove' ? 'Quantity to remove' : 'Quantity in stock (packs or individual items)'}
           </label>
           <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
             <input
