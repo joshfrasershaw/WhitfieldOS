@@ -152,28 +152,97 @@ test('mobile glass navigation tracks drag and supports keyboard and reduced moti
   )
 })
 
-test('customer jobs open the job diary and linked certificate', async ({ page }) => {
-  test.skip((page.viewportSize()?.width || 1000) > 800, 'Mobile customer workflow')
+test('customer jobs open the job diary and linked certificate', async ({
+  page,
+}) => {
+  test.skip(
+    (page.viewportSize()?.width || 1000) > 800,
+    'Mobile customer workflow',
+  )
   const id = '123e4567-e89b-12d3-a456-426614174000'
   const jobId = '123e4567-e89b-12d3-a456-426614174001'
   const docId = '123e4567-e89b-12d3-a456-426614174002'
-  const client = { id, name: 'Test Customer', address: 'Test address', billingAddress: '' }
-  const job = { id: jobId, clientId: id, number: '123', status: 'Work Order', address: 'Test address', area: '', description: 'Test boiler service', workDone: '', grossPence: 23880, completionDate: '', invoiceDate: '', paid: false }
+  const client = {
+    id,
+    name: 'Test Customer',
+    address: 'Test address',
+    billingAddress: '',
+  }
+  const job = {
+    id: jobId,
+    clientId: id,
+    number: '123',
+    status: 'Work Order',
+    address: 'Test address',
+    area: '',
+    description: 'Test boiler service',
+    workDone: '',
+    grossPence: 23880,
+    completionDate: '',
+    invoiceDate: '',
+    paid: false,
+  }
   await page.route('**/api/servicem8/mobile-records?*', (route) => {
     const kind = new URL(route.request().url()).searchParams.get('kind')
     if (kind === 'client') return route.fulfill({ json: { client } })
-    if (kind === 'history-ordered') return route.fulfill({ json: { jobs: [job], next: '' } })
+    if (kind === 'history-ordered')
+      return route.fulfill({ json: { jobs: [job], next: '' } })
     if (kind === 'job') return route.fulfill({ json: { job } })
-    if (kind === 'job-contacts') return route.fulfill({ json: { contacts: [{ id: docId, name: 'Billing Person', type: 'billing', email: 'billing@example.test', phone: '', mobile: '' }] } })
-    if (kind === 'job-notes') return route.fulfill({ json: { notes: [{ id: docId, note: 'Engineer test note', timestamp: '2026-12-10' }], next: '' } })
-    if (kind === 'job-documents') return route.fulfill({ json: { documents: [{ id: docId, name: 'Gas safety certificate', source: '', timestamp: '' }], next: '' } })
+    if (kind === 'job-contacts')
+      return route.fulfill({
+        json: {
+          contacts: [
+            {
+              id: docId,
+              name: 'Billing Person',
+              type: 'billing',
+              email: 'billing@example.test',
+              phone: '',
+              mobile: '',
+            },
+          ],
+        },
+      })
+    if (kind === 'job-notes')
+      return route.fulfill({
+        json: {
+          notes: [
+            { id: docId, note: 'Engineer test note', timestamp: '2026-12-10' },
+          ],
+          next: '',
+        },
+      })
+    if (kind === 'job-documents')
+      return route.fulfill({
+        json: {
+          documents: [
+            {
+              id: docId,
+              name: 'Gas safety certificate',
+              source: '',
+              timestamp: '',
+            },
+          ],
+          next: '',
+        },
+      })
     return route.fulfill({ status: 503, json: { error: 'test_unavailable' } })
   })
   await page.goto('/clients/' + id)
-  await page.getByRole('link').filter({ hasText: 'Test boiler service' }).click()
+  await page
+    .getByRole('link')
+    .filter({ hasText: 'Test boiler service' })
+    .click()
   await expect(page.getByRole('heading', { name: 'Job #123' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Billing contact' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Billing contact' }),
+  ).toBeVisible()
   await expect(page.getByText('Engineer test note')).toBeVisible()
   await page.getByRole('button', { name: 'Documents', exact: true }).click()
-  await expect(page.getByRole('link', { name: /Gas safety certificate/ })).toHaveAttribute('href', '/api/servicem8/mobile-document?job=' + jobId + '&id=' + docId)
+  await expect(
+    page.getByRole('link', { name: /Gas safety certificate/ }),
+  ).toHaveAttribute(
+    'href',
+    '/api/servicem8/mobile-document?job=' + jobId + '&id=' + docId,
+  )
 })
