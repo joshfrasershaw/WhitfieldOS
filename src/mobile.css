@@ -1912,3 +1912,12 @@
     min-width: 0;
   }
 }
+
+/* Triage uses the native-style bottom navigation, not the legacy header. */
+@media (max-width: 800px) {
+  .workspace:has(.triage-app) .topbar { display: none; }
+  .workspace:has(.triage-app) > main { padding-top: calc(16px + env(safe-area-inset-top, 0px)); }
+  .triage-app .triage-question input, .triage-app .triage-question textarea { width: 100%; min-width: 0; font-size: 16px; box-sizing: border-box; }
+  .triage-app .triage-options button { min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
+  .triage-app .triage-question { min-width: 0; }
+}
