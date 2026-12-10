@@ -4,7 +4,7 @@ import { useViewState } from '../lib/useViewState'
 import type { PeriodKey } from '../lib/periodComparison'
 import { comparisonPeriods, metricChange } from '../lib/periodComparison'
 import type { PeriodResult, PeriodMetrics } from '../lib/periodComparison'
-import { money, readApi } from '../lib/dispatchData'
+import { bookedSummary, londonDay, money, readApi, useDispatchData } from '../lib/dispatchData'
 
 type ResponseData = {
   checkedAt: string
@@ -47,6 +47,9 @@ export default function PeriodComparison({
     requested === 'year'
       ? requested
       : period)
+  const liveDay = selected === 'day' && date === londonDay()
+  const diary = useDispatchData(date, date, liveDay)
+  const expected = bookedSummary(diary.data, date, date)
   const key = date + '|' + revision + '|' + selected
   const [state, setState] = useState<{
     key: string
@@ -181,6 +184,18 @@ export default function PeriodComparison({
                   <strong>{rangeLabel(p.prior)}</strong>
                 </div>
               </div>
+              {liveDay && (
+                <div className="wos-live-booked" role="status">
+                  Expected booked revenue · ex VAT
+                  <strong>
+                    {diary.loading || diary.enriching ? 'Loading…' : money(expected.total)}
+                  </strong>
+                  <small>
+                    Scheduled value, not invoiced revenue. Today’s actuals are
+                    still accumulating; prior year is a full day.
+                  </small>
+                </div>
+              )}
               <table>
                 <thead>
                   <tr>
@@ -200,7 +215,7 @@ export default function PeriodComparison({
                   ).map((metric) => {
                     const now = p.currentMetrics[metric.key],
                       before = p.priorMetrics[metric.key]
-                    const change = metricChange(now, before)
+                    const change = metricChange(liveDay ? null : now, before)
                     return (
                       <tr key={metric.key}>
                         <th scope="row">{metric.label}</th>
@@ -217,7 +232,7 @@ export default function PeriodComparison({
                                 : 'wos-comparison-down'
                           }
                         >
-                          <strong>{pct(change.percent)}</strong>
+                          <strong>{liveDay ? 'Pending' : pct(change.percent)}</strong>
                           <small>
                             {change.absolute === null
                               ? '—'
@@ -236,7 +251,7 @@ export default function PeriodComparison({
       <p className="wos-help">
         Day and week use the equivalent weekday 52 weeks earlier. Month and year
         use the same elapsed calendar dates, with leap-day adjustment. Today is
-        a partial live day compared with the prior full day. Job quantity counts
+        a partial live day; its change is withheld until the day is complete. Job quantity counts
         distinct invoice-dated work orders or completed jobs, including
         confirmed zero-value jobs. AJV = total ex-VAT billing ÷ that same job
         count. Zero jobs or incomplete billing means AJV is unavailable. Current

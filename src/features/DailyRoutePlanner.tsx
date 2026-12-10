@@ -461,36 +461,6 @@ export default function DailyRoutePlanner() {
           selectedId={selected}
         />
       </div>
-      <details className="app-route-metrics">
-        <summary>Route estimates</summary>
-        <div className="wos-route-quick-summary" role="status">
-          <strong>
-            {road
-              ? minutes(road.seconds) +
-                ' driving · ' +
-                miles(road.metres / 1000) +
-                ' mi'
-              : complete
-                ? miles(routeLength(order)) + ' mi straight line'
-                : 'Route pending'}
-          </strong>
-          <span>
-            {roadPending
-              ? 'Calculating road estimates…'
-              : road
-                ? 'Estimated driving time · excludes live traffic'
-                : roadState.error === 'road_routing_not_configured'
-                  ? 'Road distances unavailable'
-                  : 'Road estimates unavailable'}
-          </span>
-          {road?.insertion && (
-            <strong className="wos-detour-highlight">
-              {road.insertion.extraSeconds > 0 ? '+' : ''}
-              {minutes(road.insertion.extraSeconds)} additional driving
-            </strong>
-          )}
-        </div>
-      </details>
       {selectedStop && (
         <div className="wos-route-selected">
           <strong>{selectedStop.label}</strong>
@@ -594,6 +564,19 @@ export default function DailyRoutePlanner() {
                     stops.length +
                     ' jobs without resolved locations; route is partial'}
             </p>
+            <div className="app-route-metrics" role="status">
+              {roadPending
+                ? 'Calculating road estimates…'
+                : road
+                  ? 'Estimated driving time excludes live traffic.'
+                  : 'Road estimates unavailable. Distances are straight-line estimates.'}
+              {road?.insertion && (
+                <strong>
+                  {road.insertion.extraSeconds > 0 ? '+' : ''}
+                  {minutes(road.insertion.extraSeconds)} additional driving
+                </strong>
+              )}
+            </div>
           </div>
           {order.length > 1 && order.length <= 9 && (
             <a

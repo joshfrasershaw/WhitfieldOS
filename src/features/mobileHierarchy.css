@@ -840,3 +840,80 @@
 .mh-job-row:has(.mh-status.quote) {
   box-shadow: inset 3px 0 #c87a24;
 }
+
+/* Inline edits and photo-first job gallery. */
+.mh-edit-buttons {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.mh-edit-buttons button {
+  width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  padding: 10px 8px;
+}
+.mh-edit-buttons button[type='button'] {
+  border: 1px solid var(--w-line, #cbd6db);
+  background: var(--w-surface, #fff);
+  color: var(--w-action, #245b87);
+}
+.mh-photo-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 10px;
+}
+.mh-gallery-tile {
+  min-width: 0;
+  aspect-ratio: 1;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  padding: 0;
+  background: var(--w-neutral-soft, #eef1f3);
+  color: var(--w-muted, #526168);
+  font-size: 12px;
+}
+.mh-gallery-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mh-gallery-tile span {
+  padding: 6px;
+  text-align: center;
+}
+.mh-photo-viewer {
+  width: min(92vw, 720px);
+  max-width: 92vw;
+  max-height: 85dvh;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 16px;
+  padding: 14px;
+  background: var(--w-surface, white);
+  color: var(--w-ink, #14181f);
+}
+.mh-photo-viewer::backdrop {
+  background: rgba(20, 24, 31, 0.7);
+}
+.mh-photo-viewer-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.mh-photo-viewer-heading strong {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.mh-photo-viewer .mh-photo-preview {
+  max-height: 70dvh;
+  border-radius: 8px;
+}

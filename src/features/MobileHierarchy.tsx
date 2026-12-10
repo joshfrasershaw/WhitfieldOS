@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode, CSSProperties } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
@@ -1191,12 +1191,142 @@ export function CustomerAction({ kind }: { kind: 'new' | 'booking' }) {
     </Screen>
   )
 }
+type JobPhoto = { id: string; name: string; timestamp: string }
+const jobPhotoUrl = (jobId: string, photoId: string) =>
+  '/api/servicem8/mobile-photo?' +
+  new URLSearchParams({ id: photoId, job: jobId })
+
+function JobPhotoTile({
+  photo,
+  jobId,
+  onOpen,
+}: {
+  photo: JobPhoto
+  jobId: string
+  onOpen: () => void
+}) {
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  return (
+    <button
+      type="button"
+      className="mh-gallery-tile"
+      aria-label={failed ? 'Retry photo' : 'View ' + (photo.name || 'job photo')}
+      onClick={() => {
+        if (failed) {
+          setFailed(false)
+          setAttempt((n) => n + 1)
+        } else onOpen()
+      }}
+    >
+      {failed ? (
+        <span>Photo unavailable · Retry</span>
+      ) : (
+        <img
+          src={jobPhotoUrl(jobId, photo.id) + '&retry=' + attempt}
+          alt={photo.name || 'Job photo'}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </button>
+  )
+}
+
+function JobPhotoViewer({
+  jobId,
+  photo,
+  onClose,
+}: {
+  jobId: string
+  photo: JobPhoto
+  onClose: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    const el = dialog.current
+    if (el && !el.open) el.showModal()
+  }, [])
+  return (
+    <dialog
+      ref={dialog}
+      className="mh-photo-viewer"
+      aria-label="Job photo viewer"
+      onCancel={(e) => {
+        e.preventDefault()
+        onClose()
+      }}
+    >
+      <div className="mh-photo-viewer-heading">
+        <strong>{photo.name || 'Job photo'}</strong>
+        <button className="mh-text-button" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      {failed ? (
+        <button
+          className="mh-text-button"
+          onClick={() => {
+            setFailed(false)
+            setAttempt((n) => n + 1)
+          }}
+        >
+          Photo unavailable · Retry
+        </button>
+      ) : (
+        <img
+          className="mh-photo-preview"
+          src={jobPhotoUrl(jobId, photo.id) + '&retry=' + attempt}
+          alt={photo.name || 'Selected job photo'}
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </dialog>
+  )
+}
+
+function JobPhotoGallery({
+  jobId,
+  photos,
+}: {
+  jobId: string
+  photos: JobPhoto[]
+}) {
+  const [selected, setSelected] = useState<JobPhoto | null>(null)
+  if (!photos.length)
+    return <p className="mh-note">No supported image files on this page.</p>
+  return (
+    <>
+      <div className="mh-photo-gallery">
+        {photos.map((photo) => (
+          <JobPhotoTile
+            key={photo.id}
+            jobId={jobId}
+            photo={photo}
+            onOpen={() => setSelected(photo)}
+          />
+        ))}
+      </div>
+      {selected && (
+        <JobPhotoViewer
+          key={selected.id}
+          jobId={jobId}
+          photo={selected}
+          onClose={() => setSelected(null)}
+        />
+      )}
+    </>
+  )
+}
 function JobConversation({ jobId }: { jobId: string }) {
   const [cursor, setCursor] = useState('-1')
   const [photoCursor, setPhotoCursor] = useState('-1')
   const [view, setView] = useState<'texts' | 'photos'>('texts')
-  const [photo, setPhoto] = useState('')
-  const [photoError, setPhotoError] = useState(false)
   const sms = useRead<{
     messages: {
       id: string
@@ -1209,11 +1339,7 @@ function JobConversation({ jobId }: { jobId: string }) {
   const photos = useRead<{
     photos: { id: string; name: string; timestamp: string }[]
     next: string
-  }>(
-    view === 'photos'
-      ? endpoint('job-photos', jobId, { cursor: photoCursor })
-      : '',
-  )
+  }>(endpoint('job-photos', jobId, { cursor: photoCursor }))
   return (
     <>
       <div
@@ -1277,90 +1403,38 @@ function JobConversation({ jobId }: { jobId: string }) {
             </button>
           )}
         </>
-      ) : (
-        <>
-          <Notice
-            loading={photos.loading}
-            error={photos.error}
-            retry={photos.reload}
-          />
-          {photos.data && (
-            <Group title="Photos on this job">
-              {photos.data.photos.map((p) => (
-                <button
-                  type="button"
-                  key={p.id}
-                  className="mh-edit-value mh-photo-row"
-                  onClick={() => {
-                    setPhoto(p.id)
-                    setPhotoError(false)
-                  }}
-                >
-                  <span>{p.name || 'Job photo'}</span>
-                  <ChevronRight size={18} />
-                </button>
-              ))}
-              {!photos.data.photos.length && (
-                <p className="mh-note">
-                  No supported image files on this page.
-                </p>
-              )}
-            </Group>
-          )}
-          {photos.data?.next && (
-            <button
-              className="mh-primary"
-              onClick={() => {
-                setPhoto('')
-                setPhotoCursor(photos.data!.next)
-              }}
-            >
-              More photos
-            </button>
-          )}
-          {photoCursor !== '-1' && (
-            <button
-              className="mh-text-button"
-              onClick={() => {
-                setPhoto('')
-                setPhotoCursor('-1')
-              }}
-            >
-              First page
-            </button>
-          )}
-          {photo && (
-            <Group title="Photo preview">
-              {photoError ? (
-                <p role="alert" className="mh-note">
-                  Photo could not be loaded. Select it again to refresh.
-                </p>
-              ) : (
-                <img
-                  className="mh-photo-preview"
-                  alt="Selected job photo"
-                  referrerPolicy="no-referrer"
-                  src={
-                    '/api/servicem8/mobile-photo?' +
-                    new URLSearchParams({ id: photo, job: jobId })
-                  }
-                  onError={() => setPhotoError(true)}
-                />
-              )}
-              <button
-                type="button"
-                className="mh-text-button"
-                onClick={() => setPhoto('')}
-              >
-                Close photo
-              </button>
-            </Group>
-          )}
-          <p className="mh-note">
-            Photos saved to this job in ServiceM8; not necessarily SMS
-            attachments.
-          </p>
-        </>
+      ) : null}
+      <Notice
+        loading={photos.loading}
+        error={photos.error}
+        retry={photos.reload}
+      />
+      {photos.data && (
+        <Group title="Photos on this job">
+          <JobPhotoGallery jobId={jobId} photos={photos.data.photos} />
+        </Group>
+      )}
+      {photos.data?.next && (
+        <button
+          className="mh-text-button"
+          onClick={() => setPhotoCursor(photos.data!.next)}
+        >
+          More photos
+        </button>
+      )}
+      {photoCursor !== '-1' && (
+        <button
+          className="mh-text-button"
+          onClick={() => setPhotoCursor('-1')}
+        >
+          First page
+        </button>
+      )}
+      {view === 'texts' && (
+        <p className="mh-note">
+          Job photos are shown separately because ServiceM8 does not identify
+          which text message each photo belongs to.
+        </p>
       )}
     </>
   )
@@ -1516,8 +1590,8 @@ export function CustomerMessages() {
       </a>
       <p className="mh-note">
         Job-linked texts and photos are read directly from ServiceM8, subject to
-        API permissions. Sending SMS requires OAuth authorization; picture
-        messaging and live notifications are not connected yet.
+        API permissions. Sending SMS requires OAuth authorization; live
+        notifications are not connected yet.
       </p>
     </Screen>
   )
