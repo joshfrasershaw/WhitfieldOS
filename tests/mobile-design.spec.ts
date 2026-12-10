@@ -207,7 +207,16 @@ test('mobile workspace has its own home, floating navigation and retained diary 
   await page.route('**/api/servicem8/mobile-records?*', (route) => {
     const kind = new URL(route.request().url()).searchParams.get('kind')
     if (kind === 'client')
-      return route.fulfill({ json: { client: { id: 'client', name: 'Test Customer', address: 'Test location', billingAddress: '' } } })
+      return route.fulfill({
+        json: {
+          client: {
+            id: 'client',
+            name: 'Test Customer',
+            address: 'Test location',
+            billingAddress: '',
+          },
+        },
+      })
     if (kind === 'job-contacts')
       return route.fulfill({ json: { contacts: [] } })
     if (kind === 'job-notes')
@@ -232,7 +241,6 @@ test('mobile workspace has its own home, floating navigation and retained diary 
           invoiceDate: '',
           paid: false,
         },
-
       },
     })
   })
