@@ -4,7 +4,13 @@ import { useViewState } from '../lib/useViewState'
 import type { PeriodKey } from '../lib/periodComparison'
 import { comparisonPeriods, metricChange } from '../lib/periodComparison'
 import type { PeriodResult, PeriodMetrics } from '../lib/periodComparison'
-import { bookedSummary, londonDay, money, readApi, useDispatchData } from '../lib/dispatchData'
+import {
+  bookedSummary,
+  londonDay,
+  money,
+  readApi,
+  useDispatchData,
+} from '../lib/dispatchData'
 
 type ResponseData = {
   checkedAt: string
@@ -188,7 +194,9 @@ export default function PeriodComparison({
                 <div className="wos-live-booked" role="status">
                   Expected booked revenue · ex VAT
                   <strong>
-                    {diary.loading || diary.enriching ? 'Loading…' : money(expected.total)}
+                    {diary.loading || diary.enriching
+                      ? 'Loading…'
+                      : money(expected.total)}
                   </strong>
                   <small>
                     Scheduled value, not invoiced revenue. Today’s actuals are
@@ -251,12 +259,12 @@ export default function PeriodComparison({
       <p className="wos-help">
         Day and week use the equivalent weekday 52 weeks earlier. Month and year
         use the same elapsed calendar dates, with leap-day adjustment. Today is
-        a partial live day; its change is withheld until the day is complete. Job quantity counts
-        distinct invoice-dated work orders or completed jobs, including
-        confirmed zero-value jobs. AJV = total ex-VAT billing ÷ that same job
-        count. Zero jobs or incomplete billing means AJV is unavailable. Current
-        billing lines are not a reconciled accounting ledger; holidays and
-        closures are not adjusted.
+        a partial live day; its change is withheld until the day is complete.
+        Job quantity counts distinct invoice-dated work orders or completed
+        jobs, including confirmed zero-value jobs. AJV = total ex-VAT billing ÷
+        that same job count. Zero jobs or incomplete billing means AJV is
+        unavailable. Current billing lines are not a reconciled accounting
+        ledger; holidays and closures are not adjusted.
       </p>
     </section>
   )
