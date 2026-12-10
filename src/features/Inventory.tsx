@@ -134,7 +134,8 @@ function exportLabels(list: Product[]) {
   download('Whitfield-SKU-labels.html','<!doctype html><html lang="en"><meta charset="utf-8"><title>Whitfield SKU labels</title><style>body{font:12px Arial;display:grid;grid-template-columns:repeat(auto-fill,minmax(45mm,1fr));gap:3mm}article{border:1px dashed #aaa;min-height:34mm;text-align:center;padding:2mm;break-inside:avoid}svg{display:block;width:24mm;height:24mm;margin:auto}strong,span{display:block;overflow-wrap:anywhere}@media print{body{margin:0}}</style><body>'+labels+'</body></html>','text/html;charset=utf-8')
 }
 export default function Inventory() {
-  const [screen,setScreen]=useState<Screen>('home')
+  const [reorderOnly,setReorderOnly]=useState(()=>new URLSearchParams(window.location.search).get('view')==='reorder')
+  const [screen,setScreen]=useState<Screen>(()=>new URLSearchParams(window.location.search).get('view')==='reorder'?'products':'home')
   const [origin,setOrigin]=useState<'scan'|'products'>('scan')
   const [code,setCode]=useState('')
   const [product,setProduct]=useState<Product|null>(null)
@@ -144,11 +145,17 @@ export default function Inventory() {
   const [tallyCount,setTallyCount]=useState(0)
   const [list,setList]=useState<Product[]>([])
   const [search,setSearch]=useState('')
-  const [busy,setBusy]=useState(false)
+  const [busy,setBusy]=useState(()=>new URLSearchParams(window.location.search).get('view')==='reorder')
   const [error,setError]=useState('')
   const [notice,setNotice]=useState('')
   const [cameraKey,setCameraKey]=useState(0)
   const requestBusy=useRef(false)
+  useEffect(()=>{
+    if(new URLSearchParams(window.location.search).get('view')!=='reorder') return
+    let active=true
+    void products().then(p=>{if(active)setList(p)}).catch(e=>{if(active)setError(e instanceof Error?e.message:'Unable to load products.')}).finally(()=>{if(active)setBusy(false)})
+    return ()=>{active=false}
+  },[])
   const setField=(field:keyof Draft,value:string)=>setDraft(d=>({...d,[field]:value}))
   const selectProduct=useCallback((p:Product|null, identifier:string, from:'scan'|'products', manualName = '')=>{
     setProduct(p)
@@ -236,7 +243,7 @@ export default function Inventory() {
     } catch(e){setError(e instanceof Error?e.message:'Save failed.')}
     finally{requestBusy.current=false;setBusy(false)}
   }
-  const visible=list.filter(p=>[p.name,p.code,p.sku,p.supplier||'',p.category||'',p.colour||'',p.size||''].some(v=>v.toLowerCase().includes(search.toLowerCase())))
+  const visible=list.filter(p=>(!reorderOnly || (p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock)) && [p.name,p.code,p.sku,p.supplier||'',p.category||'',p.colour||'',p.size||''].some(v=>v.toLowerCase().includes(search.toLowerCase())))
   return <section className="inventory-workspace">
     <header className="inventory-header">
       {screen!=='home'&&<button type="button" className="inventory-back" disabled={busy} onClick={()=>{setError('');if(screen==='edit'&&origin==='scan')startScan();else if(screen==='edit')setScreen('products');else setScreen('home')}}><ArrowLeft size={20}/> Back</button>}
@@ -247,7 +254,7 @@ export default function Inventory() {
     {error&&<p className="inventory-error" role="alert">{error}</p>}
     {screen==='home'&&<div className="inventory-cards">
       <button onClick={startScan}><ScanLine size={30}/><strong>Stock take</strong><span>Scan, count and update stock</span></button>
-      <button onClick={()=>void openProducts()}><Package size={30}/><strong>Product inventory</strong><span>Stock, pricing, suppliers and labels</span></button>
+      <button onClick={()=>{setReorderOnly(false);void openProducts()}}><Package size={30}/><strong>Product inventory</strong><span>Stock, pricing, suppliers and labels</span></button>
     </div>}
     {screen==='scan'&&<div className="inventory-panel">
       {!busy&&<Camera key={cameraKey} onCode={lookup}/>}
@@ -370,10 +377,11 @@ export default function Inventory() {
         <button disabled={busy||!list.length} onClick={()=>exportLabels(list)}><Printer size={18}/> Download QR labels</button>
       </div>
       <label className="inventory-search"><Search size={18}/><input aria-label="Search stock" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search product, SKU, category, colour or size"/></label>
+      <label style={{display:'flex',alignItems:'center',gap:8,marginBottom:12}}><input type="checkbox" checked={reorderOnly} onChange={e=>setReorderOnly(e.target.checked)}/> Show only stock to reorder</label>
       {busy?<p role="status">Loading inventory…</p>:<><p>{visible.length} products</p>
       <div className="inventory-table-wrap"><table><thead><tr><th>Product / SKU</th><th>Stock</th><th>Min / max</th><th>To order</th><th>Cost</th><th>Sale</th><th>Supplier</th><th>Action</th></tr></thead><tbody>
         {visible.map(p=><tr key={p.id}><td><strong>{p.name}</strong>{[p.category,p.colour,p.size].some(Boolean)&&<small>{[p.category,p.colour,p.size].filter(Boolean).join(' · ')}</small>}<small>{p.sku} · {p.code}</small></td><td>{p.quantity}</td><td>{p.min_stock == null || p.max_stock == null ? '—' : p.min_stock + ' / ' + p.max_stock}</td><td>{p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock ? <strong style={{color:'#a52b21'}}>{p.max_stock-p.quantity}</strong> : '—'}</td><td>{money(p.cost_price)}</td><td>{money(p.sale_price)}</td><td>{p.supplier||'—'}</td><td><button onClick={()=>selectProduct(p,p.code,'products')}>Edit</button></td></tr>)}
-      </tbody></table></div>{!visible.length&&!error&&<p>No matching products. Start with a stock take.</p>}</>}
+      </tbody></table></div>{!visible.length&&!error&&<p>{reorderOnly?'No products below their minimum.':'No matching products. Start with a stock take.'}</p>}</>}
     </div>}
   </section>
 }
