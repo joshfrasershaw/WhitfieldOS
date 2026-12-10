@@ -16,6 +16,8 @@ type Product = {
   category?: string | null
   colour?: string | null
   size?: string | null
+  brand?: string | null
+  pack_quantity?: number | null
   min_stock?: number | null
   max_stock?: number | null
   version: number
@@ -24,8 +26,8 @@ type Product = {
 }
 type Action = 'create' | 'count' | 'add' | 'remove' | 'details'
 type Screen = 'home' | 'scan' | 'products' | 'edit' | 'matches'
-type Draft = { name: string; quantity: string; cost: string; sale: string; supplier: string; category: string; colour: string; size: string; minStock: string; maxStock: string }
-const initialDraft: Draft = { name: '', quantity: '', cost: '', sale: '', supplier: '', category: '', colour: '', size: '', minStock: '', maxStock: '' }
+type Draft = { name: string; quantity: string; cost: string; sale: string; supplier: string; category: string; colour: string; size: string; brand: string; packQuantity: string; minStock: string; maxStock: string }
+const initialDraft: Draft = { name: '', quantity: '', cost: '', sale: '', supplier: '', category: '', colour: '', size: '', brand: '', packQuantity: '', minStock: '', maxStock: '' }
 const money = (n: number | null) => n === null ? '—' : new Intl.NumberFormat('en-GB', {style:'currency',currency:'GBP'}).format(n)
 
 async function api<T>(query = '', data?: Record<string, unknown>): Promise<T> {
@@ -53,7 +55,7 @@ function rankedMatches(list: Product[], query: string) {
     const name = normalize(p.name)
     const code = normalize(p.code)
     const sku = normalize(p.sku)
-    const fields = [name, code, sku, normalize([p.category,p.colour,p.size,p.supplier].filter(Boolean).join(' '))]
+    const fields = [name, code, sku, normalize([p.brand,p.category,p.colour,p.size,p.supplier,p.pack_quantity==null?'':String(p.pack_quantity)].filter(Boolean).join(' '))]
     const words = fields.join(' ').split(' ')
     let hits = 0
     let score = 0
@@ -181,7 +183,7 @@ function exportCsv(list: Product[]) {
     if (/^[=+@\-\t\r\n]/.test(text)) text = "'" + text
     return '"' + text.replaceAll('"','""') + '"'
   }
-  const rows = [['SKU','Barcode / part number','Product','Category','Colour','Size','Quantity','Minimum stock','Maximum stock','Suggested reorder','Cost ex VAT','Sale ex VAT','Supplier','Last updated','Updated by'],...list.map(p=>[p.sku,p.code,p.name,p.category,p.colour,p.size,p.quantity,p.min_stock,p.max_stock,p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock ? p.max_stock-p.quantity : '',p.cost_price,p.sale_price,p.supplier,p.updated_at,p.updated_by])]
+  const rows = [['SKU','Barcode / part number','Product','Brand','Category','Colour','Size','Units per pack','Quantity','Minimum stock','Maximum stock','Suggested reorder','Cost ex VAT','Sale ex VAT','Supplier','Last updated','Updated by'],...list.map(p=>[p.sku,p.code,p.name,p.brand,p.category,p.colour,p.size,p.pack_quantity,p.quantity,p.min_stock,p.max_stock,p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock ? p.max_stock-p.quantity : '',p.cost_price,p.sale_price,p.supplier,p.updated_at,p.updated_by])]
   download('Whitfield-inventory.csv', '\uFEFF' + rows.map(r=>r.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8')
 }
 function exportLabels(list: Product[]) {
@@ -192,7 +194,7 @@ function exportLabels(list: Product[]) {
     const w=matrix.getWidth(),h=matrix.getHeight()
     let path=''
     for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(matrix.get(x,y))path+='M'+x+' '+y+'h1v1h-1z'
-    return '<article><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="'+path+'"/></svg><strong>'+escape(p.sku)+'</strong><span>'+escape([p.name,p.colour,p.size].filter(Boolean).join(' · '))+'</span></article>'
+    return '<article><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="'+path+'"/></svg><strong>'+escape(p.sku)+'</strong><span>'+escape([p.brand,p.name,p.colour,p.size,p.pack_quantity==null?'':p.pack_quantity+' per pack'].filter(Boolean).join(' · '))+'</span></article>'
   }).join('')
   download('Whitfield-SKU-labels.html','<!doctype html><html lang="en"><meta charset="utf-8"><title>Whitfield SKU labels</title><style>body{font:12px Arial;display:grid;grid-template-columns:repeat(auto-fill,minmax(45mm,1fr));gap:3mm}article{border:1px dashed #aaa;min-height:34mm;text-align:center;padding:2mm;break-inside:avoid}svg{display:block;width:24mm;height:24mm;margin:auto}strong,span{display:block;overflow-wrap:anywhere}@media print{body{margin:0}}</style><body>'+labels+'</body></html>','text/html;charset=utf-8')
 }
@@ -231,7 +233,7 @@ export default function Inventory() {
     setOrigin(from)
     setAction(p?'count':'create')
     setTally(false)
-    setDraft(p?{name:p.name,quantity:String(p.quantity),cost:p.cost_price===null?'':String(p.cost_price),sale:p.sale_price===null?'':String(p.sale_price),supplier:p.supplier||'',category:p.category||'',colour:p.colour||'',size:p.size||'',minStock:p.min_stock==null?'':String(p.min_stock),maxStock:p.max_stock==null?'':String(p.max_stock)}:{...initialDraft,name:manualName})
+    setDraft(p?{name:p.name,quantity:String(p.quantity),cost:p.cost_price===null?'':String(p.cost_price),sale:p.sale_price===null?'':String(p.sale_price),supplier:p.supplier||'',category:p.category||'',colour:p.colour||'',size:p.size||'',brand:p.brand||'',packQuantity:p.pack_quantity==null?'':String(p.pack_quantity),minStock:p.min_stock==null?'':String(p.min_stock),maxStock:p.max_stock==null?'':String(p.max_stock)}:{...initialDraft,name:manualName})
     setScreen('edit')
   },[])
   const lookup=useCallback(async (value:string, manual = false)=>{
@@ -318,6 +320,10 @@ export default function Inventory() {
       payload.category = draft.category.trim() || null
       payload.colour = draft.colour.trim() || null
       payload.size = draft.size.trim() || null
+      payload.brand = draft.brand.trim() || null
+      const packQuantity = draft.packQuantity.trim() === '' ? null : Number(draft.packQuantity)
+      if (packQuantity !== null && (!Number.isSafeInteger(packQuantity) || packQuantity < 1 || packQuantity > 2147483647)) { setError('Enter a positive whole number for units per pack, or leave blank.'); return }
+      payload.pack_quantity = packQuantity
       const min = draft.minStock.trim() === '' ? null : Number(draft.minStock)
       const max = draft.maxStock.trim() === '' ? null : Number(draft.maxStock)
       if ((min === null) !== (max === null) || (min !== null && max !== null && (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min < 0 || max < min || max > 2147483647))) {
@@ -339,7 +345,7 @@ export default function Inventory() {
     } catch(e){setError(e instanceof Error?e.message:'Save failed.')}
     finally{requestBusy.current=false;setBusy(false)}
   }
-  const visible=list.filter(p=>(!reorderOnly || (p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock)) && [p.name,p.code,p.sku,p.supplier||'',p.category||'',p.colour||'',p.size||''].some(v=>v.toLowerCase().includes(search.toLowerCase())))
+  const visible=list.filter(p=>(!reorderOnly || (p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock)) && [p.name,p.code,p.sku,p.brand||'',p.supplier||'',p.category||'',p.colour||'',p.size||'',p.pack_quantity==null?'':String(p.pack_quantity)].some(v=>v.toLowerCase().includes(search.toLowerCase())))
   return <section className="inventory-workspace">
     <header className="inventory-header">
       {screen!=='home'&&<button type="button" className="inventory-back" disabled={busy} onClick={()=>{setError('');if(screen==='edit'&&origin==='scan')startScan();else if(screen==='edit')setScreen('products');else if(screen==='matches')startScan();else setScreen('home')}}><ArrowLeft size={20}/> Back</button>}
@@ -370,7 +376,7 @@ export default function Inventory() {
         <div style={{minWidth:0,overflowWrap:'anywhere'}}>
           {i===0 && <small style={{display:'block',color:'#235994',fontWeight:700}}>Best match</small>}
           <strong>{p.name}</strong>
-          <small style={{display:'block'}}>{[p.colour,p.size,p.sku].filter(Boolean).join(' · ')}</small>
+          <small style={{display:'block'}}>{[p.brand,p.colour,p.size,p.pack_quantity==null?'':p.pack_quantity+' per pack',p.sku].filter(Boolean).join(' · ')}</small>
           <small>{p.quantity} in stock</small>
         </div>
         <button className="inventory-primary" disabled={busy} onClick={()=>selectProduct(p,p.code,'scan')}>Edit</button>
@@ -379,7 +385,7 @@ export default function Inventory() {
       <button className="inventory-back" disabled={busy} onClick={startScan}>Return to scanner</button>
     </div>}
     {screen==='edit'&&<form className="inventory-panel inventory-form" onSubmit={save}>
-      <div><h2>{product?.name||'New product'}</h2><p>{product?product.sku+' · '+product.quantity+' in stock': 'A unique SKU will be generated automatically.'}</p><small>Barcode / part number: {code}</small>{product && [product.category, product.colour, product.size].some(Boolean) && <p>{[product.category, product.colour, product.size].filter(Boolean).join(' · ')}</p>}{product && product.min_stock != null && product.max_stock != null && <p>Min / max: {product.min_stock} / {product.max_stock}{product.quantity < product.min_stock && <strong style={{color:'#a52b21'}}> · Order {product.max_stock-product.quantity}</strong>}</p>}</div>
+      <div><h2>{product?.name||'New product'}</h2><p>{product?product.sku+' · '+product.quantity+' in stock': 'A unique SKU will be generated automatically.'}</p><small>Barcode / part number: {code}</small>{product && [product.brand, product.category, product.colour, product.size, product.pack_quantity==null?'':product.pack_quantity+' per pack'].some(Boolean) && <p>{[product.brand, product.category, product.colour, product.size, product.pack_quantity==null?'':product.pack_quantity+' per pack'].filter(Boolean).join(' · ')}</p>}{product && product.min_stock != null && product.max_stock != null && <p>Min / max: {product.min_stock} / {product.max_stock}{product.quantity < product.min_stock && <strong style={{color:'#a52b21'}}> · Order {product.max_stock-product.quantity}</strong>}</p>}</div>
       {product && origin === 'scan' && !tally && (
         <button
           type="button"
@@ -396,9 +402,12 @@ export default function Inventory() {
       </div>}
       {(action==='create'||action==='details')&&<>
         <label>Product name<input value={draft.name} onChange={e=>setField('name',e.target.value)} required maxLength={200}/></label>
+        <label>Brand (optional)<input value={draft.brand} onChange={e=>setField('brand',e.target.value)} maxLength={120} placeholder="e.g. Worcester Bosch" /></label>
         <label>Category (optional)<input value={draft.category} onChange={e=>setField('category',e.target.value)} maxLength={120} placeholder="e.g. Sealants" /></label>
         <label>Product colour (optional)<input value={draft.colour} onChange={e=>setField('colour',e.target.value)} maxLength={120} placeholder="e.g. White or Clear" /></label>
-        <label>Product size (ml, dimensions or pack size — optional)<input value={draft.size} onChange={e=>setField('size',e.target.value)} maxLength={120} placeholder="e.g. 450 ml, 22 mm or 100 per box" /></label>
+        <label>Product size / dimensions (optional)<input value={draft.size} onChange={e=>setField('size',e.target.value)} maxLength={120} placeholder="e.g. 450 ml, 22 mm or 6.3 × 80 mm" /></label>
+        <label>Units per pack (optional)<input type="number" inputMode="numeric" min="1" max="2147483647" step="1" value={draft.packQuantity} onChange={e=>setField('packQuantity',e.target.value)} placeholder="e.g. 100 screws per box" /></label>
+        <small>Stock quantity and cost are per stocked item or pack, not multiplied by units per pack.</small>
         <label>Cost price (£ ex VAT, optional)<input type="number" min="0" step="0.01" value={draft.cost} onChange={e=>setField('cost',e.target.value)}/></label>
         <label>Selling price (£ ex VAT, optional)<input type="number" min="0" step="0.01" value={draft.sale} onChange={e=>setField('sale',e.target.value)}/></label>
         <label>Supplier (optional)<input value={draft.supplier} maxLength={200} onChange={e=>setField('supplier',e.target.value)}/></label>
@@ -490,11 +499,11 @@ export default function Inventory() {
         <button disabled={busy||!list.length} onClick={()=>exportCsv(list)}><Download size={18}/> Download CSV</button>
         <button disabled={busy||!list.length} onClick={()=>exportLabels(list)}><Printer size={18}/> Download QR labels</button>
       </div>
-      <label className="inventory-search"><Search size={18}/><input aria-label="Search stock" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search product, SKU, category, colour or size"/></label>
+      <label className="inventory-search"><Search size={18}/><input aria-label="Search stock" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search product, SKU, brand, category, colour or size"/></label>
       <label style={{display:'flex',alignItems:'center',gap:8,marginBottom:12}}><input type="checkbox" checked={reorderOnly} onChange={e=>setReorderOnly(e.target.checked)}/> Show only stock to reorder</label>
       {busy?<p role="status">Loading inventory…</p>:<><p>{visible.length} products</p>
       <div className="inventory-table-wrap"><table><thead><tr><th>Product / SKU</th><th>Stock</th><th>Min / max</th><th>To order</th><th>Cost</th><th>Sale</th><th>Supplier</th><th>Action</th></tr></thead><tbody>
-        {visible.map(p=><tr key={p.id}><td><strong>{p.name}</strong>{[p.category,p.colour,p.size].some(Boolean)&&<small>{[p.category,p.colour,p.size].filter(Boolean).join(' · ')}</small>}<small>{p.sku} · {p.code}</small></td><td>{p.quantity}</td><td>{p.min_stock == null || p.max_stock == null ? '—' : p.min_stock + ' / ' + p.max_stock}</td><td>{p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock ? <strong style={{color:'#a52b21'}}>{p.max_stock-p.quantity}</strong> : '—'}</td><td>{money(p.cost_price)}</td><td>{money(p.sale_price)}</td><td>{p.supplier||'—'}</td><td><button onClick={()=>selectProduct(p,p.code,'products')}>Edit</button></td></tr>)}
+        {visible.map(p=><tr key={p.id}><td><strong>{p.name}</strong>{[p.brand,p.category,p.colour,p.size,p.pack_quantity==null?'':p.pack_quantity+' per pack'].some(Boolean)&&<small>{[p.brand,p.category,p.colour,p.size,p.pack_quantity==null?'':p.pack_quantity+' per pack'].filter(Boolean).join(' · ')}</small>}<small>{p.sku} · {p.code}</small></td><td>{p.quantity}</td><td>{p.min_stock == null || p.max_stock == null ? '—' : p.min_stock + ' / ' + p.max_stock}</td><td>{p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock ? <strong style={{color:'#a52b21'}}>{p.max_stock-p.quantity}</strong> : '—'}</td><td>{money(p.cost_price)}</td><td>{money(p.sale_price)}</td><td>{p.supplier||'—'}</td><td><button onClick={()=>selectProduct(p,p.code,'products')}>Edit</button></td></tr>)}
       </tbody></table></div>{!visible.length&&!error&&<p>{reorderOnly?'No products below their minimum.':'No matching products. Start with a stock take.'}</p>}</>}
     </div>}
   </section>
