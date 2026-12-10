@@ -509,11 +509,14 @@ export default function TriageFlow() {
     () => (topic ? makeSteps(topic, inferredShowerType) : []),
     [topic, inferredShowerType],
   )
-  const relevantSteps = steps.filter(s => !commonFields.some(field => field.key === s.key))
+  const topicSteps = steps.filter(s => !commonFields.some(field => field.key === s.key))
+  const relevantSteps = (answers.safety === 'Yes' || answers.safety === 'Not sure') && !topicSteps.some(s=>s.key==='safety')
+    ? [{key:'safety',prompt:'Has the caller confirmed that there is no suspected gas escape?',options:['No','Yes','Not sure'],required:true} as Step,...topicSteps].map(s=>s.key==='safety'?{...s,prompt:'Does anyone smell gas or suspect a gas escape?'}:s)
+    : topicSteps
   const missing = relevantSteps.filter(s => !answers[s.key]?.trim())
   const safetyNeeded = relevantSteps.some(s => s.key === 'safety')
   const safetyBlocked = (safetyNeeded && answers.safety !== 'No') || answers.safety === 'Yes' || answers.safety === 'Not sure' || topicId === 'gas-emergency'
-  const ready = Boolean(topic && !safetyBlocked && answers.postcode?.trim() && missing.length === 0)
+  const ready = Boolean(topic && !safetyBlocked && answers.postcode?.trim() && missing.length === 0 && (answers['shower-type-confirm']?.startsWith('No /') !== true || handoff === 'photos'))
   const nextQuestion = safetyNeeded && answers.safety !== 'No' ? relevantSteps.find(s=>s.key==='safety') : missing[0]
   const shownTopics = (group === 'leaks' ? leakLocations.map(loc=>({id:loc.topic,title:loc.label})) : topics.filter(t=>!group || t.group===group)).filter(t=>t.title.toLowerCase().includes(topicSearch.toLowerCase()))
   const photoLink = whatsappPhotoUrl(answers.phone || '')
@@ -531,6 +534,7 @@ export default function TriageFlow() {
       : rawDecision
 
   function chooseGroup(next: GroupId) {
+    if (group === next) return
     setGroup(next)
     setTopicId('')
     setFuel('')
@@ -584,6 +588,7 @@ export default function TriageFlow() {
       setHandoff('photos')
       return
     }
+    if (key === 'shower-type-confirm' && answer.startsWith('Yes,')) setHandoff(null)
     if (topic) {
       const reroute = nextTopicForAnswer(key, answer, topic)
       if (reroute) {
@@ -669,7 +674,7 @@ export default function TriageFlow() {
         <button
           type="button"
           onClick={() => {
-            setSafetyReturn(view)
+            setSafetyReturn(topic ? 'questions' : 'home')
             setAnswers(previous=>({...previous,safety:'Not sure'}))
             setView('gas-alert')
           }}
