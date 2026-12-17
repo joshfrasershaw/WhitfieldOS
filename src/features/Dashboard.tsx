@@ -1,3 +1,4 @@
+import { Discrepancies } from './Inventory'
 import type { CSSProperties } from 'react'
 import { engineerTone } from '../lib/visualIdentity'
 import { useEffect, useRef, useState } from 'react'
@@ -515,7 +516,7 @@ export default function Dashboard() {
             </button>
           </div>
         </header>
-        {mobile && <ReorderPanel />}
+        {mobile && <><ReorderPanel /><Discrepancies compact /></>}
         <div
           className="app-home-date"
           aria-label="Daily reporting date"
@@ -884,7 +885,7 @@ export default function Dashboard() {
             height={125}
           />
         </section>
-        {!mobile && <ReorderPanel />}
+        {!mobile && <><ReorderPanel /><Discrepancies compact /></>}
         <div className="section-label">
           <h2>Business at a glance</h2>
           <span>

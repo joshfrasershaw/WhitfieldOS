@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ScanLine, Package, Download, Printer, ArrowLeft, Plus, Search, Flashlight } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { TriangleAlert, ScanLine, Package, Download, Printer, ArrowLeft, Plus, Search, Flashlight } from 'lucide-react'
 import { BarcodeFormat, BinaryBitmap, HybridBinarizer, MultiFormatReader, RGBLuminanceSource, QRCodeWriter } from '@zxing/library'
 import './inventory.css'
 
@@ -25,7 +26,7 @@ type Product = {
   updated_by: string
 }
 type Action = 'create' | 'count' | 'add' | 'remove' | 'details'
-type Screen = 'home' | 'scan' | 'products' | 'edit' | 'matches'
+type Screen = 'discrepancies' | 'home' | 'scan' | 'products' | 'edit' | 'matches'
 type Draft = { name: string; quantity: string; cost: string; sale: string; supplier: string; category: string; colour: string; size: string; brand: string; packQuantity: string; minStock: string; maxStock: string }
 const initialDraft: Draft = { name: '', quantity: '', cost: '', sale: '', supplier: '', category: '', colour: '', size: '', brand: '', packQuantity: '', minStock: '', maxStock: '' }
 const money = (n: number | null) => n === null ? '—' : new Intl.NumberFormat('en-GB', {style:'currency',currency:'GBP'}).format(n)
@@ -200,7 +201,7 @@ function exportLabels(list: Product[]) {
 }
 export default function Inventory() {
   const [reorderOnly,setReorderOnly]=useState(()=>new URLSearchParams(window.location.search).get('view')==='reorder')
-  const [screen,setScreen]=useState<Screen>(()=>new URLSearchParams(window.location.search).get('view')==='reorder'?'products':'home')
+  const [screen,setScreen]=useState<Screen>(()=>new URLSearchParams(window.location.search).get('view')==='discrepancies'?'discrepancies':new URLSearchParams(window.location.search).get('view')==='reorder'?'products':'home')
   const [origin,setOrigin]=useState<'scan'|'products'>('scan')
   const [code,setCode]=useState('')
   const [product,setProduct]=useState<Product|null>(null)
@@ -266,6 +267,20 @@ export default function Inventory() {
   }
   function startScan() {
     setCode('');setMatches([]);setMatchQuery('');setError('');setScreen('scan');setCameraKey(k=>k+1)
+  }
+  async function flagDiscrepancy() {
+    if(!product || requestBusy.current) return
+    requestBusy.current=true
+    setBusy(true);setError('')
+    try {
+      const {issue}=await api<{issue:{duplicate?:boolean}}>('',{action:'flag',id:product.id,version:product.version})
+      setNotice(product.name+(issue.duplicate?' already flagged':' flagged for recount')+' · Stock unchanged')
+      setLastSaved(null)
+      if(origin==='scan') startScan()
+      else setScreen('products')
+    } catch(e) {
+      setError(e instanceof Error?e.message:'Could not flag product.')
+    } finally {requestBusy.current=false;setBusy(false)}
   }
   async function addOneAndScan() {
     if (!product || origin !== 'scan' || requestBusy.current) return
@@ -350,15 +365,17 @@ export default function Inventory() {
   const visible=list.filter(p=>(!reorderOnly || (p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock)) && [p.name,p.code,p.sku,p.brand||'',p.supplier||'',p.category||'',p.colour||'',p.size||'',p.pack_quantity==null?'':String(p.pack_quantity)].some(v=>v.toLowerCase().includes(search.toLowerCase())))
   return <section className="inventory-workspace">
     <header className="inventory-header">
-      {screen!=='home'&&<button type="button" className="inventory-back" disabled={busy} onClick={()=>{setError('');if(screen==='edit'&&origin==='scan')startScan();else if(screen==='edit')setScreen('products');else if(screen==='matches')startScan();else setScreen('home')}}><ArrowLeft size={20}/> Back</button>}
+      {screen!=='home'&&<button type="button" className="inventory-back" disabled={busy} onClick={()=>{setError('');setNotice('');if(screen==='edit'&&origin==='scan')startScan();else if(screen==='edit')setScreen('products');else if(screen==='matches')startScan();else setScreen('home')}}><ArrowLeft size={20}/> Back</button>}
       <h1>Inventory &amp; Purchasing</h1>
       <p>{screen==='scan'?'Scan a barcode or search by product name, part number or SKU.':screen==='edit'?'Update stock and product information.':screen==='products'?'Manage stock, suppliers and SKU labels.':'Stock management and product records.'}</p>
     </header>
     {notice && screen!=='edit' && <div className="inventory-notice" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}><span role="status" style={{minWidth:0,overflowWrap:'anywhere'}}>{notice}</span>{screen==='scan' && lastSaved && <button type="button" className="inventory-primary" disabled={busy} onClick={()=>void editLastSaved()} style={{flexShrink:0}}>Edit</button>}</div>}
     {error&&<p className="inventory-error" role="alert">{error}</p>}
+    {screen==='discrepancies'&&<Discrepancies manage/>}
     {screen==='home'&&<div className="inventory-cards">
       <button onClick={startScan}><ScanLine size={30}/><strong>Stock take</strong><span>Scan, count and update stock</span></button>
       <button onClick={()=>{setReorderOnly(false);void openProducts()}}><Package size={30}/><strong>Product inventory</strong><span>Stock, pricing, suppliers and labels</span></button>
+      <button onClick={()=>{setNotice('');setScreen('discrepancies')}}><TriangleAlert size={30}/><strong>Discrepancies</strong><span>Recount flagged stock and review reconciliations</span></button>
     </div>}
     {screen==='scan'&&<div className="inventory-panel">
       {!busy&&<Camera key={cameraKey} onCode={lookup} getTorchPreference={getTorchPreference} setTorchPreference={setTorchPreference}/>}
@@ -388,6 +405,7 @@ export default function Inventory() {
     </div>}
     {screen==='edit'&&<form className="inventory-panel inventory-form" onSubmit={save}>
       <div><h2>{product?.name||'New product'}</h2><p>{product?product.sku+' · '+product.quantity+' in stock': 'A unique SKU will be generated automatically.'}</p><small>Barcode / part number: {code}</small>{product && [product.brand, product.category, product.colour, product.size, product.pack_quantity==null?'':product.pack_quantity+' per pack'].some(Boolean) && <p>{[product.brand, product.category, product.colour, product.size, product.pack_quantity==null?'':product.pack_quantity+' per pack'].filter(Boolean).join(' · ')}</p>}{product && product.min_stock != null && product.max_stock != null && <p>Min / max: {product.min_stock} / {product.max_stock}{product.quantity < product.min_stock && <strong style={{color:'#a52b21'}}> · Order {product.max_stock-product.quantity}</strong>}</p>}</div>
+      {product && !tally && <button type="button" className="inventory-back" style={{background:'#fff7e6',borderColor:'#e2b65c',color:'#784509'}} disabled={busy} onClick={()=>void flagDiscrepancy()}><TriangleAlert size={18}/> Flag discrepancy</button>}
       {product && origin === 'scan' && !tally && (
         <button
           type="button"
@@ -509,4 +527,374 @@ export default function Inventory() {
       </tbody></table></div>{!visible.length&&!error&&<p>{reorderOnly?'No products below their minimum.':'No matching products. Start with a stock take.'}</p>}</>}
     </div>}
   </section>
+}
+
+type Issue = {
+  id: string
+  product: Pick<
+    Product,
+    | 'id'
+    | 'name'
+    | 'sku'
+    | 'code'
+    | 'quantity'
+    | 'version'
+    | 'brand'
+    | 'colour'
+    | 'size'
+  >
+  flagged_by: string
+  flagged_at: string
+  flagged_quantity: number
+  reconciled_by: string | null
+  reconciled_at: string | null
+  expected: number | null
+  counted: number | null
+  variance: number | null
+}
+const signed = (n: number) => (n > 0 ? '+' + n : String(n))
+const when = (stamp: string) =>
+  new Date(stamp).toLocaleString('en-GB', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Europe/London',
+  })
+async function discrepancies(history: boolean) {
+  const rows: Issue[] = []
+  for (;;) {
+    const { issues } = await api<{ issues: Issue[] }>(
+      '?discrepancies=' +
+        (history ? 'history' : 'open') +
+        '&offset=' +
+        rows.length,
+    )
+    if (!Array.isArray(issues)) throw new Error('Discrepancy list unavailable.')
+    rows.push(...issues)
+    if (issues.length < 200) return rows
+  }
+}
+
+export function Discrepancies({
+  manage = false,
+  compact = false,
+}: {
+  manage?: boolean
+  compact?: boolean
+}) {
+  const [history, setHistory] = useState(false)
+  const [rows, setRows] = useState<Issue[] | null>(null)
+  const [revision, refresh] = useState(0)
+  const [selected, select] = useState<Issue | null>(null)
+  const [scanning, scan] = useState(false)
+  const [code, setCode] = useState('')
+  const [count, setCount] = useState('')
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState(false)
+  const pending = useRef(false)
+  const torch = useRef(false)
+  const getTorch = useCallback(() => torch.current, [])
+  const setTorch = useCallback((v: boolean) => {
+    torch.current = v
+  }, [])
+  useEffect(() => {
+    let active = true
+    void discrepancies(history)
+      .then((list) => {
+        if (active) setRows(list)
+      })
+      .catch((e) => {
+        if (active) setError(e.message)
+      })
+    return () => {
+      active = false
+    }
+  }, [history, revision])
+  function reload() {
+    setRows(null)
+    setError('')
+    refresh((n) => n + 1)
+  }
+  const lookup = useCallback(async (value: string) => {
+    if (pending.current || !value.trim()) return
+    pending.current = true
+    setBusy(true)
+    setError('')
+    setNotice('')
+    scan(false)
+    setCode('')
+    try {
+      const { product } = await api<{ product: Product | null }>(
+        '?code=' + encodeURIComponent(value.trim()),
+      )
+      const list = await discrepancies(false)
+      setRows(list)
+      const match = list.find((x) => x.product.id === product?.id)
+      if (!match)
+        throw new Error(
+          product
+            ? 'No open discrepancy for this product.'
+            : 'Product not found.',
+        )
+      setCount('')
+      select(match)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Scan failed.')
+    } finally {
+      pending.current = false
+      setBusy(false)
+    }
+  }, [])
+  const valid = /^\d+$/.test(count) && Number(count) <= 2147483647
+  async function reconcile() {
+    if (!selected || !valid || pending.current) return
+    pending.current = true
+    setBusy(true)
+    setError('')
+    const p = selected.product
+    try {
+      const { issue } = await api<{ issue: Issue }>('', {
+        action: 'reconcile',
+        id: p.id,
+        version: p.version,
+        issue: selected.id,
+        quantity: Number(count),
+      })
+      setNotice(
+        p.name +
+          ' reconciled · ' +
+          issue.expected +
+          ' → ' +
+          issue.counted +
+          ' (' +
+          signed(issue.variance!) +
+          ')',
+      )
+      select(null)
+      reload()
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? e.message
+          : 'Could not confirm reconciliation. Refresh before retrying.',
+      )
+    } finally {
+      pending.current = false
+      setBusy(false)
+    }
+  }
+  return (
+    <section
+      className="inventory-panel inventory-form"
+      aria-label="Stock discrepancies"
+      style={{ margin: '12px 0', overflowWrap: 'anywhere', minWidth: 0 }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 10,
+          flexWrap: 'wrap',
+        }}
+      >
+        <h2 style={{ fontSize: 19, margin: 0 }}>
+          Stock discrepancies{rows && !history ? ' (' + rows.length + ')' : ''}
+        </h2>
+        {!manage && (
+          <Link
+            style={{ color: '#235994', fontWeight: 600 }}
+            to="/inventory?view=discrepancies"
+          >
+            Manage discrepancies
+          </Link>
+        )}
+      </div>
+      {notice && (
+        <div role="status" className="inventory-notice">
+          {notice}
+        </div>
+      )}
+      {error && (
+        <div role="alert" className="inventory-error">
+          {error}
+        </div>
+      )}
+      {selected ? (
+        <div className="inventory-form">
+          <div>
+            <strong>{selected.product.name}</strong>
+            <p>
+              {selected.product.sku} · {selected.product.code}
+            </p>
+          </div>
+          <label>
+            Actual quantity counted
+            <input
+              type="text"
+              inputMode="numeric"
+              placeholder="Enter total units"
+              value={count}
+              disabled={busy}
+              onChange={(e) => setCount(e.target.value)}
+            />
+          </label>
+          <div aria-live="polite">
+            Recorded stock <strong>{selected.product.quantity}</strong> ·
+            Difference{' '}
+            <strong>
+              {valid ? signed(Number(count) - selected.product.quantity) : '—'}
+            </strong>
+          </div>
+          {count && !valid && (
+            <span>Enter a whole number from 0 to 2,147,483,647.</span>
+          )}
+          <button
+            className="inventory-primary"
+            disabled={busy || !valid}
+            onClick={() => void reconcile()}
+          >
+            {busy ? 'Saving…' : 'Reconcile'}
+          </button>
+          <button
+            className="inventory-back"
+            disabled={busy}
+            onClick={() => {
+              select(null)
+              reload()
+            }}
+          >
+            Back to list
+          </button>
+        </div>
+      ) : scanning ? (
+        <div className="inventory-form">
+          <Camera
+            onCode={lookup}
+            getTorchPreference={getTorch}
+            setTorchPreference={setTorch}
+          />
+          <form
+            className="inventory-form"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void lookup(code)
+            }}
+          >
+            <label>
+              Barcode, part number or SKU
+              <input
+                required
+                maxLength={128}
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            </label>
+            <button className="inventory-primary">Find flagged item</button>
+          </form>
+          <button className="inventory-back" onClick={() => scan(false)}>
+            Back to list
+          </button>
+        </div>
+      ) : (
+        <>
+          {!compact && (
+            <div className="inventory-actions">
+              {[false, true].map((h) => (
+                <button
+                  key={String(h)}
+                  disabled={busy}
+                  aria-pressed={history === h}
+                  onClick={() => {
+                    setHistory(h)
+                    setNotice('')
+                    reload()
+                  }}
+                >
+                  {h ? 'Reconciled' : 'Open'}
+                </button>
+              ))}
+            </div>
+          )}
+          {manage && !history && (
+            <button
+              className="inventory-primary"
+              disabled={busy}
+              onClick={() => {
+                scan(true)
+                setError('')
+                setNotice('')
+              }}
+            >
+              <ScanLine size={20} /> Scan to recount
+            </button>
+          )}
+          {!rows && !error && <span>Loading discrepancies…</span>}
+          {rows?.length === 0 && (
+            <span>
+              {history
+                ? 'No reconciliations yet.'
+                : 'No discrepancies awaiting a count.'}
+            </span>
+          )}
+          <div style={compact ? { maxHeight: 280, overflowY: 'auto' } : {}}>
+            {rows?.map(({ product: p, ...row }) => (
+              <div
+                key={row.id}
+                style={{
+                  borderTop: '1px solid #dce3e7',
+                  padding: '12px 0',
+                  display: 'grid',
+                  gap: 6,
+                }}
+              >
+                <strong>{p.name}</strong>
+                <span>
+                  {[p.sku, p.code, p.brand, p.size, p.colour]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+                <small>
+                  Flagged by {row.flagged_by} · {when(row.flagged_at)} ·{' '}
+                  {row.flagged_quantity} recorded then
+                </small>
+                {row.reconciled_at ? (
+                  <>
+                    <strong>
+                      {row.expected} → {row.counted} ({signed(row.variance!)})
+                    </strong>
+                    <span>
+                      {row.reconciled_by}{' '}
+                      {row.variance === 0
+                        ? 'confirmed the count'
+                        : (row.variance! > 0 ? 'added ' : 'removed ') +
+                          Math.abs(row.variance!) +
+                          ' units'}{' '}
+                      · {when(row.reconciled_at)}
+                    </span>
+                  </>
+                ) : (
+                  <span>Current stock · {p.quantity}</span>
+                )}
+                {manage && !history && (
+                  <button
+                    className="inventory-back"
+                    disabled={busy}
+                    onClick={() => void lookup(p.sku)}
+                  >
+                    Recount
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+          {(!compact || error) && (
+            <button className="inventory-back" disabled={busy} onClick={reload}>
+              Refresh list
+            </button>
+          )}
+        </>
+      )}
+    </section>
+  )
 }

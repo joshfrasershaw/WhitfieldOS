@@ -1,3 +1,4 @@
+import { Discrepancies } from './Inventory'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -650,6 +651,7 @@ export default function Workspace({ module }: { module: Module }) {
           </Link>
         )}
       </PageHeader>
+      {module.id === 'reporting' ? <Discrepancies /> : (
       <div className="foundation-notice">
         <span className="hollow-dot" />
         <span>Foundation workspace</span>
@@ -659,7 +661,7 @@ export default function Workspace({ module }: { module: Module }) {
             ? 'ServiceM8 has a secure connection test. Other integrations are not yet connected.'
             : 'Ready for what comes next. Live functionality is not connected in V1.'}
         </p>
-      </div>
+      </div>)}
       {module.id === 'seo' && <WordPressShortcut />}
       {module.type === 'integrations' ? (
         <IntegrationWorkspace />
