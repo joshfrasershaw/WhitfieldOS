@@ -411,9 +411,9 @@ export default function Inventory() {
         <button className="inventory-primary" disabled={busy}>Search again</button>
       </form>
       <h2>{matches.length ? matches.length + (matches.length === 1 ? ' possible match' : ' possible matches') : 'No matches found'}</h2>
-      {matches.map((p,i)=><div key={p.id} style={{display:'grid',gap:8,borderTop:'1px solid #dce3e7',padding:'12px 0'}}>
+      {matches.map((p,i)=><div key={p.id} style={{display:'grid',gap:8,borderTop:'1px solid var(--theme-line, #dce3e7)',padding:'12px 0'}}>
         <div style={{minWidth:0,overflowWrap:'anywhere'}}>
-          {i===0 && <small style={{display:'block',color:'#235994',fontWeight:700}}>Best match</small>}
+          {i===0 && <small style={{display:'block',color:'var(--theme-link, #235994)',fontWeight:700}}>Best match</small>}
           <button className="stock-title" disabled={busy} onClick={()=>selectProduct(p,p.code,'scan')}>{p.name}</button>
           <small style={{display:'block'}}>{[p.brand,p.colour,p.size,p.pack_quantity==null?'':p.pack_quantity+' per pack',p.sku].filter(Boolean).join(' · ')}</small>
           <small>{p.quantity} in stock</small>
@@ -424,8 +424,8 @@ export default function Inventory() {
       <button className="inventory-back" disabled={busy} onClick={startScan}>Return to scanner</button>
     </div>}
     {screen==='edit'&&<form className="inventory-panel inventory-form" onSubmit={save}>
-      <div><h2>{product?.name||'New product'}</h2><p>{product?product.sku+' · '+product.quantity+' in stock': 'A unique SKU will be generated automatically.'}</p><small>Barcode / part number: {code}</small>{product && [product.brand, product.category, product.colour, product.size, product.pack_quantity==null?'':product.pack_quantity+' per pack'].some(Boolean) && <p>{[product.brand, product.category, product.colour, product.size, product.pack_quantity==null?'':product.pack_quantity+' per pack'].filter(Boolean).join(' · ')}</p>}{product && product.min_stock != null && product.max_stock != null && <p>Min / max: {product.min_stock} / {product.max_stock}{product.quantity < product.min_stock && <strong style={{color:'#a52b21'}}> · Order {product.max_stock-product.quantity}</strong>}</p>}</div>
-      {product && !tally && <button type="button" className="inventory-back" style={{background:'#fff7e6',borderColor:'#e2b65c',color:'#784509'}} disabled={busy} onClick={()=>void flagDiscrepancy(product)}><TriangleAlert size={18}/> Flag discrepancy</button>}
+      <div><h2>{product?.name||'New product'}</h2><p>{product?product.sku+' · '+product.quantity+' in stock': 'A unique SKU will be generated automatically.'}</p><small>Barcode / part number: {code}</small>{product && [product.brand, product.category, product.colour, product.size, product.pack_quantity==null?'':product.pack_quantity+' per pack'].some(Boolean) && <p>{[product.brand, product.category, product.colour, product.size, product.pack_quantity==null?'':product.pack_quantity+' per pack'].filter(Boolean).join(' · ')}</p>}{product && product.min_stock != null && product.max_stock != null && <p>Min / max: {product.min_stock} / {product.max_stock}{product.quantity < product.min_stock && <strong style={{color:'var(--theme-danger, #a52b21)'}}> · Order {product.max_stock-product.quantity}</strong>}</p>}</div>
+      {product && !tally && <button type="button" className="inventory-back" style={{background:'var(--theme-warning-soft, #fff7e6)',borderColor:'var(--theme-warning-line, #e2b65c)',color:'var(--theme-warning, #784509)'}} disabled={busy} onClick={()=>void flagDiscrepancy(product)}><TriangleAlert size={18}/> Flag discrepancy</button>}
       {product && origin === 'scan' && !tally && (
         <button
           type="button"
@@ -491,7 +491,7 @@ export default function Inventory() {
             </button>
           </div>
           {tally && (
-            <div id="inventory-tally" style={{ display: 'grid', gap: 10, padding: 14, border: '1px solid #dce3e7', borderRadius: 12 }}>
+            <div id="inventory-tally" style={{ display: 'grid', gap: 10, padding: 14, border: '1px solid var(--theme-line, #dce3e7)', borderRadius: 12 }}>
               <output
                 aria-live="polite"
                 aria-label="Counted quantity"
@@ -543,7 +543,7 @@ export default function Inventory() {
       <label style={{display:'flex',alignItems:'center',gap:8,marginBottom:12}}><input type="checkbox" checked={reorderOnly} onChange={e=>setReorderOnly(e.target.checked)}/> Show only stock to reorder</label>
       {busy&&!list.length?<p role="status">Loading inventory…</p>:<><p>{visible.length} products</p>
       <div className="inventory-table-wrap"><table><thead><tr><th>Product / SKU</th><th>Stock</th><th>Min / max</th><th>To order</th><th>Cost</th><th>Sale</th><th>Supplier</th></tr></thead><tbody>
-        {visible.map(p=><tr key={p.id}><td data-label="Product"><button className="stock-title" disabled={busy} onClick={()=>selectProduct(p,p.code,'products')}>{p.name}</button>{[p.brand,p.category,p.colour,p.size,p.pack_quantity==null?'':p.pack_quantity+' per pack'].some(Boolean)&&<small>{[p.brand,p.category,p.colour,p.size,p.pack_quantity==null?'':p.pack_quantity+' per pack'].filter(Boolean).join(' · ')}</small>}<small>{p.sku} · {p.code}</small>{shortcuts(p,'products')}</td><td data-label="Stock">{p.quantity}</td><td data-label="Min / max">{p.min_stock == null || p.max_stock == null ? '—' : p.min_stock + ' / ' + p.max_stock}</td><td data-label="To order">{p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock ? <strong style={{color:'#a52b21'}}>{p.max_stock-p.quantity}</strong> : '—'}</td><td data-label="Cost">{money(p.cost_price)}</td><td data-label="Sale">{money(p.sale_price)}</td><td data-label="Supplier">{p.supplier||'—'}</td></tr>)}
+        {visible.map(p=><tr key={p.id}><td data-label="Product"><button className="stock-title" disabled={busy} onClick={()=>selectProduct(p,p.code,'products')}>{p.name}</button>{[p.brand,p.category,p.colour,p.size,p.pack_quantity==null?'':p.pack_quantity+' per pack'].some(Boolean)&&<small>{[p.brand,p.category,p.colour,p.size,p.pack_quantity==null?'':p.pack_quantity+' per pack'].filter(Boolean).join(' · ')}</small>}<small>{p.sku} · {p.code}</small>{shortcuts(p,'products')}</td><td data-label="Stock">{p.quantity}</td><td data-label="Min / max">{p.min_stock == null || p.max_stock == null ? '—' : p.min_stock + ' / ' + p.max_stock}</td><td data-label="To order">{p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock ? <strong style={{color:'var(--theme-danger, #a52b21)'}}>{p.max_stock-p.quantity}</strong> : '—'}</td><td data-label="Cost">{money(p.cost_price)}</td><td data-label="Sale">{money(p.sale_price)}</td><td data-label="Supplier">{p.supplier||'—'}</td></tr>)}
       </tbody></table></div>{!visible.length&&!error&&<p>{reorderOnly?'No products below their minimum.':'No matching products. Start with a stock take.'}</p>}</>}
     </div>}
   </section>
@@ -723,7 +723,7 @@ export function Discrepancies({
         </h2>
         {!manage && (
           <Link
-            style={{ color: '#235994', fontWeight: 600 }}
+            style={{ color: 'var(--theme-link, #235994)', fontWeight: 600 }}
             to="/inventory?view=discrepancies"
           >
             Manage discrepancies
@@ -862,7 +862,7 @@ export function Discrepancies({
               <div
                 key={row.id}
                 style={{
-                  borderTop: '1px solid #dce3e7',
+                  borderTop: '1px solid var(--theme-line, #dce3e7)',
                   padding: '12px 0',
                   display: 'grid',
                   gap: 6,

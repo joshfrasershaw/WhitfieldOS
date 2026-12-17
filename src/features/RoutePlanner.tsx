@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ThemeToggle from '../components/ThemeToggle'
 import { useSearchParams } from 'react-router-dom'
 import { useViewState } from '../lib/useViewState'
 import DailyRoutePlanner from './DailyRoutePlanner'
@@ -54,7 +55,9 @@ export default function RoutePlanner() {
       <PageHeader
         title="Route Planner"
         description="Plan a real engineer diary, improve the order and test additional work."
-      />
+      >
+        <ThemeToggle className="theme-toggle-mobile-header" />
+      </PageHeader>
       <div
         className="wos-tabs app-route-modes"
         role="group"

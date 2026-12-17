@@ -31,6 +31,7 @@ import './brand.css'
 import './mobile.css'
 import './design-tokens.css'
 import './mobile-brand.css'
+import './theme.css'
 class ErrorBoundary extends Component<
   { children: ReactNode },
   { failed: boolean }

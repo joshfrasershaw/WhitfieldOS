@@ -17,6 +17,7 @@ import {
   UserRound,
 } from 'lucide-react'
 import { PageHeader } from '../components/ui'
+import ThemeToggle from '../components/ThemeToggle'
 import {
   DISPATCH_SCRIPT,
   GAS_SAFETY_SCRIPT,
@@ -655,7 +656,9 @@ export default function TriageFlow() {
         title="Triage & Diagnostics"
         kicker="OPERATIONS"
         description="Capture the call in any order. Follow the suggested questions only when you need them."
-      />
+      >
+        <ThemeToggle className="theme-toggle-mobile-header" />
+      </PageHeader>
       <div className="foundation-notice">
         <PhoneCall size={15} />
         <span>Live call guide · local only</span>
@@ -712,7 +715,7 @@ export default function TriageFlow() {
               ))}
               <label style={{display:'grid',gap:4}}>
                 Reported problem
-                <textarea rows={3} value={answers.issue||''} placeholder="Capture what the caller says as they speak" onChange={e=>routeAnswer('issue',e.target.value)} style={{width:'100%',padding:10,border:'1px solid #c7d0d6',borderRadius:8,font:'inherit'}}/>
+                <textarea rows={3} value={answers.issue||''} placeholder="Capture what the caller says as they speak" onChange={e=>routeAnswer('issue',e.target.value)} style={{width:'100%',padding:10,border:'1px solid var(--theme-line, #c7d0d6)',borderRadius:8,font:'inherit'}}/>
               </label>
             </div>
           </section>
@@ -720,16 +723,16 @@ export default function TriageFlow() {
             <h2>Enquiry type</h2>
             <div className="triage-options" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:6}}>
               {groups.map(g=>(
-                <button type="button" key={g.id} aria-pressed={group===g.id} style={group===g.id?{background:'#71b0ff',color:'#142c46'}:undefined} onClick={()=>chooseGroup(g.id)}>{groupIcons[g.id]}</button>
+                <button type="button" key={g.id} aria-pressed={group===g.id} style={group===g.id?{background:'var(--theme-action-fill, #71b0ff)',color:'var(--theme-action-on, #142c46)'}:undefined} onClick={()=>chooseGroup(g.id)}>{groupIcons[g.id]}</button>
               ))}
             </div>
             {group==='boilers' ? (
               <div style={{display:'grid',gap:12,marginTop:14}}>
                 <div><strong>Fuel / boiler type</strong><div className="triage-options">
-                  {boilerFuels.map(item=><button key={item} type="button" aria-pressed={fuel===item} style={fuel===item?{background:'#71b0ff',color:'#142c46'}:undefined} onClick={()=>{setFuel(item);if(work)chooseBoilerWork(work,item)}}>{item}</button>)}
+                  {boilerFuels.map(item=><button key={item} type="button" aria-pressed={fuel===item} style={fuel===item?{background:'var(--theme-action-fill, #71b0ff)',color:'var(--theme-action-on, #142c46)'}:undefined} onClick={()=>{setFuel(item);if(work)chooseBoilerWork(work,item)}}>{item}</button>)}
                 </div></div>
                 <div><strong>Reason for call</strong><div className="triage-options">
-                  {boilerWork.map(item=><button key={item} type="button" aria-pressed={work===item} style={work===item?{background:'#71b0ff',color:'#142c46'}:undefined} onClick={()=>chooseBoilerWork(item)}>{item}</button>)}
+                  {boilerWork.map(item=><button key={item} type="button" aria-pressed={work===item} style={work===item?{background:'var(--theme-action-fill, #71b0ff)',color:'var(--theme-action-on, #142c46)'}:undefined} onClick={()=>chooseBoilerWork(item)}>{item}</button>)}
                 </div></div>
               </div>
             ) : (
@@ -738,7 +741,7 @@ export default function TriageFlow() {
                   <input value={topicSearch} onChange={e=>setTopicSearch(e.target.value)} placeholder="e.g. electric shower, blocked toilet"/>
                 </label>
                 {(group || topicSearch.trim()) && <div className="triage-options">
-                  {shownTopics.map((item,i)=><button key={item.id+'-'+i} type="button" aria-pressed={topicId===item.id} style={topicId===item.id?{background:'#71b0ff',color:'#142c46'}:undefined} onClick={()=>selectTopic(item.id)}>{item.title}<ChevronRight size={15}/></button>)}
+                  {shownTopics.map((item,i)=><button key={item.id+'-'+i} type="button" aria-pressed={topicId===item.id} style={topicId===item.id?{background:'var(--theme-action-fill, #71b0ff)',color:'var(--theme-action-on, #142c46)'}:undefined} onClick={()=>selectTopic(item.id)}>{item.title}<ChevronRight size={15}/></button>)}
                   {!shownTopics.length && <p>No matching script. Choose another term or refer for review.</p>}
                   <button type="button" onClick={()=>selectTopic('general-diagnostic')}>General diagnostic / refer</button>
                 </div>}
@@ -757,7 +760,7 @@ export default function TriageFlow() {
                   <strong>{s.prompt}{s.required?' *':''}</strong>
                   {s.options ? (
                     <div className="triage-options">
-                      {s.options.map(option=><button type="button" key={option} aria-pressed={answers[s.key]===option} style={answers[s.key]===option?{background:'#71b0ff',color:'#142c46'}:undefined} onClick={()=>routeAnswer(s.key,option)}>{option}{answers[s.key]===option&&<Check size={15}/>}</button>)}
+                      {s.options.map(option=><button type="button" key={option} aria-pressed={answers[s.key]===option} style={answers[s.key]===option?{background:'var(--theme-action-fill, #71b0ff)',color:'var(--theme-action-on, #142c46)'}:undefined} onClick={()=>routeAnswer(s.key,option)}>{option}{answers[s.key]===option&&<Check size={15}/>}</button>)}
                     </div>
                   ) : (
                     <input type={s.type||'text'} aria-label={s.prompt} value={answers[s.key]||''} placeholder="Type answer" onChange={e=>routeAnswer(s.key,e.target.value)}/>

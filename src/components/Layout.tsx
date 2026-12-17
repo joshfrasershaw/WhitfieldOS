@@ -20,6 +20,7 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import MobileTabBar from './MobileTabBar'
+import ThemeToggle from './ThemeToggle'
 import { groups, modules } from '../config/navigation'
 declare const __WOS_BUILD_SHA__: string
 const runningCommit = /^[a-f0-9]{40}$/.test(__WOS_BUILD_SHA__)
@@ -84,9 +85,9 @@ function LatestCommit() {
         gap: 8,
         padding: '7px 24px',
         fontSize: 11,
-        color: '#565c5d',
+        color: 'var(--theme-muted, #565c5d)',
         borderBottom: '1px solid #dde2e4',
-        background: '#f8fafb',
+        background: 'var(--theme-surface, #f8fafb)',
         minWidth: 0,
       }}
     >
@@ -95,7 +96,7 @@ function LatestCommit() {
       </span>
       <span
         className="build-main-label"
-        style={{ flexShrink: 0, color: '#657478' }}
+        style={{ flexShrink: 0, color: 'var(--theme-muted, #657478)' }}
       >
         · Latest main
       </span>
@@ -111,7 +112,7 @@ function LatestCommit() {
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap',
-            color: '#315879',
+            color: 'var(--theme-link, #315879)',
           }}
         >
           {commit.sha.slice(0, 7)}
@@ -444,6 +445,7 @@ export default function Layout() {
             >
               W
             </button>
+            <ThemeToggle />
           </div>
         </header>
         <div className="desktop-build">
