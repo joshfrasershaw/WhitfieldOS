@@ -48,27 +48,33 @@ async function products() {
   }
 }
 
+// Start at a word boundary, then allow separators to be omitted (WD-40, 300 ml).
+function searchWords(value: string) {
+  return value.normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'')
+    .match(/[\p{L}\p{N}]+/gu) ?? []
+}
 function rankedMatches(list: Product[], query: string) {
-  const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
-  const q = normalize(query)
-  const terms = [...new Set(q.split(' ').filter(Boolean))]
-  const ranked = list.map(p => {
-    const name = normalize(p.name)
-    const code = normalize(p.code)
-    const sku = normalize(p.sku)
-    const fields = [name, code, sku, normalize([p.brand,p.category,p.colour,p.size,p.supplier,p.pack_quantity==null?'':String(p.pack_quantity)].filter(Boolean).join(' '))]
-    const words = fields.join(' ').split(' ')
-    let hits = 0
+  if (!query.trim()) return list
+  const terms = searchWords(query.replace(/([\p{L}])(?=\d)|(\d)(?=\p{L})/gu,'  const terms = searchWords(query) '))
+  if (!terms.length) return []
+  const compact = terms.join('')
+  return list.map(p => {
+    const fields = [p.name,p.code,p.sku,p.brand,p.category,p.colour,p.size,p.supplier,p.pack_quantity]
+      .map(value=>searchWords(String(value??'')))
+    const words = fields.flat()
+    const starts = fields.flatMap(field=>field.map((_,i)=>field.slice(i).join('')))
+    const full = fields.map(field=>field.join(''))
+    if (full.includes(compact)) return {p,score:100}
+    if (starts.some(value=>value.startsWith(compact))) return {p,score:80}
     let score = 0
     for (const term of terms) {
-      if (words.includes(term)) { hits++; score += 12 }
-      else if (term.length >= 2 && fields.some(f => f.includes(term))) { hits++; score += 5 }
+      if (words.includes(term)) score += 4
+      else if (starts.some(value=>value.startsWith(term))) score += 2
+      else if (terms.length===1 && /^\d+$/.test(term) && full.slice(1,3).some(id=>id.includes(term))) score++
+      else return {p,score:0}
     }
-    if (q && (name === q || code === q || sku === q)) score += 100
-    else if (q && fields.some(f => f.includes(q))) score += 30
-    return { p, score: score + hits * 8 + (hits === terms.length ? 25 : 0), hits }
-  })
-  return ranked.filter(r => r.hits > 0).sort((a,b) => b.score-a.score || a.p.name.localeCompare(b.p.name)).map(r=>r.p)
+    return {p,score:score/terms.length}
+  }).filter(r=>r.score>0).sort((a,b)=>b.score-a.score||a.p.name.localeCompare(b.p.name)).map(r=>r.p)
 }
 function Camera({ onCode, getTorchPreference, setTorchPreference }: {onCode: (value: string) => void; getTorchPreference: () => boolean; setTorchPreference: (value: boolean) => void}) {
   const video = useRef<HTMLVideoElement>(null)
@@ -268,17 +274,22 @@ export default function Inventory() {
   function startScan() {
     setCode('');setMatches([]);setMatchQuery('');setError('');setScreen('scan');setCameraKey(k=>k+1)
   }
-  async function flagDiscrepancy() {
+  const [flagged,setFlagged]=useState<Set<string>>(()=>new Set())
+  const [rowError,setRowError]=useState('')
+  async function flagDiscrepancy(product:Product|null, inline=false) {
     if(!product || requestBusy.current) return
     requestBusy.current=true
-    setBusy(true);setError('')
+    setBusy(true);setError('');setRowError('');setNotice('')
     try {
       const {issue}=await api<{issue:{duplicate?:boolean}}>('',{action:'flag',id:product.id,version:product.version})
-      setNotice(product.name+(issue.duplicate?' already flagged':' flagged for recount')+' · Stock unchanged')
+      setFlagged(prev=>new Set(prev).add(product.id))
+      setNotice([product.name,product.size].filter(Boolean).join(' ')+(issue.duplicate?' already flagged':' flagged for recount')+' · Stock unchanged')
       setLastSaved(null)
+      if(inline) return
       if(origin==='scan') startScan()
       else setScreen('products')
     } catch(e) {
+      if(inline) setRowError(product.id)
       setError(e instanceof Error?e.message:'Could not flag product.')
     } finally {requestBusy.current=false;setBusy(false)}
   }
@@ -362,10 +373,19 @@ export default function Inventory() {
     } catch(e){setError(e instanceof Error?e.message:'Save failed.')}
     finally{requestBusy.current=false;setBusy(false)}
   }
-  const visible=list.filter(p=>(!reorderOnly || (p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock)) && [p.name,p.code,p.sku,p.brand||'',p.supplier||'',p.category||'',p.colour||'',p.size||'',p.pack_quantity==null?'':String(p.pack_quantity)].some(v=>v.toLowerCase().includes(search.toLowerCase())))
+  function shortcuts(p:Product, from:'scan'|'products') {
+    return <div className="stock-shortcuts">
+      <button type="button" className="inventory-back" disabled={busy} onClick={()=>selectProduct(p,p.code,from)}>Edit</button>
+      <button type="button" className="inventory-back" disabled={busy||flagged.has(p.id)} onClick={()=>void flagDiscrepancy(p,true)}>
+        {flagged.has(p.id)?'Flagged ✓':'Discrepancy'}
+      </button>
+      {rowError===p.id&&error&&<small role="alert">{error}</small>}
+    </div>
+  }
+  const visible=rankedMatches(list,search).filter(p=>!reorderOnly || (p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock))
   return <section className="inventory-workspace">
     <header className="inventory-header">
-      {screen!=='home'&&<button type="button" className="inventory-back" disabled={busy} onClick={()=>{setError('');setNotice('');if(screen==='edit'&&origin==='scan')startScan();else if(screen==='edit')setScreen('products');else if(screen==='matches')startScan();else setScreen('home')}}><ArrowLeft size={20}/> Back</button>}
+      {screen!=='home'&&<button type="button" className="inventory-back" disabled={busy} onClick={()=>{setError('');setNotice('');if(screen==='discrepancies')setFlagged(new Set());if(screen==='edit'&&origin==='scan')startScan();else if(screen==='edit')setScreen('products');else if(screen==='matches')startScan();else setScreen('home')}}><ArrowLeft size={20}/> Back</button>}
       <h1>Inventory &amp; Purchasing</h1>
       <p>{screen==='scan'?'Scan a barcode or search by product name, part number or SKU.':screen==='edit'?'Update stock and product information.':screen==='products'?'Manage stock, suppliers and SKU labels.':'Stock management and product records.'}</p>
     </header>
@@ -391,21 +411,21 @@ export default function Inventory() {
         <button className="inventory-primary" disabled={busy}>Search again</button>
       </form>
       <h2>{matches.length ? matches.length + (matches.length === 1 ? ' possible match' : ' possible matches') : 'No matches found'}</h2>
-      {matches.map((p,i)=><div key={p.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,borderTop:'1px solid #dce3e7',padding:'12px 0'}}>
+      {matches.map((p,i)=><div key={p.id} style={{display:'grid',gap:8,borderTop:'1px solid #dce3e7',padding:'12px 0'}}>
         <div style={{minWidth:0,overflowWrap:'anywhere'}}>
           {i===0 && <small style={{display:'block',color:'#235994',fontWeight:700}}>Best match</small>}
-          <strong>{p.name}</strong>
+          <button className="stock-title" disabled={busy} onClick={()=>selectProduct(p,p.code,'scan')}>{p.name}</button>
           <small style={{display:'block'}}>{[p.brand,p.colour,p.size,p.pack_quantity==null?'':p.pack_quantity+' per pack',p.sku].filter(Boolean).join(' · ')}</small>
           <small>{p.quantity} in stock</small>
         </div>
-        <button className="inventory-primary" disabled={busy} onClick={()=>selectProduct(p,p.code,'scan')}>Edit</button>
+        {shortcuts(p,'scan')}
       </div>)}
       {!exactMatch && <button className="inventory-primary" disabled={busy || code.trim()!==matchQuery} onClick={()=>selectProduct(null,matchQuery,'scan',matchQuery)}>Create new product</button>}
       <button className="inventory-back" disabled={busy} onClick={startScan}>Return to scanner</button>
     </div>}
     {screen==='edit'&&<form className="inventory-panel inventory-form" onSubmit={save}>
       <div><h2>{product?.name||'New product'}</h2><p>{product?product.sku+' · '+product.quantity+' in stock': 'A unique SKU will be generated automatically.'}</p><small>Barcode / part number: {code}</small>{product && [product.brand, product.category, product.colour, product.size, product.pack_quantity==null?'':product.pack_quantity+' per pack'].some(Boolean) && <p>{[product.brand, product.category, product.colour, product.size, product.pack_quantity==null?'':product.pack_quantity+' per pack'].filter(Boolean).join(' · ')}</p>}{product && product.min_stock != null && product.max_stock != null && <p>Min / max: {product.min_stock} / {product.max_stock}{product.quantity < product.min_stock && <strong style={{color:'#a52b21'}}> · Order {product.max_stock-product.quantity}</strong>}</p>}</div>
-      {product && !tally && <button type="button" className="inventory-back" style={{background:'#fff7e6',borderColor:'#e2b65c',color:'#784509'}} disabled={busy} onClick={()=>void flagDiscrepancy()}><TriangleAlert size={18}/> Flag discrepancy</button>}
+      {product && !tally && <button type="button" className="inventory-back" style={{background:'#fff7e6',borderColor:'#e2b65c',color:'#784509'}} disabled={busy} onClick={()=>void flagDiscrepancy(product)}><TriangleAlert size={18}/> Flag discrepancy</button>}
       {product && origin === 'scan' && !tally && (
         <button
           type="button"
@@ -521,9 +541,9 @@ export default function Inventory() {
       </div>
       <label className="inventory-search"><Search size={18}/><input aria-label="Search stock" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search product, SKU, brand, category, colour or size"/></label>
       <label style={{display:'flex',alignItems:'center',gap:8,marginBottom:12}}><input type="checkbox" checked={reorderOnly} onChange={e=>setReorderOnly(e.target.checked)}/> Show only stock to reorder</label>
-      {busy?<p role="status">Loading inventory…</p>:<><p>{visible.length} products</p>
-      <div className="inventory-table-wrap"><table><thead><tr><th>Product / SKU</th><th>Stock</th><th>Min / max</th><th>To order</th><th>Cost</th><th>Sale</th><th>Supplier</th><th>Action</th></tr></thead><tbody>
-        {visible.map(p=><tr key={p.id}><td><strong>{p.name}</strong>{[p.brand,p.category,p.colour,p.size,p.pack_quantity==null?'':p.pack_quantity+' per pack'].some(Boolean)&&<small>{[p.brand,p.category,p.colour,p.size,p.pack_quantity==null?'':p.pack_quantity+' per pack'].filter(Boolean).join(' · ')}</small>}<small>{p.sku} · {p.code}</small></td><td>{p.quantity}</td><td>{p.min_stock == null || p.max_stock == null ? '—' : p.min_stock + ' / ' + p.max_stock}</td><td>{p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock ? <strong style={{color:'#a52b21'}}>{p.max_stock-p.quantity}</strong> : '—'}</td><td>{money(p.cost_price)}</td><td>{money(p.sale_price)}</td><td>{p.supplier||'—'}</td><td><button onClick={()=>selectProduct(p,p.code,'products')}>Edit</button></td></tr>)}
+      {busy&&!list.length?<p role="status">Loading inventory…</p>:<><p>{visible.length} products</p>
+      <div className="inventory-table-wrap"><table><thead><tr><th>Product / SKU</th><th>Stock</th><th>Min / max</th><th>To order</th><th>Cost</th><th>Sale</th><th>Supplier</th></tr></thead><tbody>
+        {visible.map(p=><tr key={p.id}><td data-label="Product"><button className="stock-title" disabled={busy} onClick={()=>selectProduct(p,p.code,'products')}>{p.name}</button>{[p.brand,p.category,p.colour,p.size,p.pack_quantity==null?'':p.pack_quantity+' per pack'].some(Boolean)&&<small>{[p.brand,p.category,p.colour,p.size,p.pack_quantity==null?'':p.pack_quantity+' per pack'].filter(Boolean).join(' · ')}</small>}<small>{p.sku} · {p.code}</small>{shortcuts(p,'products')}</td><td data-label="Stock">{p.quantity}</td><td data-label="Min / max">{p.min_stock == null || p.max_stock == null ? '—' : p.min_stock + ' / ' + p.max_stock}</td><td data-label="To order">{p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock ? <strong style={{color:'#a52b21'}}>{p.max_stock-p.quantity}</strong> : '—'}</td><td data-label="Cost">{money(p.cost_price)}</td><td data-label="Sale">{money(p.sale_price)}</td><td data-label="Supplier">{p.supplier||'—'}</td></tr>)}
       </tbody></table></div>{!visible.length&&!error&&<p>{reorderOnly?'No products below their minimum.':'No matching products. Start with a stock take.'}</p>}</>}
     </div>}
   </section>
