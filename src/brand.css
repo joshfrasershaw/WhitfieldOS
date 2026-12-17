@@ -228,3 +228,548 @@ button:focus-visible {
 .sidebar .collapse-button > span {
   color: #f2f4f4;
 }
+
+/* Desktop workspace refresh, based on the approved Whitfield OS prototype.
+   Keep this entire layer inside the desktop mouse/trackpad media query:
+   installed PWA, mobile and touch-first tablet styling, routes, data and controls are
+   intentionally unchanged. The existing company logo and brand grey remain. */
+@media screen and (min-width: 1101px) and (hover: hover) and (pointer: fine) and (display-mode: browser) {
+  :root {
+    --color-workspace: #f3f5f5;
+    --color-ink: #202a2a;
+    --color-muted: #687575;
+    --color-secondary-text: #566461;
+    --color-line: #dfe5e4;
+    --color-action: #1b659d;
+    --radius: 8px;
+    --sidebar-width: 248px;
+  }
+
+  .app-shell .sidebar {
+    background: #565c5d;
+    border-right-color: #454a4b;
+  }
+  .app-shell:not(.sidebar-collapsed) .brand {
+    min-height: 100px;
+    padding: 14px 16px 16px;
+    gap: 4px;
+  }
+  .app-shell:not(.sidebar-collapsed) .brand-image-frame {
+    max-width: 216px;
+    margin-inline: auto;
+  }
+  .app-shell:not(.sidebar-collapsed) .brand-system-label {
+    margin-left: 0;
+    text-align: center;
+    color: #dbeafa;
+    font-size: 9px;
+    letter-spacing: 1.7px;
+  }
+  .app-shell:not(.sidebar-collapsed) .workspace-label {
+    margin: 0 14px 12px;
+    padding: 10px;
+    border-color: #737c7d;
+    background: #4c5253;
+    border-radius: 6px;
+  }
+  .app-shell:not(.sidebar-collapsed) .nav-group {
+    margin: 8px 0 12px;
+  }
+  .app-shell:not(.sidebar-collapsed) .nav-category {
+    padding: 6px 10px 5px;
+    color: #e1e7e7;
+    font-size: 9px;
+    letter-spacing: 1.2px;
+  }
+  .app-shell:not(.sidebar-collapsed) .nav-item {
+    min-height: 34px;
+    margin: 2px 0;
+    padding: 8px 10px;
+    gap: 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: normal;
+  }
+  .app-shell .nav-item:hover {
+    background: #484f50;
+  }
+  .app-shell .nav-item.active {
+    background: #343f42;
+    color: #fff;
+    box-shadow: inset 3px 0 #80b8ef;
+  }
+  .app-shell .nav-item.active svg {
+    color: #a6d1f7;
+  }
+  .app-shell .nav-item.active > span:first-of-type {
+    font-weight: 650;
+  }
+  .app-shell .sidebar-bottom {
+    border-top-color: #747d7d;
+  }
+
+  .app-shell .topbar {
+    height: 58px;
+    min-height: 58px;
+    padding-inline: 28px;
+    border-bottom-color: var(--color-line);
+  }
+  .app-shell .breadcrumb {
+    gap: 10px;
+    font-size: 12px;
+  }
+  .app-shell .breadcrumb-page {
+    color: var(--color-ink);
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+  .app-shell .topbar-actions {
+    gap: 10px;
+  }
+  .app-shell .search-trigger {
+    min-height: 34px;
+    min-width: 210px;
+    padding: 7px 10px;
+    background: #f5f7f7;
+    border: 1px solid #e1e7e6;
+    border-radius: 7px;
+    font-size: 12px;
+  }
+  .app-shell .search-trigger:hover {
+    background: #edf3f6;
+    border-color: #c5d8e4;
+  }
+  .app-shell .search-trigger kbd {
+    margin-left: auto;
+    background: #fff;
+    border-radius: 4px;
+    color: #657575;
+  }
+  .app-shell .topbar-actions .icon-button {
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--color-line);
+    border-radius: 7px;
+    background: #fff;
+  }
+  .app-shell .topbar-actions .icon-button:hover {
+    background: #f0f5f8;
+    color: var(--color-action);
+  }
+  .app-shell .profile-avatar {
+    background: #e5eceb;
+    border-color: #d9e2e0;
+    color: #506360;
+  }
+  .app-shell .desktop-build .build-info {
+    padding: 5px 28px !important;
+    background: #f8faf9 !important;
+    border-bottom-color: var(--color-line) !important;
+    font-size: 10px !important;
+  }
+  .app-shell main {
+    padding: 25px 28px 30px;
+  }
+  .app-shell main .page-heading,
+  .app-shell main .wos-heading {
+    margin-bottom: 19px;
+  }
+  .app-shell main .page-heading h1,
+  .app-shell main .wos-heading h1,
+  .app-shell main .inventory-header h1 {
+    color: var(--color-ink);
+    font-size: 30px;
+    font-weight: 730;
+    letter-spacing: -1px;
+    line-height: 1.18;
+  }
+  .app-shell main .page-description,
+  .app-shell main .wos-heading p {
+    margin-top: 5px;
+    font-size: 12px;
+    color: var(--color-muted);
+  }
+  .app-shell main .eyebrow {
+    font-size: 9px;
+    letter-spacing: 1.2px;
+    font-weight: 650;
+  }
+
+  /* Dashboard: preserve every real panel, link, figure and status. The two
+     warehouse exception panels share a row, with no DOM/focus reordering. */
+  .app-shell .desktop-dashboard {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 14px;
+    align-items: start;
+  }
+  .app-shell .desktop-dashboard > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .app-shell .desktop-dashboard > section[aria-label='Stock to reorder'] {
+    grid-column: 1;
+  }
+  .app-shell .desktop-dashboard > section[aria-label='Stock discrepancies'] {
+    grid-column: 2;
+  }
+  .app-shell .desktop-dashboard > section[aria-label='Stock to reorder'],
+  .app-shell .desktop-dashboard > section[aria-label='Stock discrepancies'] {
+    align-self: stretch;
+    align-content: start;
+    margin: 0 !important;
+    padding: 14px 16px !important;
+    border: 1px solid var(--color-line) !important;
+    border-radius: 8px !important;
+    background: #fff !important;
+    box-shadow: 0 1px 3px #233a3810;
+    gap: 8px;
+  }
+  .desktop-dashboard > section[aria-label='Stock to reorder'] h2,
+  .desktop-dashboard > section[aria-label='Stock discrepancies'] h2 {
+    font-size: 15px !important;
+    font-weight: 700;
+    letter-spacing: -0.15px;
+  }
+  .desktop-dashboard > section[aria-label='Stock to reorder'] > p,
+  .desktop-dashboard > section[aria-label='Stock discrepancies'] > p {
+    margin: 7px 0 0 !important;
+    font-size: 12px;
+  }
+  .desktop-dashboard > section[aria-label='Stock to reorder'] a,
+  .desktop-dashboard > section[aria-label='Stock discrepancies'] a {
+    color: var(--color-action) !important;
+    font-size: 12px;
+  }
+  .app-shell .desktop-dashboard .welcome-banner {
+    margin-bottom: 14px;
+    padding: 13px 16px;
+    min-height: 64px;
+    border-color: #dfe5e4;
+    border-left-color: #71b0ff;
+    background: #fff;
+    border-radius: 8px;
+    gap: 13px;
+    flex-wrap: wrap;
+  }
+  .app-shell .desktop-dashboard .welcome-banner h2 {
+    font-size: 13px;
+    font-weight: 650;
+  }
+  .app-shell .desktop-dashboard .welcome-banner p {
+    font-size: 11px;
+    color: var(--color-muted);
+  }
+  .app-shell .desktop-dashboard .welcome-banner > a {
+    margin-left: auto;
+  }
+  .app-shell .desktop-dashboard .welcome-van {
+    width: 106px;
+    max-height: 48px;
+  }
+  .app-shell .desktop-dashboard .section-label {
+    margin: 18px 0 10px;
+  }
+  .app-shell .desktop-dashboard .section-label h2 {
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .app-shell .desktop-dashboard .section-label > span {
+    font-size: 11px;
+    color: var(--color-muted);
+  }
+  .app-shell .desktop-dashboard .kpi-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .app-shell .desktop-dashboard .kpi {
+    grid-column: span 3;
+    min-width: 0;
+    min-height: 118px;
+    padding: 14px 16px 13px;
+    border-color: var(--color-line);
+    border-radius: 8px;
+    box-shadow: 0 1px 3px #233a380a;
+  }
+  .app-shell .desktop-dashboard .kpi:nth-child(n + 5) {
+    grid-column: span 4;
+  }
+  .app-shell .desktop-dashboard .kpi[href^='/revenue-performance'] {
+    border-color: #c8dae5;
+    box-shadow: inset 0 3px var(--color-action), 0 1px 3px #233a380a;
+  }
+  .app-shell .desktop-dashboard .kpi:hover {
+    border-color: #96b8cd;
+    background: #fcfdfe;
+  }
+  .app-shell .desktop-dashboard .kpi-top {
+    gap: 8px;
+    min-height: 28px;
+  }
+  .app-shell .desktop-dashboard .kpi-top > span {
+    color: #566664;
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .app-shell .desktop-dashboard .kpi-top svg,
+  .app-shell .desktop-dashboard .kpi-arrow {
+    color: #718986;
+  }
+  .app-shell .desktop-dashboard .kpi-value {
+    margin: 7px 0 8px;
+    color: var(--color-ink);
+    font-size: clamp(24px, 2.1vw, 32px);
+    font-weight: 720;
+    line-height: 1.15;
+    letter-spacing: -0.8px;
+    font-variant-numeric: tabular-nums;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 7px;
+    overflow-wrap: anywhere;
+  }
+  .app-shell .desktop-dashboard .kpi[href^='/revenue-performance'] .kpi-value {
+    color: var(--color-action);
+  }
+  .app-shell .desktop-dashboard .kpi-value > span {
+    font-size: 10px;
+    color: var(--color-muted);
+    font-weight: 450;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+  }
+  .app-shell .desktop-dashboard .kpi > p {
+    font-size: 10px;
+    padding-right: 17px;
+    color: var(--color-secondary-text);
+  }
+  .app-shell .desktop-dashboard .operations-grid {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: 14px;
+  }
+  .app-shell .desktop-dashboard .operations-grid > .panel:last-child {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns:
+      minmax(160px, 0.8fr) minmax(0, 1.4fr)
+      minmax(140px, 0.7fr);
+    align-items: center;
+  }
+  .desktop-dashboard .operations-grid > .panel:last-child .panel-head {
+    border-bottom: 0;
+  }
+  .app-shell .desktop-dashboard .operations-grid > .panel:last-child .empty {
+    min-height: 92px;
+    padding: 13px 16px;
+  }
+  .desktop-dashboard .operations-grid > .panel:last-child .empty-icon {
+    display: none;
+  }
+  .desktop-dashboard .operations-grid > .panel:last-child .attention-foot {
+    border-top: 0;
+  }
+  .app-shell .desktop-dashboard .capacity-panel {
+    margin-top: 14px;
+  }
+
+  /* Consistent shared surfaces and controls across existing desktop modules.
+     No changes to calendar, job/stock status classes or map geometry. */
+  .app-shell .workspace .panel,
+  .app-shell .workspace .inventory-panel,
+  .app-shell .workspace .inventory-cards > button,
+  .app-shell .workspace .wos-kpis > div,
+  .app-shell .workspace .wos-report-panel,
+  .app-shell .workspace .wos-comparison-card,
+  .app-shell .workspace .wos-detail {
+    border-color: var(--color-line);
+    border-radius: 8px;
+    box-shadow: 0 1px 3px #233a380a;
+  }
+  .app-shell .workspace .panel-head {
+    min-height: 53px;
+    padding: 14px 17px;
+    gap: 12px;
+    border-bottom-color: #e8edec;
+  }
+  .app-shell .workspace .panel-head h2 {
+    font-size: 14px;
+    line-height: 1.3;
+    font-weight: 700;
+    color: var(--color-ink);
+  }
+  .app-shell .workspace .text-link,
+  .app-shell .workspace .panel-foot a {
+    color: var(--color-action);
+    font-size: 11px;
+    font-weight: 650;
+  }
+  .app-shell .workspace .panel-foot {
+    background: #fcfdfd;
+    font-size: 10px;
+    border-top-color: #e8edec;
+  }
+  .app-shell .workspace .empty {
+    color: var(--color-muted);
+  }
+  .app-shell .workspace .empty-icon {
+    background: #f2f6f7;
+    border-color: #e3ebed;
+    color: #6a8586;
+  }
+  .app-shell .workspace .empty h3 {
+    color: var(--color-ink);
+    font-size: 13px;
+    font-weight: 650;
+  }
+  .app-shell .workspace .empty p {
+    font-size: 11px;
+    color: var(--color-muted);
+  }
+  .app-shell .workspace .table-scroll thead th,
+  .app-shell .workspace .inventory-table-wrap thead th,
+  .app-shell .workspace .wos-report-panel thead th,
+  .app-shell .workspace .wos-comparison-card thead th {
+    background: #f5f8f7;
+    font-size: 10px;
+    font-weight: 650;
+    color: #526461;
+    border-bottom-color: var(--color-line);
+  }
+  .app-shell .workspace .table-scroll tbody tr:hover,
+  .app-shell .workspace .inventory-table-wrap tbody tr:hover {
+    background: #f7faf9;
+  }
+  .app-shell .workspace .table-toolbar {
+    padding: 13px 16px;
+    border-bottom: 1px solid #e8edec;
+  }
+  .app-shell .workspace .filter-input,
+  .app-shell .workspace .select-label select {
+    border-color: #dbe3e1;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+  .app-shell .workspace .button:not(.secondary),
+  .app-shell .workspace .inventory-primary,
+  .app-shell .workspace .inventory-toolbar .inventory-primary {
+    background: var(--color-action);
+    border-color: var(--color-action);
+    color: #fff;
+  }
+  .app-shell .workspace .button:not(.secondary):hover:not(:disabled),
+  .app-shell .workspace .inventory-primary:hover:not(:disabled) {
+    background: #174f7c;
+    border-color: #174f7c;
+  }
+  .app-shell .workspace .button,
+  .app-shell .workspace .button.secondary {
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .app-shell .workspace .button.secondary {
+    color: #526461;
+    border-color: #d8e1e0;
+    background: #fff;
+  }
+  .app-shell .workspace .button.secondary:hover {
+    background: #f1f6f8;
+    border-color: #a5bfce;
+  }
+  .app-shell .workspace .wos-kpis > div {
+    padding: 14px 16px;
+    gap: 7px;
+  }
+  .app-shell .workspace .wos-kpis strong {
+    font-weight: 720;
+    font-variant-numeric: tabular-nums;
+  }
+  .app-shell .workspace .wos-tabs {
+    background: #f0f3f4;
+    border-radius: 7px;
+  }
+  .app-shell .workspace .wos-tabs button[aria-pressed='true'] {
+    background: #fff;
+    color: var(--color-action);
+    box-shadow: 0 1px 3px #172e3e1a;
+  }
+  .app-shell .workspace .wos-control {
+    border-radius: 6px;
+    border-color: #d8e1e0;
+  }
+  .app-shell .workspace .wos-control:hover {
+    background: #f1f6f8;
+  }
+  .app-shell .workspace .pipeline-column {
+    background: #edf1f0;
+    border-color: #dfe5e4;
+    border-radius: 8px;
+  }
+  .app-shell .workspace .inventory-workspace {
+    padding-top: 0;
+  }
+  .app-shell .workspace .inventory-workspace:has(.inventory-table-wrap) {
+    max-width: 100%;
+  }
+  .app-shell .workspace .inventory-cards > button {
+    min-height: 118px;
+    padding: 16px;
+  }
+  .app-shell .workspace .inventory-cards > button:hover {
+    border-color: #96b8cd;
+    background: #fcfdfe;
+  }
+  .app-shell .workspace .inventory-form input,
+  .app-shell .workspace .inventory-search input {
+    min-height: 38px;
+    font-size: 13px;
+    border-color: #d7dfde;
+    border-radius: 6px;
+  }
+  .app-shell .workspace .inventory-toolbar button,
+  .app-shell .workspace .inventory-actions button,
+  .app-shell .workspace .inventory-table-wrap button:not(.stock-title),
+  .app-shell .workspace .inventory-back,
+  .app-shell .workspace .inventory-primary {
+    min-height: 36px;
+    padding: 8px 12px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+  .app-shell .workspace-dialog {
+    border-color: var(--color-line);
+    border-radius: 10px;
+    box-shadow: 0 16px 40px #263e4130;
+  }
+}
+@media screen and (min-width: 1780px) and (hover: hover) and (pointer: fine) and (display-mode: browser) {
+  .app-shell .desktop-dashboard .kpi-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .app-shell .desktop-dashboard .kpi,
+  .app-shell .desktop-dashboard .kpi:nth-child(n + 5) {
+    grid-column: span 1;
+  }
+  .app-shell .desktop-dashboard .operations-grid {
+    grid-template-columns:
+      minmax(0, 1.6fr) minmax(0, 1fr)
+      minmax(0, 0.85fr);
+  }
+  .app-shell .desktop-dashboard .operations-grid > .panel:last-child {
+    display: block;
+    grid-column: auto;
+  }
+  .desktop-dashboard .operations-grid > .panel:last-child .panel-head {
+    border-bottom: 1px solid #e8edec;
+  }
+  .app-shell .desktop-dashboard .operations-grid > .panel:last-child .empty {
+    min-height: 195px;
+  }
+  .desktop-dashboard .operations-grid > .panel:last-child .empty-icon {
+    display: flex;
+  }
+  .desktop-dashboard .operations-grid > .panel:last-child .attention-foot {
+    border-top: 1px solid #e8edec;
+  }
+}
