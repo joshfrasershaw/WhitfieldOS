@@ -231,9 +231,9 @@ button:focus-visible {
 
 /* Desktop workspace refresh, based on the approved Whitfield OS prototype.
    Keep this entire layer inside the desktop mouse/trackpad media query:
-   mobile/PWA and touch-first tablet styling, routes, data and controls are
+   installed PWA, mobile and touch-first tablet styling, routes, data and controls are
    intentionally unchanged. The existing company logo and brand grey remain. */
-@media screen and (min-width: 1101px) and (hover: hover) and (pointer: fine) {
+@media screen and (min-width: 1101px) and (hover: hover) and (pointer: fine) and (display-mode: browser) {
   :root {
     --color-workspace: #f3f5f5;
     --color-ink: #202a2a;
@@ -743,7 +743,7 @@ button:focus-visible {
     box-shadow: 0 16px 40px #263e4130;
   }
 }
-@media screen and (min-width: 1780px) and (hover: hover) and (pointer: fine) {
+@media screen and (min-width: 1780px) and (hover: hover) and (pointer: fine) and (display-mode: browser) {
   .app-shell .desktop-dashboard .kpi-grid {
     grid-template-columns: repeat(7, minmax(0, 1fr));
   }
