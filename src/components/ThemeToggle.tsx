@@ -56,7 +56,11 @@ if (typeof window !== 'undefined') {
   })
 }
 
-export default function ThemeToggle({ className = '' }: { className?: string }) {
+export default function ThemeToggle({
+  className = '',
+}: {
+  className?: string
+}) {
   const current = useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
   const dark = current === 'dark'
   return (

@@ -157,10 +157,17 @@
     background: var(--theme-info-soft);
     color: var(--theme-ink);
   }
-  html[data-theme='dark'] :is(button, a, input, select, textarea, summary):focus-visible {
+  html[data-theme='dark']
+    :is(button, a, input, select, textarea, summary):focus-visible {
     outline-color: var(--theme-link);
   }
-  html[data-theme='dark'] .workspace :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea) {
+  html[data-theme='dark']
+    .workspace
+    :is(
+      input:not([type='checkbox']):not([type='radio']):not([type='range']),
+      select,
+      textarea
+    ) {
     background-color: var(--theme-surface);
     color: var(--theme-ink);
     border-color: var(--theme-line);
@@ -168,7 +175,9 @@
   html[data-theme='dark'] .workspace :is(input, textarea)::placeholder {
     color: var(--theme-muted);
   }
-  html[data-theme='dark'] .workspace :is(input[type='checkbox'], input[type='radio'], input[type='range']) {
+  html[data-theme='dark']
+    .workspace
+    :is(input[type='checkbox'], input[type='radio'], input[type='range']) {
     accent-color: var(--theme-link);
   }
 }
@@ -249,12 +258,12 @@
   }
   html[data-theme='dark'] .chart-weeks {
     background: repeating-linear-gradient(
-    to top,
-    transparent 0px,
-    transparent 35px,
-    var(--theme-raised) 36px,
-    var(--theme-raised) 37px
-  );
+      to top,
+      transparent 0px,
+      transparent 35px,
+      var(--theme-raised) 36px,
+      var(--theme-raised) 37px
+    );
   }
   html[data-theme='dark'] .chart-space {
     border-left: 1px dashed var(--theme-line);
@@ -340,12 +349,12 @@
   }
   html[data-theme='dark'] .diary-slots {
     background: repeating-linear-gradient(
-    to bottom,
-    var(--theme-surface) 0,
-    var(--theme-surface) 54px,
-    var(--theme-raised) 55px,
-    var(--theme-surface) 56px
-  );
+      to bottom,
+      var(--theme-surface) 0,
+      var(--theme-surface) 54px,
+      var(--theme-raised) 55px,
+      var(--theme-surface) 56px
+    );
   }
   html[data-theme='dark'] .select-label select {
     border: 1px solid var(--theme-line);
@@ -366,12 +375,12 @@
   }
   html[data-theme='dark'] .chart-grid-lines {
     background: repeating-linear-gradient(
-    to top,
-    transparent 0,
-    transparent 45px,
-    var(--theme-raised) 46px,
-    var(--theme-raised) 47px
-  );
+      to top,
+      transparent 0,
+      transparent 45px,
+      var(--theme-raised) 46px,
+      var(--theme-raised) 47px
+    );
     border-left: 1px solid var(--theme-line);
     border-bottom: 1px solid var(--theme-line);
   }
@@ -657,15 +666,24 @@
     html[data-theme='dark'] .app-shell .desktop-build .build-info {
       background: var(--theme-surface) !important;
     }
-    html[data-theme='dark'] .app-shell .desktop-dashboard > section[aria-label='Stock to reorder'],
-    html[data-theme='dark'] .app-shell .desktop-dashboard > section[aria-label='Stock discrepancies'] {
+    html[data-theme='dark']
+      .app-shell
+      .desktop-dashboard
+      > section[aria-label='Stock to reorder'],
+    html[data-theme='dark']
+      .app-shell
+      .desktop-dashboard
+      > section[aria-label='Stock discrepancies'] {
       background: var(--theme-surface) !important;
     }
     html[data-theme='dark'] .app-shell .desktop-dashboard .welcome-banner {
       border-color: var(--theme-line);
       background: var(--theme-surface);
     }
-    html[data-theme='dark'] .app-shell .desktop-dashboard .kpi[href^='/revenue-performance'] {
+    html[data-theme='dark']
+      .app-shell
+      .desktop-dashboard
+      .kpi[href^='/revenue-performance'] {
       border-color: var(--theme-line);
     }
     html[data-theme='dark'] .app-shell .desktop-dashboard .kpi:hover {
@@ -692,14 +710,29 @@
       color: var(--theme-link);
     }
     html[data-theme='dark'] .app-shell .workspace .table-scroll thead th,
-    html[data-theme='dark'] .app-shell .workspace .inventory-table-wrap thead th,
+    html[data-theme='dark']
+      .app-shell
+      .workspace
+      .inventory-table-wrap
+      thead
+      th,
     html[data-theme='dark'] .app-shell .workspace .wos-report-panel thead th,
-    html[data-theme='dark'] .app-shell .workspace .wos-comparison-card thead th {
+    html[data-theme='dark']
+      .app-shell
+      .workspace
+      .wos-comparison-card
+      thead
+      th {
       background: var(--theme-raised);
       color: var(--theme-muted);
     }
     html[data-theme='dark'] .app-shell .workspace .table-scroll tbody tr:hover,
-    html[data-theme='dark'] .app-shell .workspace .inventory-table-wrap tbody tr:hover {
+    html[data-theme='dark']
+      .app-shell
+      .workspace
+      .inventory-table-wrap
+      tbody
+      tr:hover {
       background: var(--theme-raised);
     }
     html[data-theme='dark'] .app-shell .workspace .table-toolbar {
@@ -711,7 +744,11 @@
     }
     html[data-theme='dark'] .app-shell .workspace .button:not(.secondary),
     html[data-theme='dark'] .app-shell .workspace .inventory-primary,
-    html[data-theme='dark'] .app-shell .workspace .inventory-toolbar .inventory-primary {
+    html[data-theme='dark']
+      .app-shell
+      .workspace
+      .inventory-toolbar
+      .inventory-primary {
       background: var(--theme-action-fill);
     }
     html[data-theme='dark'] .app-shell .workspace .button.secondary {
@@ -726,7 +763,11 @@
     html[data-theme='dark'] .app-shell .workspace .wos-tabs {
       background: var(--theme-raised);
     }
-    html[data-theme='dark'] .app-shell .workspace .wos-tabs button[aria-pressed='true'] {
+    html[data-theme='dark']
+      .app-shell
+      .workspace
+      .wos-tabs
+      button[aria-pressed='true'] {
       background: var(--theme-surface);
     }
     html[data-theme='dark'] .app-shell .workspace .wos-control {
@@ -739,7 +780,11 @@
       background: var(--theme-raised);
       border-color: var(--theme-line);
     }
-    html[data-theme='dark'] .app-shell .workspace .inventory-cards > button:hover {
+    html[data-theme='dark']
+      .app-shell
+      .workspace
+      .inventory-cards
+      > button:hover {
       border-color: var(--theme-line);
       background: var(--theme-surface);
     }
@@ -749,10 +794,18 @@
     }
   }
   @media screen and (min-width: 1780px) and (hover: hover) and (pointer: fine) and (display-mode: browser) {
-    html[data-theme='dark'] .desktop-dashboard .operations-grid > .panel:last-child .panel-head {
+    html[data-theme='dark']
+      .desktop-dashboard
+      .operations-grid
+      > .panel:last-child
+      .panel-head {
       border-bottom: 1px solid var(--theme-line);
     }
-    html[data-theme='dark'] .desktop-dashboard .operations-grid > .panel:last-child .attention-foot {
+    html[data-theme='dark']
+      .desktop-dashboard
+      .operations-grid
+      > .panel:last-child
+      .attention-foot {
       border-top: 1px solid var(--theme-line);
     }
   }
@@ -845,7 +898,11 @@
     html[data-theme='dark'] .workspace main .wos-tabs {
       background: var(--theme-raised);
     }
-    html[data-theme='dark'] .workspace main .wos-tabs button[aria-pressed='true'] {
+    html[data-theme='dark']
+      .workspace
+      main
+      .wos-tabs
+      button[aria-pressed='true'] {
       background: var(--theme-surface);
     }
     html[data-theme='dark'] .app-adaptive-sheet[open] {
@@ -915,7 +972,11 @@
       background: var(--theme-info-soft);
       color: var(--theme-link);
     }
-    html[data-theme='dark'] .app-daily-home .app-quick-actions a:nth-child(4) > span {
+    html[data-theme='dark']
+      .app-daily-home
+      .app-quick-actions
+      a:nth-child(4)
+      > span {
       background: var(--theme-warning-soft);
       color: var(--theme-warning);
     }
@@ -946,7 +1007,10 @@
     html[data-theme='dark'] .app-routes .app-route-modes {
       background: var(--theme-raised);
     }
-    html[data-theme='dark'] .app-routes .app-route-modes button[aria-pressed='true'] {
+    html[data-theme='dark']
+      .app-routes
+      .app-route-modes
+      button[aria-pressed='true'] {
       background: var(--theme-surface);
       color: var(--theme-link);
     }
@@ -1044,18 +1108,24 @@
   html[data-theme='dark'] .inventory-panel button.stock-title {
     color: var(--theme-link);
   }
-  html[data-theme='dark'] .inventory-panel .stock-shortcuts button:nth-child(2) {
+  html[data-theme='dark']
+    .inventory-panel
+    .stock-shortcuts
+    button:nth-child(2) {
     background: var(--theme-info-soft);
     color: var(--theme-warning);
   }
   html[data-theme='dark'] .stock-shortcuts small {
     color: var(--theme-danger);
   }
-  @media(max-width:760px) {
+  @media (max-width: 760px) {
     html[data-theme='dark'] .inventory-table-wrap tr {
       border-top: 1px solid var(--theme-line);
     }
-    html[data-theme='dark'] .inventory-table-wrap tr td:not(:first-child)::before {
+    html[data-theme='dark']
+      .inventory-table-wrap
+      tr
+      td:not(:first-child)::before {
       color: var(--theme-muted);
     }
   }
@@ -1139,7 +1209,11 @@
     color: var(--theme-muted);
   }
   html[data-theme='dark'] .wos-track {
-    background-image: linear-gradient(to right, var(--theme-line) 1px, transparent 1px);
+    background-image: linear-gradient(
+      to right,
+      var(--theme-line) 1px,
+      transparent 1px
+    );
   }
   html[data-theme='dark'] .wos-job {
     background: var(--theme-raised);
@@ -1355,8 +1429,14 @@
 
 /* Explicit exceptions: preserve the Whitfield brand and the existing map artwork. */
 @media screen {
-  html[data-theme='dark'] .app-shell .desktop-dashboard > section[aria-label='Stock to reorder'],
-  html[data-theme='dark'] .app-shell .desktop-dashboard > section[aria-label='Stock discrepancies'] {
+  html[data-theme='dark']
+    .app-shell
+    .desktop-dashboard
+    > section[aria-label='Stock to reorder'],
+  html[data-theme='dark']
+    .app-shell
+    .desktop-dashboard
+    > section[aria-label='Stock discrepancies'] {
     background: var(--theme-surface) !important;
     border-color: var(--theme-line) !important;
   }
@@ -1364,7 +1444,10 @@
     background: var(--theme-surface) !important;
     border-bottom-color: var(--theme-line) !important;
   }
-  html[data-theme='dark'] .app-shell .workspace .button:not(.secondary):not(.ghost),
+  html[data-theme='dark']
+    .app-shell
+    .workspace
+    .button:not(.secondary):not(.ghost),
   html[data-theme='dark'] .app-shell .workspace .inventory-primary,
   html[data-theme='dark'] .inventory-actions [aria-pressed='true'] {
     background: var(--theme-action-fill);
@@ -1396,7 +1479,11 @@
     color: var(--theme-warning);
   }
   html[data-theme='dark'] .wos-track {
-    background-image: linear-gradient(to right, var(--theme-line) 1px, transparent 1px);
+    background-image: linear-gradient(
+      to right,
+      var(--theme-line) 1px,
+      transparent 1px
+    );
   }
   @media (max-width: 800px) {
     html[data-theme='dark'] .workspace .topbar {

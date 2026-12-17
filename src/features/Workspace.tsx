@@ -651,17 +651,20 @@ export default function Workspace({ module }: { module: Module }) {
           </Link>
         )}
       </PageHeader>
-      {module.id === 'reporting' ? <Discrepancies /> : (
-      <div className="foundation-notice">
-        <span className="hollow-dot" />
-        <span>Foundation workspace</span>
-        <span className="notice-divider">/</span>
-        <p>
-          {module.type === 'integrations'
-            ? 'ServiceM8 has a secure connection test. Other integrations are not yet connected.'
-            : 'Ready for what comes next. Live functionality is not connected in V1.'}
-        </p>
-      </div>)}
+      {module.id === 'reporting' ? (
+        <Discrepancies />
+      ) : (
+        <div className="foundation-notice">
+          <span className="hollow-dot" />
+          <span>Foundation workspace</span>
+          <span className="notice-divider">/</span>
+          <p>
+            {module.type === 'integrations'
+              ? 'ServiceM8 has a secure connection test. Other integrations are not yet connected.'
+              : 'Ready for what comes next. Live functionality is not connected in V1.'}
+          </p>
+        </div>
+      )}
       {module.id === 'seo' && <WordPressShortcut />}
       {module.type === 'integrations' ? (
         <IntegrationWorkspace />

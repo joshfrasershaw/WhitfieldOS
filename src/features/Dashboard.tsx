@@ -115,13 +115,27 @@ function ReorderPanel() {
             signal: controller.signal,
           })
           if (!response.ok) throw new Error('Inventory unavailable')
-          const data = await response.json() as { products?: ReorderProduct[] }
-          if (!Array.isArray(data.products)) throw new Error('Invalid inventory response')
-          next.push(...data.products.filter(p => p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock))
+          const data = (await response.json()) as {
+            products?: ReorderProduct[]
+          }
+          if (!Array.isArray(data.products))
+            throw new Error('Invalid inventory response')
+          next.push(
+            ...data.products.filter(
+              (p) =>
+                p.min_stock != null &&
+                p.max_stock != null &&
+                p.quantity < p.min_stock,
+            ),
+          )
           if (data.products.length < 500) break
         }
         if (!controller.signal.aborted) {
-          setRows(next.sort((a, b) => a.quantity - b.quantity || a.name.localeCompare(b.name)))
+          setRows(
+            next.sort(
+              (a, b) => a.quantity - b.quantity || a.name.localeCompare(b.name),
+            ),
+          )
           setFailed(false)
         }
       } catch {
@@ -131,7 +145,9 @@ function ReorderPanel() {
       }
     }
     void load()
-    const refresh = () => { if (!document.hidden) void load() }
+    const refresh = () => {
+      if (!document.hidden) void load()
+    }
     const timer = window.setInterval(refresh, 60000)
     window.addEventListener('focus', refresh)
     document.addEventListener('visibilitychange', refresh)
@@ -143,25 +159,104 @@ function ReorderPanel() {
     }
   }, [])
   return (
-    <section aria-label="Stock to reorder" style={{background:'var(--theme-surface, #fff)',border:'1px solid var(--theme-line, #dce3e7)',borderRadius:14,padding:16,margin:'12px 0',minWidth:0}}>
-      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
-        <h2 style={{fontSize:18,margin:0}}>Stock to reorder</h2>
-        <Link to="/inventory?view=reorder" style={{color:'var(--theme-link, #235994)',fontWeight:600}}>View inventory <ChevronRight size={15} style={{display:'inline',verticalAlign:'middle'}} /></Link>
+    <section
+      aria-label="Stock to reorder"
+      style={{
+        background: 'var(--theme-surface, #fff)',
+        border: '1px solid var(--theme-line, #dce3e7)',
+        borderRadius: 14,
+        padding: 16,
+        margin: '12px 0',
+        minWidth: 0,
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+          flexWrap: 'wrap',
+        }}
+      >
+        <h2 style={{ fontSize: 18, margin: 0 }}>Stock to reorder</h2>
+        <Link
+          to="/inventory?view=reorder"
+          style={{ color: 'var(--theme-link, #235994)', fontWeight: 600 }}
+        >
+          View inventory{' '}
+          <ChevronRight
+            size={15}
+            style={{ display: 'inline', verticalAlign: 'middle' }}
+          />
+        </Link>
       </div>
-      <p role="status" style={{margin:'10px 0',fontWeight:600,color:rows?.length?'var(--theme-danger, #a52b21)':'var(--theme-muted, #565c5d)'}}>
-        {failed ? 'Stock check unavailable' : rows === null ? 'Checking stock…' : rows.length === 0 ? 'No products below their minimum' : rows.length + (rows.length === 1 ? ' product needs ordering' : ' products need ordering')}
+      <p
+        role="status"
+        style={{
+          margin: '10px 0',
+          fontWeight: 600,
+          color: rows?.length
+            ? 'var(--theme-danger, #a52b21)'
+            : 'var(--theme-muted, #565c5d)',
+        }}
+      >
+        {failed
+          ? 'Stock check unavailable'
+          : rows === null
+            ? 'Checking stock…'
+            : rows.length === 0
+              ? 'No products below their minimum'
+              : rows.length +
+                (rows.length === 1
+                  ? ' product needs ordering'
+                  : ' products need ordering')}
       </p>
-      {failed && rows && <small>Last available stock results shown. Refresh before ordering.</small>}
+      {failed && rows && (
+        <small>
+          Last available stock results shown. Refresh before ordering.
+        </small>
+      )}
       {rows && rows.length > 0 && (
-        <div style={{maxHeight:420,overflowY:'auto'}}>
-          {rows.map(p => (
-            <div key={p.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,padding:'12px 0',borderTop:'1px solid #e5e8eb'}}>
-              <div style={{minWidth:0,overflowWrap:'anywhere'}}>
+        <div style={{ maxHeight: 420, overflowY: 'auto' }}>
+          {rows.map((p) => (
+            <div
+              key={p.id}
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 12,
+                padding: '12px 0',
+                borderTop: '1px solid #e5e8eb',
+              }}
+            >
+              <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                 <strong>{p.name}</strong>
-                <small style={{display:'block',color:'var(--theme-muted, #565c5d)'}}>{[p.colour,p.size,p.supplier].filter(Boolean).join(' · ') || p.sku}</small>
-                <small style={{display:'block',color:'var(--theme-muted, #565c5d)'}}>{p.quantity} in stock · Min {p.min_stock} · Target {p.max_stock}</small>
+                <small
+                  style={{
+                    display: 'block',
+                    color: 'var(--theme-muted, #565c5d)',
+                  }}
+                >
+                  {[p.colour, p.size, p.supplier].filter(Boolean).join(' · ') ||
+                    p.sku}
+                </small>
+                <small
+                  style={{
+                    display: 'block',
+                    color: 'var(--theme-muted, #565c5d)',
+                  }}
+                >
+                  {p.quantity} in stock · Min {p.min_stock} · Target{' '}
+                  {p.max_stock}
+                </small>
               </div>
-              <strong style={{flexShrink:0,color:'var(--theme-danger, #a52b21)'}}>Order {(p.max_stock ?? 0) - p.quantity}</strong>
+              <strong
+                style={{ flexShrink: 0, color: 'var(--theme-danger, #a52b21)' }}
+              >
+                Order {(p.max_stock ?? 0) - p.quantity}
+              </strong>
             </div>
           ))}
         </div>
@@ -518,7 +613,12 @@ export default function Dashboard() {
             <ThemeToggle />
           </div>
         </header>
-        {mobile && <><ReorderPanel /><Discrepancies compact /></>}
+        {mobile && (
+          <>
+            <ReorderPanel />
+            <Discrepancies compact />
+          </>
+        )}
         <div
           className="app-home-date"
           aria-label="Daily reporting date"
@@ -887,7 +987,12 @@ export default function Dashboard() {
             height={125}
           />
         </section>
-        {!mobile && <><ReorderPanel /><Discrepancies compact /></>}
+        {!mobile && (
+          <>
+            <ReorderPanel />
+            <Discrepancies compact />
+          </>
+        )}
         <div className="section-label">
           <h2>Business at a glance</h2>
           <span>

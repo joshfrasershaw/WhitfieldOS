@@ -497,7 +497,9 @@ button:focus-visible {
   }
   .app-shell .desktop-dashboard .kpi[href^='/revenue-performance'] {
     border-color: #c8dae5;
-    box-shadow: inset 0 3px var(--color-action), 0 1px 3px #233a380a;
+    box-shadow:
+      inset 0 3px var(--color-action),
+      0 1px 3px #233a380a;
   }
   .app-shell .desktop-dashboard .kpi:hover {
     border-color: #96b8cd;

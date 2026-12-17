@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
 
-test('dark mode persists and remains available across the workspace', async ({ page }) => {
+test('dark mode persists and remains available across the workspace', async ({
+  page,
+}) => {
   await page.goto('/')
   const toggle = page.getByRole('button', { name: 'Dark mode', exact: true })
   const root = page.locator('html')
