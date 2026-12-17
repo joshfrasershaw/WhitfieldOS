@@ -55,7 +55,7 @@ function searchWords(value: string) {
 }
 function rankedMatches(list: Product[], query: string) {
   if (!query.trim()) return list
-  const terms = searchWords(query.replace(/([\p{L}])(?=\d)|(\d)(?=\p{L})/gu,'  const terms = searchWords(query) '))
+  const terms = searchWords(query)
   if (!terms.length) return []
   const compact = terms.join('')
   return list.map(p => {
