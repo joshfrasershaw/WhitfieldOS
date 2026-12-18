@@ -24,6 +24,7 @@ import Workspace from './features/Workspace'
 import Inventory from './features/Inventory'
 import Dispatch from './features/Dispatch'
 import RevenuePerformance from './features/RevenuePerformance'
+import SocialMedia from './features/SocialMedia'
 import { modules } from './config/navigation'
 import './styles.css'
 import './feature-styles.css'
@@ -103,6 +104,8 @@ createRoot(document.getElementById('root')!).render(
                       <Dispatch />
                     ) : m.id === 'revenue-performance' ? (
                       <RevenuePerformance />
+                    ) : m.id === 'social' ? (
+                      <SocialMedia />
                     ) : (
                       <Workspace key={m.id} module={m} />
                     )

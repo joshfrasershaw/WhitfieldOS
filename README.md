@@ -46,6 +46,12 @@ If Chromium is already installed, use `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/
 - Global page search (button or Ctrl/Cmd+K), notification/profile dialogs, keyboard navigation, focus treatment, a skip link, not-found page and render error boundary.
 - Cloudflare Workers static-asset configuration, Pages compatibility and CI validation.
 
+## Social media scheduler
+
+The Social Media tab holds the Facebook posting schedule (Instagram cross-posts follow once connected): calendar and list views, photos and captions, and four statuses — awaiting approval, needs content, scheduled and posted. Posts can be added, edited and removed in the tab.
+
+Edits currently persist in the browser's localStorage, seeded from the schedule in `src/lib/socialSchedule.ts`, so they are not shared between devices or people and do not change posts already scheduled on Facebook/Instagram. The UI accesses data only through `src/lib/socialScheduleRepository.ts`; replacing that localStorage implementation with a Cloudflare D1-backed Worker API is the planned route to a shared source of truth, without UI changes.
+
 ## Architecture
 
 ```text

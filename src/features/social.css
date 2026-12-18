@@ -1,0 +1,267 @@
+.social-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.social-view-toggle {
+  display: inline-flex;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: white;
+}
+.social-view-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--color-secondary-text);
+  background: white;
+  border: 0;
+  cursor: pointer;
+}
+.social-view-toggle button.selected {
+  background: #52575c;
+  color: white;
+}
+.social-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 4px 0 20px;
+  font-size: 13px;
+  color: var(--color-secondary-text);
+}
+.social-summary strong {
+  color: #52575c;
+  font-size: 16px;
+}
+.social-group {
+  margin-bottom: 28px;
+}
+.social-group > h2 {
+  font-size: 16px;
+  color: #52575c;
+  margin-bottom: 12px;
+}
+.social-group > h2 span {
+  color: var(--color-muted);
+  font-weight: 500;
+}
+.social-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+.social-card {
+  display: flex;
+  flex-direction: column;
+}
+.social-card-image {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: #52575c;
+  display: block;
+}
+.social-card-no-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 13px;
+}
+.social-card-body {
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+.social-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--color-secondary-text);
+}
+.social-badge {
+  background: #5e9aea;
+  color: white;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.social-badge-grey {
+  background: #52575c;
+}
+.social-status-ready {
+  background: #5e9aea;
+}
+.social-status-scheduled {
+  background: #52575c;
+}
+.social-status-posted {
+  background: #8a9299;
+}
+.social-card-body h3 {
+  font-size: 15px;
+  color: var(--color-ink);
+}
+.social-notes {
+  font-size: 12px;
+  color: var(--color-secondary-text);
+}
+.social-caption summary {
+  font-size: 12px;
+  font-weight: 600;
+  color: #52575c;
+  cursor: pointer;
+}
+.social-caption p {
+  white-space: pre-wrap;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--color-secondary-text);
+  margin-top: 8px;
+}
+.social-card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+.social-editor {
+  padding: 18px 20px;
+  margin-bottom: 24px;
+}
+.social-editor-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.social-editor-head h2 {
+  font-size: 16px;
+  color: #52575c;
+}
+.social-icon-button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: var(--color-secondary-text);
+}
+.social-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.social-editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-secondary-text);
+}
+.social-editor input,
+.social-editor select,
+.social-editor textarea {
+  font: inherit;
+  font-weight: 400;
+  color: var(--color-ink);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  background: white;
+}
+.social-editor-image {
+  max-width: 320px;
+  width: 100%;
+  object-fit: contain;
+  background: #52575c;
+  border-radius: var(--radius);
+  margin-top: 14px;
+  display: block;
+}
+.social-editor-caption {
+  margin-top: 14px;
+}
+.social-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.social-delete {
+  margin-left: auto;
+}
+.social-editor-note {
+  font-size: 12px;
+  color: var(--color-muted);
+  margin-top: 10px;
+}
+.social-calendar {
+  padding: 18px 20px;
+}
+.social-calendar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.social-calendar-head h2 {
+  font-size: 16px;
+  color: #52575c;
+}
+.social-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.social-calendar-dayname {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-muted);
+  text-align: center;
+}
+.social-calendar-cell {
+  min-height: 84px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.social-calendar-cell > span {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+.social-calendar-post {
+  border: 0;
+  border-radius: 4px;
+  color: white;
+  font-size: 11px;
+  text-align: left;
+  padding: 4px 6px;
+  cursor: pointer;
+  line-height: 1.35;
+}
+@media (max-width: 720px) {
+  .social-calendar-cell {
+    min-height: 56px;
+  }
+  .social-calendar-post {
+    font-size: 10px;
+  }
+}
+.social-status-needs-content {
+  background: white;
+  color: #52575c;
+  border: 1px solid #52575c;
+}

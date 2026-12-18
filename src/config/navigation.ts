@@ -253,10 +253,10 @@ export const groups = [
       m(
         'social',
         'Social Media',
-        'Bring your publishing schedule and social channels together.',
+        'Facebook posting schedule, with Instagram cross-posts once connected.',
         MessagesSquare,
         'calendar',
-        ['Content calendar', 'Channel performance', 'Publishing queue'],
+        ['Awaiting approval', 'Needs content', 'Scheduled', 'Posted'],
       ),
       m(
         'reviews',
