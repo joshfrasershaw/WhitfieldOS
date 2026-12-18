@@ -18,8 +18,7 @@ describe('approved social templates', () => {
       'join-the-team',
       'worcester-4000',
       'family-run-local',
-      'christmas-emergency-cover',
-      'new-year-tip',
+      'merry-christmas',
     ])
     const imageKeys = new Set(socialImages.map((image) => image.key))
     for (const template of socialTemplates) {
@@ -66,9 +65,10 @@ describe('approved social templates', () => {
   })
 
   it('finds the next free day for the Add button', () => {
-    // Seed covers 18 Dec 2026 – 15 Jan 2027 with no gaps from 19 Dec.
+    // Seed runs 18 Dec 2026 – 15 Jan 2027; 1 Jan is the first free day
+    // (Christmas closure), so the Add button lands there from 18 Dec.
     expect(nextFreeDate(seedSocialPosts, new Date(2026, 11, 18))).toBe(
-      '2027-01-16',
+      '2027-01-01',
     )
     expect(nextFreeDate([], new Date(2026, 11, 18))).toBe('2026-12-19')
   })

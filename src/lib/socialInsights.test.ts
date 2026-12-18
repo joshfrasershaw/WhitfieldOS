@@ -47,7 +47,7 @@ describe('social insights snapshot', () => {
 
 describe('social actions from the schedule', () => {
   it('counts posts awaiting approval', () => {
-    expect(awaitingApprovalCount(seedSocialPosts)).toBe(14)
+    expect(awaitingApprovalCount(seedSocialPosts)).toBe(11)
   })
 
   it('finds the next scheduled post from a given day', () => {

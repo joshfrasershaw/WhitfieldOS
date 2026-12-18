@@ -499,7 +499,7 @@ export default function SocialMedia() {
             onClick={() => {
               if (
                 window.confirm(
-                  'Reset the schedule to the original 29 posts? Your edits in this browser will be lost.',
+                  'Reset the schedule to the original 27 posts? Your edits in this browser will be lost.',
                 )
               ) {
                 setPosts(socialScheduleRepository.reset())

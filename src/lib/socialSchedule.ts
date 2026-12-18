@@ -58,6 +58,8 @@ Family run business serving Shropshire for over 10 years with 500+ Five Star Rev
 ☎ Call 01743 624123 for a FREE quotation
 www.WhitfieldPlumbing.co.uk`
 
+const christmas = `Merry Christmas from all of us at Whitfield 🎄`
+
 const join = `🔥 JOIN THE WHITFIELD TEAM 🔥
 
 We're always interested in hearing from good people who would like to build a career with Whitfield.
@@ -74,34 +76,6 @@ Competitive pay, quality vehicles, genuine progression.
 View vacancies: www.WhitfieldPlumbing.co.uk
 #WhitfieldPlumbing #ShropshireJobs`
 
-const christmas = `Merry Christmas from all of us at Whitfield 🎄
-
-Thank you to every customer across Shropshire who has trusted us in their home this year. We hope your day is warm, cosy and trouble-free.
-
-If the worst happens — no heating, a burst pipe, a leak you can't stop — we're on emergency cover as always: 01743 624123.
-
-#MerryChristmas #Shrewsbury #WhitfieldPlumbing`
-
-const newYear = `Happy New Year, Shropshire 🎉
-
-Cold snap on the way? Three quick checks to keep frozen pipes at bay:
-
-1. Keep the heating ticking over on a low setting, even if you're away.
-2. Lag any exposed pipework in lofts, garages and outside walls.
-3. Know where your stop tap is — and check it turns.
-
-Pipe already frozen or burst? Turn the stop tap off and call us on 01743 624123. We're 24/7, all year.
-
-#FrozenPipes #Shropshire #WhitfieldPlumbing`
-
-const radiator = `Cold at the top, warm at the bottom? Your radiator needs bleeding.
-
-Heating off, key in the valve, towel underneath, turn slowly until the hiss stops and water appears. Then check the boiler pressure and top it back up to around 1–1.5 bar.
-
-Still cold spots, sludge or one radiator that never behaves? That's a job for us. Call 01743 624123 for free advice.
-
-#HeatingTips #Shrewsbury #WhitfieldPlumbing`
-
 /**
  * Approved caption texts, shared by the seed schedule and the post
  * templates in socialTemplates.ts so the two never drift apart.
@@ -111,10 +85,8 @@ export const socialCaptions = {
   meet,
   servicing,
   boiler,
-  join,
   christmas,
-  newYear,
-  radiator,
+  join,
 }
 
 type SeedRow = [
@@ -161,12 +133,12 @@ const seedRows: SeedRow[] = [
     2,
     '2026-12-20',
     '09:00',
-    'Meet the team',
-    'People',
+    'Boiler servicing',
+    'Service',
     'facebook',
     'scheduled',
-    meet,
-    '02-meet-the-team',
+    servicing,
+    '03-boiler-servicing',
     null,
   ],
   [
@@ -185,24 +157,24 @@ const seedRows: SeedRow[] = [
     4,
     '2026-12-22',
     '07:30',
-    'Boiler servicing',
-    'Service',
+    'Meet the team',
+    'People',
     'facebook',
     'scheduled',
-    servicing,
-    '03-boiler-servicing',
+    meet,
+    '02-meet-the-team',
     null,
   ],
   [
     5,
     '2026-12-23',
     '07:30',
-    'Checkatrade review — faultless service',
-    'Review',
-    'both',
+    'Join the team',
+    'Recruitment',
+    'facebook',
     'scheduled',
-    review,
-    '04-checkatrade-review',
+    join,
+    '10-join-the-team',
     null,
   ],
   [
@@ -215,19 +187,19 @@ const seedRows: SeedRow[] = [
     'scheduled',
     review,
     '14-checkatrade-review-emergency',
-    'Christmas Eve angle: emergency cover over the holidays.',
+    null,
   ],
   [
     30,
     '2026-12-25',
     '09:00',
-    'Merry Christmas from the Whitfield team',
+    'Merry Christmas',
     'People',
     'both',
-    'ready',
+    'scheduled',
     christmas,
     '15-christmas-team',
-    awaiting,
+    null,
   ],
   [
     8,
@@ -293,25 +265,13 @@ const seedRows: SeedRow[] = [
     13,
     '2026-12-31',
     '07:30',
-    'Join the team',
-    'Recruitment',
-    'facebook',
-    'scheduled',
-    join,
-    '10-join-the-team',
-    null,
-  ],
-  [
-    14,
-    '2027-01-01',
-    '09:00',
-    'Happy New Year — frozen pipes tip',
-    'Tips',
+    'Checkatrade review — faultless service',
+    'Review',
     'both',
-    'ready',
-    newYear,
-    '16-new-year-engineer',
-    awaiting,
+    'scheduled',
+    review,
+    '04-checkatrade-review',
+    null,
   ],
   [
     15,
@@ -324,18 +284,6 @@ const seedRows: SeedRow[] = [
     review,
     '13-checkatrade-review-aircon',
     'Planning-ahead angle: book air conditioning in winter, beat the summer rush.',
-  ],
-  [
-    16,
-    '2027-01-03',
-    '09:00',
-    'Sunday tip — bleeding your radiators',
-    'Tips',
-    'facebook',
-    'ready',
-    radiator,
-    '07-worcester-4000',
-    awaiting,
   ],
   [
     17,
@@ -389,19 +337,19 @@ const seedRows: SeedRow[] = [
     21,
     '2027-01-08',
     '07:30',
-    'Checkatrade review — faultless service',
-    'Review',
-    'both',
+    'Meet the team',
+    'People',
+    'facebook',
     'ready',
-    review,
-    '04-checkatrade-review',
-    'Awaiting approval to schedule. A fresh five-star Checkatrade review graphic can be swapped in nearer the time.',
+    meet,
+    '02-meet-the-team',
+    awaiting,
   ],
   [
     22,
     '2027-01-09',
     '09:00',
-    'Local and reliable — 24/7 cover',
+    'Local and reliable',
     'Local',
     'both',
     'ready',
@@ -461,13 +409,13 @@ const seedRows: SeedRow[] = [
     27,
     '2027-01-14',
     '07:30',
-    'Meet the team',
-    'People',
-    'facebook',
+    'Checkatrade review — faultless service',
+    'Review',
+    'both',
     'ready',
-    meet,
-    '02-meet-the-team',
-    awaiting,
+    review,
+    '04-checkatrade-review',
+    'Awaiting approval to schedule. A fresh five-star Checkatrade review graphic can be swapped in nearer the time.',
   ],
   [
     28,

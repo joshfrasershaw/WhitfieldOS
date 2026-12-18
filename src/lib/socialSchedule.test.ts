@@ -11,12 +11,12 @@ import { socialImages, socialImageSrc } from './socialImages'
 
 describe('social schedule seed', () => {
   it('contains the full run with a photo on every post', () => {
-    expect(seedSocialPosts).toHaveLength(29)
+    expect(seedSocialPosts).toHaveLength(27)
     expect(seedSocialPosts.every((p) => p.imageKey)).toBe(true)
-    expect(seedSocialPosts.filter((p) => p.status === 'ready')).toHaveLength(14)
+    expect(seedSocialPosts.filter((p) => p.status === 'ready')).toHaveLength(11)
     expect(
       seedSocialPosts.filter((p) => p.status === 'scheduled'),
-    ).toHaveLength(14)
+    ).toHaveLength(15)
     expect(seedSocialPosts.filter((p) => p.status === 'posted')).toHaveLength(1)
   })
 
@@ -37,6 +37,56 @@ describe('social schedule seed', () => {
       false,
     )
     expect(socialImageSrc('12-local-and-reliable')).toBeNull()
+  })
+
+  it('has no invented closure posts and reflects the Facebook reshuffle', () => {
+    // Whitfield closes 22 Dec and reopens 4 Jan: no New Year or 3 Jan tip
+    // posts and no emergency-cover claims. Christmas Day is a simple
+    // approved Merry Christmas post only.
+    for (const date of ['2027-01-01', '2027-01-03']) {
+      expect(seedSocialPosts.some((p) => p.date === date)).toBe(false)
+    }
+    for (const post of seedSocialPosts) {
+      expect(`${post.title} ${post.caption} ${post.notes ?? ''}`).not.toMatch(
+        /emergency cover|Happy New Year/i,
+      )
+    }
+    const on = (date: string) => seedSocialPosts.find((p) => p.date === date)
+    expect(on('2026-12-25')).toMatchObject({
+      time: '09:00',
+      title: 'Merry Christmas',
+      status: 'scheduled',
+      caption: 'Merry Christmas from all of us at Whitfield 🎄',
+      imageKey: '15-christmas-team',
+    })
+    expect(on('2026-12-20')).toMatchObject({
+      time: '09:00',
+      title: 'Boiler servicing',
+      status: 'scheduled',
+    })
+    expect(on('2026-12-22')).toMatchObject({
+      time: '07:30',
+      title: 'Meet the team',
+      status: 'scheduled',
+    })
+    expect(on('2026-12-23')).toMatchObject({
+      time: '07:30',
+      title: 'Join the team',
+      status: 'scheduled',
+    })
+    expect(on('2026-12-31')).toMatchObject({
+      time: '07:30',
+      title: 'Checkatrade review — faultless service',
+      status: 'scheduled',
+    })
+    expect(on('2027-01-08')).toMatchObject({
+      title: 'Meet the team',
+      status: 'ready',
+    })
+    expect(on('2027-01-14')).toMatchObject({
+      title: 'Checkatrade review — faultless service',
+      status: 'ready',
+    })
   })
 
   it('embeds every registered image as a data URI', () => {
@@ -70,7 +120,7 @@ describe('social schedule grouping and editing', () => {
       'Scheduled',
       'Posted',
     ])
-    expect(groups[0].posts[0].date).toBe('2026-12-25')
+    expect(groups[0].posts[0].date).toBe('2027-01-05')
     const dates = groups[1].posts.map((p) => `${p.date}T${p.time}`)
     expect(dates).toEqual([...dates].sort())
   })
@@ -86,13 +136,13 @@ describe('social schedule grouping and editing', () => {
       id: nextSocialPostId(updated),
       title: 'New post',
     })
-    expect(added).toHaveLength(30)
-    expect(deleteSocialPost(added, edited.id)).toHaveLength(29)
+    expect(added).toHaveLength(28)
+    expect(deleteSocialPost(added, edited.id)).toHaveLength(27)
   })
 
   it('rejects malformed stored data so the seed can take over', () => {
     expect(parseSocialPosts(null)).toBeNull()
     expect(parseSocialPosts([{ id: 'x' }])).toBeNull()
-    expect(parseSocialPosts(seedSocialPosts)).toHaveLength(29)
+    expect(parseSocialPosts(seedSocialPosts)).toHaveLength(27)
   })
 })

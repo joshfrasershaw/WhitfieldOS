@@ -111,25 +111,13 @@ export const socialTemplates: SocialTemplate[] = [
     notes: null,
   },
   {
-    id: 'christmas-emergency-cover',
-    title: 'Christmas / emergency cover',
-    description:
-      'Team photo with the Merry Christmas and emergency cover caption. No sales post.',
+    id: 'merry-christmas',
+    title: 'Merry Christmas',
+    description: 'Team photo with the simple Merry Christmas caption.',
     pillar: 'People',
     platforms: 'both',
     imageKey: '15-christmas-team',
     caption: socialCaptions.christmas,
-    notes: null,
-  },
-  {
-    id: 'new-year-tip',
-    title: 'New Year tip',
-    description:
-      'Engineer photo with the Happy New Year frozen-pipes tip caption.',
-    pillar: 'Tips',
-    platforms: 'both',
-    imageKey: '16-new-year-engineer',
-    caption: socialCaptions.newYear,
     notes: null,
   },
 ]
