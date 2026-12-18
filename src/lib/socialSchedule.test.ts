@@ -20,6 +20,25 @@ describe('social schedule seed', () => {
     expect(seedSocialPosts.filter((p) => p.status === 'posted')).toHaveLength(1)
   })
 
+  it('uses boiler servicing on 26 Dec and never offers the withdrawn photo', () => {
+    const boxingDay = seedSocialPosts.find((p) => p.date === '2026-12-26')
+    expect(boxingDay).toMatchObject({
+      time: '09:00',
+      title: 'Boiler servicing',
+      pillar: 'Service',
+      status: 'scheduled',
+      imageKey: '03-boiler-servicing',
+    })
+    expect(boxingDay?.caption).toContain('CENTRAL HEATING SERVICING')
+    expect(
+      seedSocialPosts.some((p) => p.imageKey === '12-local-and-reliable'),
+    ).toBe(false)
+    expect(socialImages.some((i) => i.key === '12-local-and-reliable')).toBe(
+      false,
+    )
+    expect(socialImageSrc('12-local-and-reliable')).toBeNull()
+  })
+
   it('embeds every registered image as a data URI', () => {
     for (const image of socialImages) {
       expect(socialImageSrc(image.key)).toMatch(/^data:image\/jpeg;base64,/)

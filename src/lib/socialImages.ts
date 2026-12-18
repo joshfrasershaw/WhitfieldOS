@@ -18,7 +18,6 @@ export const socialImages: { key: string; label: string }[] = [
   ['09-google-review-dot-l', 'Google review — Dot L.'],
   ['10-join-the-team', 'Join the team'],
   ['11-craft-detail', 'Craft detail'],
-  ['12-local-and-reliable', 'Local and reliable'],
   ['13-checkatrade-review-aircon', 'Checkatrade review — air conditioning'],
   ['14-checkatrade-review-emergency', 'Checkatrade review — emergency'],
   ['15-christmas-team', 'Christmas team'],

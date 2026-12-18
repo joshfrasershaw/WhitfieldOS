@@ -18,7 +18,7 @@ export interface SocialScheduleRepository {
   reset(): SocialPost[]
 }
 
-export const socialScheduleKey = 'whitfieldos.social.schedule.v1'
+export const socialScheduleKey = 'whitfieldos.social.schedule.v2'
 
 export const localSocialScheduleRepository: SocialScheduleRepository = {
   load() {
