@@ -1,18 +1,21 @@
-/* Dashboard social overview — Whitfield grey/blue, matching panel styles. */
+/* Dashboard social overview — Whitfield grey/blue, matching panel styles.
+   Everything sits inside the panel padding; each post/action is its own
+   separated row so it's clear where one ends and the next starts. */
 .social-overview-stats {
   display: flex;
   flex-wrap: wrap;
-  gap: 28px;
-  padding: 4px 0 16px;
+  gap: 14px 36px;
+  padding: 18px 20px 16px;
+  border-bottom: 1px solid #edf0f4;
 }
 .social-overview-stats > div {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 .social-overview-stats strong {
   color: #52575c;
-  font-size: 24px;
+  font-size: 26px;
   line-height: 1.1;
 }
 .social-overview-stats span {
@@ -25,7 +28,8 @@
 .social-overview-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 28px;
+  gap: 32px;
+  padding: 18px 20px 20px;
 }
 @media (max-width: 900px) {
   .social-overview-grid {
@@ -33,8 +37,9 @@
   }
 }
 .social-overview h3 {
-  margin: 14px 0 8px;
+  margin: 20px 0 10px;
   font-size: 13px;
+  font-weight: 650;
   color: #52575c;
 }
 .social-overview h3:first-child {
@@ -45,38 +50,49 @@
   list-style: none;
   margin: 0;
   padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 .social-overview-post a,
 .social-overview-actions a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 8px 10px;
+  gap: 16px;
+  padding: 11px 14px;
+  border: 1px solid #e6ebef;
   border-radius: var(--radius);
+  background: #fbfcfd;
   color: inherit;
   text-decoration: none;
 }
 .social-overview-post a:hover,
 .social-overview-actions a:hover {
   background: rgba(94, 154, 234, 0.1);
+  border-color: rgba(94, 154, 234, 0.45);
 }
 .social-overview-post-title {
   display: flex;
   flex-direction: column;
-  font-size: 13px;
+  gap: 2px;
+  font-size: 13.5px;
+  font-weight: 550;
+  color: #3f454b;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .social-overview-post-title small,
 .social-overview-actions small,
 .social-overview-next small {
   color: var(--color-secondary-text);
-  font-size: 11px;
+  font-size: 11.5px;
+  font-weight: 400;
 }
 .social-overview-post-metrics {
   display: inline-flex;
-  gap: 12px;
-  font-size: 12px;
+  gap: 14px;
+  font-size: 12.5px;
   color: var(--color-secondary-text);
   white-space: nowrap;
 }
@@ -85,39 +101,47 @@
   align-items: center;
   gap: 4px;
 }
-.social-overview-actions li {
+.social-overview-actions li a {
   border-left: 3px solid #5e9aea;
-  margin-bottom: 6px;
 }
 .social-overview-actions span {
   display: flex;
   flex-direction: column;
-  font-size: 13px;
+  gap: 2px;
+  font-size: 13.5px;
+  color: #3f454b;
 }
 .social-overview-clear {
   font-size: 13px;
   color: var(--color-secondary-text);
+  margin: 0;
 }
 .social-overview-next {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: #52575c;
+  margin: 0;
+  padding: 11px 14px;
+  border: 1px solid #e6ebef;
+  border-radius: var(--radius);
+  background: #fbfcfd;
 }
 .social-overview-next span {
   display: flex;
   flex-direction: column;
+  gap: 2px;
 }
 .social-overview-account {
   margin: 0;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .social-overview-account > div {
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  padding: 5px 0;
+  padding: 7px 2px;
   border-bottom: 1px solid var(--color-line);
 }
 .social-overview-account dt {
@@ -129,6 +153,7 @@
   color: #52575c;
 }
 .social-overview-note {
-  font-size: 11px;
+  font-size: 11.5px;
+  line-height: 1.5;
   color: var(--color-secondary-text);
 }

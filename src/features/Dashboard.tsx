@@ -3,6 +3,7 @@ import SocialOverview from './SocialOverview'
 import ThemeToggle from '../components/ThemeToggle'
 import type { CSSProperties } from 'react'
 import { engineerTone } from '../lib/visualIdentity'
+import { parseJobTitle } from '../lib/jobTitle'
 import { useEffect, useRef, useState } from 'react'
 import { metricChange, comparisonPeriods } from '../lib/periodComparison'
 import type { PeriodKey, PeriodResult } from '../lib/periodComparison'
@@ -22,13 +23,11 @@ import {
   FileText,
   RefreshCw,
   MapPin,
-  ShieldCheck,
   ChartNoAxesCombined,
   Clock3,
   Sparkles,
   Plus,
   Plug,
-  Check,
   ClipboardCheck,
   Route,
 } from 'lucide-react'
@@ -1040,43 +1039,61 @@ export default function Dashboard() {
             action={{ label: 'View diary', to: '/dispatch' }}
             className="jobs-panel"
           >
-            <div
-              className="table-scroll"
-              role="region"
-              aria-label="Scrollable workspace"
-              tabIndex={0}
-            >
-              <table>
-                <thead>
-                  <tr>
-                    <th>Job / customer</th>
-                    <th>Engineer</th>
-                    <th>Time</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {activities.slice(0, 10).map((a) => {
-                    const j = jobs.get(a.jobId)
+            {activities.length > 0 && (
+              <ul className="today-jobs">
+                {activities.slice(0, 10).map((a) => {
+                  const j = jobs.get(a.jobId)
+                  const engineer =
+                    data?.staff.find((s) => s.id === a.staffId)?.name ||
+                    'Engineer unavailable'
+                  if (!isJob(j)) {
                     return (
-                      <tr key={a.id}>
-                        <td>
-                          {isJob(j)
-                            ? '#' + j.number + ' · ' + (j.title || j.area)
-                            : 'Job details pending'}
-                        </td>
-                        <td>
-                          {data?.staff.find((s) => s.id === a.staffId)?.name ||
-                            'Unavailable'}
-                        </td>
-                        <td>{timeLabel(a.start)}</td>
-                        <td>{isJob(j) ? j.status : 'Scheduled'}</td>
-                      </tr>
+                      <li className="today-job" key={a.id}>
+                        <div className="today-job-main">
+                          <strong>Job details pending</strong>
+                        </div>
+                        <div className="today-job-side">
+                          <span className="today-job-engineer">{engineer}</span>
+                          <span className="today-job-status">Scheduled</span>
+                        </div>
+                      </li>
                     )
-                  })}
-                </tbody>
-              </table>
-            </div>
+                  }
+                  const parsed = parseJobTitle(j.title || j.area)
+                  const window =
+                    parsed.window || `${timeLabel(a.start)}–${timeLabel(a.end)}`
+                  return (
+                    <li className="today-job" key={a.id}>
+                      <div className="today-job-main">
+                        <div className="today-job-head">
+                          <span className="today-job-number">#{j.number}</span>
+                          <strong>{parsed.category}</strong>
+                        </div>
+                        {parsed.notes && (
+                          <p className="today-job-notes">{parsed.notes}</p>
+                        )}
+                        {j.area && j.area !== parsed.category && (
+                          <p className="today-job-area">{j.area}</p>
+                        )}
+                      </div>
+                      <div className="today-job-meta">
+                        <span className="today-job-window">{window}</span>
+                        {parsed.price && (
+                          <span className="today-job-price">
+                            {parsed.price}
+                            {parsed.paid ? ' · paid' : ''}
+                          </span>
+                        )}
+                      </div>
+                      <div className="today-job-side">
+                        <span className="today-job-engineer">{engineer}</span>
+                        <span className="today-job-status">{j.status}</span>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
             {!activities.length && (
               <Empty
                 icon={Wrench}
@@ -1098,63 +1115,6 @@ export default function Dashboard() {
               <Link to="/jobs">
                 Explore jobs <ArrowRight size={13} />
               </Link>
-            </div>
-          </Panel>
-          <Panel
-            title="Engineer Locations"
-            action={{ label: 'Open dispatch', to: '/dispatch' }}
-          >
-            {data?.staff.some((s) => s.point) ? (
-              <div style={{ padding: 16 }}>
-                {data.staff
-                  .filter((s) => s.point && !s.hidden)
-                  .map((s) => (
-                    <p key={s.id} style={{ marginBottom: 10 }}>
-                      <strong>{s.name}</strong>
-                      <br />
-                      <small>
-                        Last reported {s.locationAt || 'timestamp unavailable'}
-                      </small>
-                    </p>
-                  ))}
-                <Link to="/dispatch">Open dispatch to see positions</Link>
-              </div>
-            ) : (
-              <div className="location-frame">
-                <div className="map-grid" />
-                <div className="map-road road-one" />
-                <div className="map-road road-two" />
-                <div className="map-road road-three" />
-                <div className="location-empty">
-                  <span className="map-pin">
-                    <MapPin size={22} />
-                  </span>
-                  <h3>Your team, in view</h3>
-                  <p>
-                    Location visibility will be available
-                    <br />
-                    when field data is connected.
-                  </p>
-                  <span className="map-caption">
-                    LOCATION PREVIEW · NO LIVE DATA
-                  </span>
-                </div>
-              </div>
-            )}
-          </Panel>
-          <Panel
-            title="Management Attention"
-            action={{ label: 'View all', to: '/alerts' }}
-          >
-            <Empty
-              icon={ShieldCheck}
-              title="Space for what matters"
-              description="Priority issues, upcoming deadlines and exceptions will be brought together here."
-              compact
-            />
-            <div className="attention-foot">
-              <Check size={14} />
-              <span>No alert sources configured</span>
             </div>
           </Panel>
         </div>

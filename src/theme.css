@@ -456,9 +456,6 @@
     }
   }
   @media (max-width: 560px) {
-    html[data-theme='dark'] .operations-grid > .panel:last-child .panel-head {
-      border-bottom: 1px solid var(--theme-line);
-    }
   }
 }
 
@@ -794,20 +791,6 @@
     }
   }
   @media screen and (min-width: 1780px) and (hover: hover) and (pointer: fine) and (display-mode: browser) {
-    html[data-theme='dark']
-      .desktop-dashboard
-      .operations-grid
-      > .panel:last-child
-      .panel-head {
-      border-bottom: 1px solid var(--theme-line);
-    }
-    html[data-theme='dark']
-      .desktop-dashboard
-      .operations-grid
-      > .panel:last-child
-      .attention-foot {
-      border-top: 1px solid var(--theme-line);
-    }
   }
 }
 
