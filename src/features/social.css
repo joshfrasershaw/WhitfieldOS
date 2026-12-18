@@ -265,3 +265,79 @@
   color: #52575c;
   border: 1px solid #52575c;
 }
+
+.social-templates {
+  padding: 18px 20px;
+  margin-bottom: 24px;
+}
+.social-templates-head h2 {
+  font-size: 16px;
+  color: #52575c;
+  margin-bottom: 4px;
+}
+.social-templates-head p {
+  font-size: 13px;
+  color: var(--color-secondary-text);
+  margin-bottom: 14px;
+}
+.social-templates-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+.social-template-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: white;
+  cursor: grab;
+}
+.social-template-card:active {
+  cursor: grabbing;
+}
+.social-template-image {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+  background: #52575c;
+  display: block;
+}
+.social-template-body {
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+}
+.social-template-body h3 {
+  font-size: 14px;
+  color: var(--color-ink);
+}
+.social-template-body p {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--color-secondary-text);
+}
+.social-template-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+.social-template-drag-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--color-muted);
+}
+.social-calendar-cell-drop {
+  border-color: #5e9aea;
+  background: rgba(94, 154, 234, 0.12);
+  outline: 2px dashed #5e9aea;
+  outline-offset: -4px;
+}

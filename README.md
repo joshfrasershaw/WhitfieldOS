@@ -50,6 +50,8 @@ If Chromium is already installed, use `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/
 
 The Social Media tab holds the Facebook posting schedule (Instagram cross-posts follow once connected): calendar and list views, photos and captions, and four statuses — awaiting approval, needs content, scheduled and posted. Posts can be added, edited and removed in the tab.
 
+Approved post templates (Google/Checkatrade review, boiler servicing, meet the team, join the team, Worcester 4000, family-run/local, Christmas emergency cover, New Year tip) live in `src/lib/socialTemplates.ts`. Staff drag a template onto a calendar day, or use its Add button, and the new post opens in the editor with image and caption already loaded, awaiting approval at 07:30 weekdays / 09:00 weekends. Review templates carry the standard reviews caption; the reviewer graphic is swapped per review with the editor's photo picker. To add a newly approved template: put its image in `public/social/`, register it in `socialImages` in `src/lib/socialSchedule.ts`, add any new agreed caption there (exported via `socialCaptions`), then add one entry to `socialTemplates` — the template tests check the image exists, the caption is present, and no heat-pump content is included.
+
 Edits currently persist in the browser's localStorage, seeded from the schedule in `src/lib/socialSchedule.ts`, so they are not shared between devices or people and do not change posts already scheduled on Facebook/Instagram. The UI accesses data only through `src/lib/socialScheduleRepository.ts`; replacing that localStorage implementation with a Cloudflare D1-backed Worker API is the planned route to a shared source of truth, without UI changes.
 
 ## Architecture

@@ -125,6 +125,21 @@ Still cold spots, sludge or one radiator that never behaves? That's a job for us
 
 #HeatingTips #Shrewsbury #WhitfieldPlumbing`
 
+/**
+ * Approved caption texts, shared by the seed schedule and the post
+ * templates in socialTemplates.ts so the two never drift apart.
+ */
+export const socialCaptions = {
+  review,
+  meet,
+  servicing,
+  boiler,
+  join,
+  christmas,
+  newYear,
+  radiator,
+}
+
 type SeedRow = [
   number,
   string,

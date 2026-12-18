@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { DragEvent, FormEvent } from 'react'
 import {
   CalendarDays,
   Check,
+  GripVertical,
   Copy,
   List,
   Pencil,
@@ -25,6 +26,12 @@ import type {
   SocialStatus,
 } from '../lib/socialSchedule'
 import { socialScheduleRepository } from '../lib/socialScheduleRepository'
+import {
+  nextFreeDate,
+  postFromTemplate,
+  socialTemplates,
+} from '../lib/socialTemplates'
+import type { SocialTemplate } from '../lib/socialTemplates'
 import './social.css'
 
 const statusLabel: Record<SocialStatus, string> = {
@@ -264,14 +271,82 @@ function PostEditor({
   )
 }
 
+function TemplatesPanel({
+  onAdd,
+}: {
+  onAdd: (template: SocialTemplate) => void
+}) {
+  const dragStart = (event: DragEvent, template: SocialTemplate) => {
+    event.dataTransfer.setData('text/plain', template.id)
+    event.dataTransfer.effectAllowed = 'copy'
+  }
+  return (
+    <section className="panel social-templates">
+      <div className="social-templates-head">
+        <h2>Approved templates</h2>
+        <p>
+          Drag a template onto a day in the calendar, or use Add and pick the
+          date in the editor. Image and caption come with it — the new post
+          starts as awaiting approval.
+        </p>
+      </div>
+      <div className="social-templates-grid">
+        {socialTemplates.map((template) => (
+          <article
+            className="social-template-card"
+            key={template.id}
+            draggable
+            onDragStart={(event) => dragStart(event, template)}
+          >
+            <img
+              className="social-template-image"
+              src={socialImageSrc(template.imageKey) ?? undefined}
+              alt={template.title}
+              loading="lazy"
+              draggable={false}
+            />
+            <div className="social-template-body">
+              <div className="social-card-meta">
+                <span className="social-badge">
+                  {template.platforms === 'both' ? 'FB + IG' : 'FB'}
+                </span>
+                <span className="social-badge social-badge-grey">
+                  {template.pillar}
+                </span>
+              </div>
+              <h3>{template.title}</h3>
+              <p>{template.description}</p>
+              <div className="social-template-actions">
+                <span className="social-template-drag-hint">
+                  <GripVertical size={14} /> Drag to a day
+                </span>
+                <button
+                  type="button"
+                  className="button secondary"
+                  onClick={() => onAdd(template)}
+                >
+                  <Plus size={14} /> Add
+                </button>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 function CalendarView({
   posts,
   onEdit,
+  onDropTemplate,
 }: {
   posts: SocialPost[]
   onEdit: (post: SocialPost) => void
+  onDropTemplate: (templateId: string, date: string) => void
 }) {
   const [month, setMonth] = useState('2026-12')
+  const [dropDate, setDropDate] = useState<string | null>(null)
   const [year, monthNumber] = month.split('-').map(Number)
   const first = new Date(year, monthNumber - 1, 1)
   const daysInMonth = new Date(year, monthNumber, 0).getDate()
@@ -320,7 +395,24 @@ function CalendarView({
           const date = `${month}-${String(day).padStart(2, '0')}`
           const dayPosts = posts.filter((p) => p.date === date)
           return (
-            <div className="social-calendar-cell" key={date}>
+            <div
+              className={`social-calendar-cell${
+                dropDate === date ? ' social-calendar-cell-drop' : ''
+              }`}
+              key={date}
+              onDragOver={(event) => {
+                event.preventDefault()
+                event.dataTransfer.dropEffect = 'copy'
+                setDropDate(date)
+              }}
+              onDragLeave={() => setDropDate(null)}
+              onDrop={(event) => {
+                event.preventDefault()
+                setDropDate(null)
+                const templateId = event.dataTransfer.getData('text/plain')
+                if (templateId) onDropTemplate(templateId, date)
+              }}
+            >
               <span>{day}</span>
               {dayPosts.map((post) => (
                 <button
@@ -351,6 +443,10 @@ export default function SocialMedia() {
   useEffect(() => {
     socialScheduleRepository.save(posts)
   }, [posts])
+
+  const addFromTemplate = (template: SocialTemplate, date: string) => {
+    setEditing(postFromTemplate(template, date, nextSocialPostId(posts)))
+  }
 
   const addPost = () => {
     const today = new Date().toISOString().slice(0, 10)
@@ -425,6 +521,10 @@ export default function SocialMedia() {
         ))}
       </div>
 
+      <TemplatesPanel
+        onAdd={(template) => addFromTemplate(template, nextFreeDate(posts))}
+      />
+
       {editing && (
         <PostEditor
           key={editing.id}
@@ -442,7 +542,14 @@ export default function SocialMedia() {
       )}
 
       {view === 'calendar' ? (
-        <CalendarView posts={posts} onEdit={setEditing} />
+        <CalendarView
+          posts={posts}
+          onEdit={setEditing}
+          onDropTemplate={(templateId, date) => {
+            const template = socialTemplates.find((t) => t.id === templateId)
+            if (template) addFromTemplate(template, date)
+          }}
+        />
       ) : (
         groups.map((group) => (
           <section className="social-group" key={group.status}>
