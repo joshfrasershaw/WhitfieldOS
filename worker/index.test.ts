@@ -92,6 +92,35 @@ describe('Worker runtime boundary', () => {
     expect(await clients.json()).toEqual({ error: 'staff_sign_in_required' })
   })
 
+  it('fails closed on the Google reporting route without staff Access', async () => {
+    const unconfigured = await worker.fetch(
+      new Request('https://example.test/api/google/reporting'),
+      environment(),
+    )
+    expect(unconfigured.status).toBe(503)
+    expect(await unconfigured.json()).toEqual({
+      error: 'staff_access_not_configured',
+    })
+    const env: WorkerEnv = {
+      ...environment(),
+      ACCESS_TEAM_DOMAIN: 'https://whitfield.cloudflareaccess.com',
+      ACCESS_AUD: 'exampleaudience1234567890',
+    }
+    const unsigned = await worker.fetch(
+      new Request('https://example.test/api/google/reporting'),
+      env,
+    )
+    expect(unsigned.status).toBe(401)
+    expect(await unsigned.json()).toEqual({ error: 'staff_sign_in_required' })
+    const post = await worker.fetch(
+      new Request('https://example.test/api/google/reporting', {
+        method: 'POST',
+      }),
+      env,
+    )
+    expect(post.status).toBe(405)
+  })
+
   it('rejects write methods and unrecognised API routes', async () => {
     const env = environment()
     const result = await worker.fetch(

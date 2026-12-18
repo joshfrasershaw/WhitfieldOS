@@ -167,3 +167,17 @@ For local Worker validation, run `npm run dev:worker`; Wrangler serves the compi
 **Fail-closed behaviour:** no configured Access domain/AUD → 503; no valid signed JWT → 401 (and no ServiceM8 request); no ServiceM8 runtime key → 503; rejected key or provider outage → sanitised error without upstream response bodies. JWT verification checks RS256 signature against Cloudflare's JWKS plus issuer, audience and expiry. Static-assets Workers do not pass ctx.access, so JWT validation is performed explicitly by the server.
 
 ServiceM8's API documentation specifies that private integrations use X-API-Key on server-side calls. Neither that key nor customer search queries are stored in localStorage, used in Vite variables or committed to GitHub. Authenticated search results are transient and not synced to WhitfieldOS. A future role and privacy review is needed before wider CRM features.
+
+## Google reporting (Search Console + GA4)
+
+The Dashboard Marketing Performance card and the `/marketing` page show
+read-only Google Search Console and GA4 reporting (last 28 days vs the
+prior 28) via `GET /api/google/reporting`, behind the same staff
+Cloudflare Access verification as the ServiceM8 routes. Authentication
+is a Google Cloud service account with read-only scopes; credentials are
+Worker secrets only (`GOOGLE_SERVICE_ACCOUNT_EMAIL`,
+`GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`, `GOOGLE_SEARCH_CONSOLE_SITE`,
+`GA4_PROPERTY_ID`). Until those are set the card shows "Google reporting
+not connected" and no figures. One-time setup steps:
+[docs/google-reporting.md](docs/google-reporting.md). Google Ads is not
+connected (it needs separate developer-token approval).

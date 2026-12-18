@@ -24,6 +24,7 @@ import Workspace from './features/Workspace'
 import Inventory from './features/Inventory'
 import Dispatch from './features/Dispatch'
 import RevenuePerformance from './features/RevenuePerformance'
+import MarketingPerformance from './features/MarketingPerformance'
 // Lazy so the scheduler's embedded post images split into their own
 // chunk and only load when the Social Media tab is opened.
 const SocialMedia = lazy(() => import('./features/SocialMedia'))
@@ -106,6 +107,8 @@ createRoot(document.getElementById('root')!).render(
                       <Dispatch />
                     ) : m.id === 'revenue-performance' ? (
                       <RevenuePerformance />
+                    ) : m.id === 'marketing' ? (
+                      <MarketingPerformance />
                     ) : m.id === 'social' ? (
                       <Suspense
                         fallback={

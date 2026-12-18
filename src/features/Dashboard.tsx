@@ -1,5 +1,6 @@
 import { Discrepancies } from './Inventory'
 import SocialOverview from './SocialOverview'
+import { MarketingPerformanceCard } from './MarketingPerformance'
 import ThemeToggle from '../components/ThemeToggle'
 import type { CSSProperties } from 'react'
 import { engineerTone } from '../lib/visualIdentity'
@@ -23,7 +24,6 @@ import {
   FileText,
   RefreshCw,
   MapPin,
-  ChartNoAxesCombined,
   Clock3,
   Sparkles,
   Plus,
@@ -1233,27 +1233,7 @@ export default function Dashboard() {
               Your next opportunities will take shape here.
             </div>
           </Panel>
-          <Panel
-            title="Marketing Performance"
-            action={{ label: 'Explore', to: '/marketing' }}
-          >
-            <div className="marketing-frame">
-              <div className="empty-trend">
-                <span />
-                <span />
-                <span />
-              </div>
-              <div className="chart-overlay">
-                <ChartNoAxesCombined size={21} />
-                <span>A clearer view of what drives demand.</span>
-              </div>
-            </div>
-            <div className="channel-labels">
-              <span>Organic search</span>
-              <span>Paid search</span>
-              <span>Social</span>
-            </div>
-          </Panel>
+          <MarketingPerformanceCard />
           <Panel
             title="Upcoming Service Renewals"
             action={{ label: 'View plans', to: '/renewals' }}

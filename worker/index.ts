@@ -17,13 +17,15 @@ import {
   revenueComparison,
 } from './dispatch'
 import type { AccessEnv } from './access'
+import { googleReporting } from './google'
+import type { GoogleEnv } from './google'
 import {
   searchServiceM8Customers,
   serviceM8Connection,
   serviceM8Audit,
 } from './servicem8'
 
-export interface WorkerEnv extends AccessEnv {
+export interface WorkerEnv extends AccessEnv, GoogleEnv {
   ASSETS: { fetch(request: Request): Promise<Response> }
   /** Secret: Cloudflare runtime only, NEVER a VITE_ variable. */
   SERVICEM8_API_KEY?: string
@@ -148,6 +150,20 @@ export default {
       return result.ok
         ? json(result.data)
         : json({ error: result.code }, result.status)
+    }
+
+    if (pathname === '/api/google/reporting') {
+      if (request.method !== 'GET')
+        return json({ error: 'Method not allowed' }, 405, { Allow: 'GET' })
+      // Never contact Google unless BOTH verified staff identity and
+      // a configured Access audience are present (same as ServiceM8).
+      if (!accessConfigured(env))
+        return json({ error: 'staff_access_not_configured' }, 503)
+      if (!(await verifyStaffAccess(request, env)))
+        return json({ error: 'staff_sign_in_required' }, 401)
+      return json(
+        (await googleReporting(env)) as unknown as Record<string, unknown>,
+      )
     }
 
     if (
