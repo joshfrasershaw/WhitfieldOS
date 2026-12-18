@@ -1483,3 +1483,183 @@
     }
   }
 }
+
+/* Dashboard hierarchy polish, dark theme: keep cards lifted and accents legible. */
+@media screen and (min-width: 801px) {
+  html[data-theme='dark'] .app-shell .desktop-dashboard .panel,
+  html[data-theme='dark'] .app-shell .desktop-dashboard .kpi,
+  html[data-theme='dark'] .app-shell .desktop-dashboard > section.stock-panel {
+    background: var(--theme-surface) !important;
+    border-color: var(--theme-line) !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25) !important;
+  }
+  html[data-theme='dark'] .app-shell .desktop-dashboard .section-label h2,
+  html[data-theme='dark'] .app-shell .desktop-dashboard .panel-head h2,
+  html[data-theme='dark'] .app-shell .desktop-dashboard .kpi-value,
+  html[data-theme='dark'] .app-shell .desktop-dashboard .today-job-head strong,
+  html[data-theme='dark'] .app-shell .desktop-dashboard .today-job-engineer,
+  html[data-theme='dark'] .app-shell .desktop-dashboard .today-job-window,
+  html[data-theme='dark'] .app-shell .desktop-dashboard .welcome-banner h2,
+  html[data-theme='dark'] .app-shell .desktop-dashboard .capacity-copy h3,
+  html[data-theme='dark'] .app-shell .desktop-dashboard .empty h3,
+  html[data-theme='dark'] .app-shell .desktop-dashboard .quick-actions strong,
+  html[data-theme='dark'] .app-shell .desktop-dashboard .intelligence-panel h2 {
+    color: var(--theme-ink);
+  }
+  html[data-theme='dark'] .app-shell .desktop-dashboard .panel-head {
+    background: var(--theme-raised);
+    border-bottom-color: var(--theme-line);
+  }
+  html[data-theme='dark'] .app-shell .desktop-dashboard .welcome-banner,
+  html[data-theme='dark'] .app-shell .desktop-dashboard .intelligence-panel {
+    background: var(--theme-info-soft);
+    border-color: var(--theme-line);
+  }
+  html[data-theme='dark'] .app-shell .desktop-dashboard > section.stock-clear {
+    background: linear-gradient(
+      180deg,
+      var(--theme-success-soft),
+      var(--theme-surface) 55%
+    ) !important;
+  }
+  html[data-theme='dark']
+    .app-shell
+    .desktop-dashboard
+    > section.stock-attention {
+    background: linear-gradient(
+      180deg,
+      var(--theme-warning-soft),
+      var(--theme-surface) 55%
+    ) !important;
+  }
+  html[data-theme='dark']
+    .app-shell
+    .desktop-dashboard
+    > section.stock-clear
+    > p,
+  html[data-theme='dark']
+    .app-shell
+    .desktop-dashboard
+    > section.stock-clear
+    > span {
+    color: var(--theme-success);
+  }
+  html[data-theme='dark']
+    .app-shell
+    .desktop-dashboard
+    > section.stock-attention
+    > p {
+    color: var(--theme-warning);
+  }
+  html[data-theme='dark'] .app-shell .desktop-dashboard .kpi-icon,
+  html[data-theme='dark'] .app-shell .desktop-dashboard .quick-icon,
+  html[data-theme='dark'] .app-shell .desktop-dashboard .capacity-copy > svg,
+  html[data-theme='dark'] .app-shell .desktop-dashboard .empty-icon {
+    background: var(--theme-info-soft);
+    color: var(--theme-link);
+  }
+  html[data-theme='dark'] .app-shell .desktop-dashboard .kpi-quiet {
+    background: var(--theme-bg) !important;
+  }
+  html[data-theme='dark'] .app-shell .desktop-dashboard .kpi-quiet .kpi-value {
+    color: var(--theme-muted);
+  }
+  html[data-theme='dark'] .app-shell .desktop-dashboard .today-jobs {
+    background: var(--theme-bg);
+  }
+  html[data-theme='dark'] .app-shell .desktop-dashboard .today-job,
+  html[data-theme='dark'] .app-shell .desktop-dashboard .quick-actions > a,
+  html[data-theme='dark'] .app-shell .desktop-dashboard .assistant-link {
+    background: var(--theme-raised);
+    border-color: var(--theme-line);
+  }
+  html[data-theme='dark'] .app-shell .desktop-dashboard .today-job-status {
+    background: var(--theme-surface);
+    color: var(--theme-muted);
+  }
+  html[data-theme='dark']
+    .app-shell
+    .desktop-dashboard
+    .today-job-status.status-completed {
+    background: var(--theme-success-soft);
+    color: var(--theme-success);
+  }
+  html[data-theme='dark']
+    .app-shell
+    .desktop-dashboard
+    .today-job-status.status-in-progress {
+    background: var(--theme-info-soft);
+    color: var(--theme-link);
+  }
+  html[data-theme='dark']
+    .app-shell
+    .desktop-dashboard
+    .today-job-status.status-unsuccessful {
+    background: var(--theme-warning-soft);
+    color: var(--theme-warning);
+  }
+  html[data-theme='dark'] .app-shell .desktop-dashboard .social-overview-stats {
+    background: var(--theme-raised);
+    border-bottom-color: var(--theme-line);
+  }
+  html[data-theme='dark']
+    .app-shell
+    .desktop-dashboard
+    .social-overview-stats
+    strong,
+  html[data-theme='dark'] .app-shell .desktop-dashboard .social-overview h3,
+  html[data-theme='dark']
+    .app-shell
+    .desktop-dashboard
+    .social-overview-post-title,
+  html[data-theme='dark']
+    .app-shell
+    .desktop-dashboard
+    .social-overview-actions
+    strong,
+  html[data-theme='dark']
+    .app-shell
+    .desktop-dashboard
+    .social-overview-account
+    dd {
+    color: var(--theme-ink);
+  }
+  html[data-theme='dark'] .app-shell .desktop-dashboard .social-overview-post a,
+  html[data-theme='dark']
+    .app-shell
+    .desktop-dashboard
+    .social-overview-actions
+    li
+    a,
+  html[data-theme='dark'] .app-shell .desktop-dashboard .social-overview-next {
+    background: var(--theme-raised);
+    border-color: var(--theme-line);
+  }
+  html[data-theme='dark']
+    .app-shell
+    .desktop-dashboard
+    .social-overview-actions
+    .social-action-comments
+    a,
+  html[data-theme='dark']
+    .app-shell
+    .desktop-dashboard
+    .social-overview-actions
+    .social-action-approval
+    a {
+    background: linear-gradient(
+      90deg,
+      var(--theme-warning-soft),
+      var(--theme-raised) 45%
+    );
+  }
+  html[data-theme='dark']
+    .app-shell
+    .desktop-dashboard
+    .social-overview-stats
+    .social-stat-attention
+    strong {
+    background: var(--theme-warning-soft);
+    color: var(--theme-warning);
+  }
+}

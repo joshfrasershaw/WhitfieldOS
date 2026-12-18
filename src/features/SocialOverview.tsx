@@ -110,7 +110,7 @@ export default function SocialOverview() {
             <Eye size={13} /> Post views, {summary.postCount} posts
           </span>
         </div>
-        <div>
+        <div className={awaiting > 0 ? 'social-stat-attention' : undefined}>
           <strong>{awaiting}</strong>
           <span>
             <CircleAlert size={13} /> Awaiting approval
@@ -140,7 +140,10 @@ export default function SocialOverview() {
             <ul className="social-overview-actions">
               {actions.map((action) =>
                 action.external ? (
-                  <li key={`${action.kind}-${action.href}`}>
+                  <li
+                    key={`${action.kind}-${action.href}`}
+                    className={'social-action-' + action.kind}
+                  >
                     <a href={action.href} target="_blank" rel="noreferrer">
                       <span>
                         <strong>{action.label}</strong>
@@ -150,7 +153,10 @@ export default function SocialOverview() {
                     </a>
                   </li>
                 ) : (
-                  <li key={`${action.kind}-${action.href}`}>
+                  <li
+                    key={`${action.kind}-${action.href}`}
+                    className={'social-action-' + action.kind}
+                  >
                     <Link to={action.href}>
                       <span>
                         <strong>{action.label}</strong>

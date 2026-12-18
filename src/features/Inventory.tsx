@@ -1723,7 +1723,17 @@ export function Discrepancies({
   }
   return (
     <section
-      className="inventory-panel inventory-form"
+      className={
+        'inventory-panel inventory-form' +
+        (compact
+          ? ' stock-panel ' +
+            (error || rows === null
+              ? 'stock-unknown'
+              : rows.length
+                ? 'stock-attention'
+                : 'stock-clear')
+          : '')
+      }
       aria-label="Stock discrepancies"
       style={{ margin: '12px 0', overflowWrap: 'anywhere', minWidth: 0 }}
     >

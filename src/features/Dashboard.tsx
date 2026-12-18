@@ -160,6 +160,14 @@ function ReorderPanel() {
   }, [])
   return (
     <section
+      className={
+        'stock-panel ' +
+        (failed || rows === null
+          ? 'stock-unknown'
+          : rows.length
+            ? 'stock-attention'
+            : 'stock-clear')
+      }
       aria-label="Stock to reorder"
       style={{
         background: 'var(--theme-surface, #fff)',
@@ -1012,12 +1020,19 @@ export default function Dashboard() {
                   ? '/revenue-performance?period=month'
                   : `/${k.to}`
               }
-              className="kpi"
+              className={
+                'kpi ' +
+                (liveStatus(k.title) === 'Source not connected'
+                  ? 'kpi-quiet'
+                  : 'kpi-live')
+              }
               key={k.title}
             >
               <div className="kpi-top">
                 <span>{k.title}</span>
-                <k.icon size={16} strokeWidth={1.6} />
+                <span className="kpi-icon" aria-hidden="true">
+                  <k.icon size={16} strokeWidth={1.8} />
+                </span>
               </div>
               <div className="kpi-value">
                 {liveValue(k.title)}
@@ -1046,15 +1061,26 @@ export default function Dashboard() {
                   const engineer =
                     data?.staff.find((s) => s.id === a.staffId)?.name ||
                     'Engineer unavailable'
+                  const tone = {
+                    '--w-engineer-tone': engineerTone(a.staffId, engineer),
+                  } as CSSProperties
                   if (!isJob(j)) {
                     return (
-                      <li className="today-job" key={a.id}>
+                      <li className="today-job" key={a.id} style={tone}>
                         <div className="today-job-main">
                           <strong>Job details pending</strong>
                         </div>
                         <div className="today-job-side">
-                          <span className="today-job-engineer">{engineer}</span>
-                          <span className="today-job-status">Scheduled</span>
+                          <span className="today-job-engineer">
+                            <span
+                              className="today-job-engineer-dot"
+                              aria-hidden="true"
+                            />
+                            {engineer}
+                          </span>
+                          <span className="today-job-status status-scheduled">
+                            Scheduled
+                          </span>
                         </div>
                       </li>
                     )
@@ -1063,7 +1089,14 @@ export default function Dashboard() {
                   const window =
                     parsed.window || `${timeLabel(a.start)}–${timeLabel(a.end)}`
                   return (
-                    <li className="today-job" key={a.id}>
+                    <li
+                      className={
+                        'today-job status-' +
+                        j.status.toLowerCase().replace(/[^a-z]+/g, '-')
+                      }
+                      key={a.id}
+                      style={tone}
+                    >
                       <div className="today-job-main">
                         <div className="today-job-head">
                           <span className="today-job-number">#{j.number}</span>
@@ -1086,8 +1119,21 @@ export default function Dashboard() {
                         )}
                       </div>
                       <div className="today-job-side">
-                        <span className="today-job-engineer">{engineer}</span>
-                        <span className="today-job-status">{j.status}</span>
+                        <span className="today-job-engineer">
+                          <span
+                            className="today-job-engineer-dot"
+                            aria-hidden="true"
+                          />
+                          {engineer}
+                        </span>
+                        <span
+                          className={
+                            'today-job-status status-' +
+                            j.status.toLowerCase().replace(/[^a-z]+/g, '-')
+                          }
+                        >
+                          {j.status}
+                        </span>
                       </div>
                     </li>
                   )

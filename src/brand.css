@@ -736,3 +736,415 @@ button:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Dashboard visual hierarchy: restrained Whitfield grey/blue so sections and
+   cards are distinguishable at a glance. Layout/content unchanged. */
+@media screen and (min-width: 801px) {
+  .app-shell .desktop-dashboard {
+    --dash-blue: #5e9aea;
+    --dash-blue-deep: #1d5fa8;
+    --dash-slate: #3f454b;
+    --dash-card-border: #d3dde3;
+    --dash-shadow:
+      0 1px 2px rgba(38, 52, 64, 0.06), 0 4px 14px rgba(38, 52, 64, 0.05);
+  }
+  /* Cards lift off the page */
+  .app-shell .desktop-dashboard .panel,
+  .app-shell .desktop-dashboard .kpi,
+  .app-shell .desktop-dashboard > section.stock-panel {
+    border: 1px solid var(--dash-card-border) !important;
+    border-radius: 10px !important;
+    box-shadow: var(--dash-shadow) !important;
+    background: #fff !important;
+  }
+  /* Section headings */
+  .app-shell .desktop-dashboard .section-label {
+    margin: 26px 0 12px;
+  }
+  .app-shell .desktop-dashboard .section-label h2 {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 16px;
+    font-weight: 750;
+    letter-spacing: -0.3px;
+    color: var(--dash-slate);
+  }
+  .app-shell .desktop-dashboard .section-label h2::before {
+    content: '';
+    width: 4px;
+    height: 18px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, var(--dash-blue), #0b6ff5);
+  }
+  .app-shell .desktop-dashboard .section-label > span {
+    font-size: 11.5px;
+    color: var(--color-muted);
+  }
+  .app-shell .desktop-dashboard .hollow-dot {
+    border-color: var(--dash-blue);
+    background: rgba(94, 154, 234, 0.25);
+  }
+  /* Panel titles above body text */
+  .app-shell .desktop-dashboard .panel-head {
+    padding: 15px 20px;
+    border-bottom: 1px solid #e3eaef;
+    background: linear-gradient(180deg, #fbfcfe, #f4f8fb);
+  }
+  .app-shell .desktop-dashboard .panel-head h2 {
+    font-size: 15.5px;
+    font-weight: 750;
+    letter-spacing: -0.2px;
+    color: var(--dash-slate);
+  }
+  .app-shell .desktop-dashboard .panel-head .eyebrow {
+    color: var(--dash-blue-deep);
+    font-weight: 700;
+  }
+  .app-shell .desktop-dashboard .text-link {
+    font-size: 12px;
+    font-weight: 650;
+  }
+  /* Welcome banner */
+  .app-shell .desktop-dashboard .welcome-banner {
+    background: linear-gradient(100deg, #eef4fb 0%, #f7fafc 55%, #eef1f3 100%);
+    border: 1px solid #cfdfec;
+    border-left: 4px solid var(--dash-blue);
+    border-radius: 10px;
+    box-shadow: var(--dash-shadow);
+    padding: 16px 20px;
+  }
+  .app-shell .desktop-dashboard .welcome-banner h2 {
+    font-size: 16px;
+    font-weight: 750;
+    color: var(--dash-slate);
+  }
+  .app-shell .desktop-dashboard .welcome-banner p {
+    font-size: 12.5px;
+  }
+  /* Stock panels: all-clear vs attention */
+  .app-shell .desktop-dashboard > section.stock-panel {
+    border-top: 3px solid #b9c6ce !important;
+    padding: 16px 18px !important;
+  }
+  .app-shell .desktop-dashboard > section.stock-clear {
+    border-top-color: #3d9970 !important;
+    background: linear-gradient(180deg, #f2f9f5, #fff 55%) !important;
+  }
+  .app-shell .desktop-dashboard > section.stock-attention {
+    border-top-color: #d99a26 !important;
+    background: linear-gradient(180deg, #fdf6e9, #fff 55%) !important;
+  }
+  .app-shell .desktop-dashboard > section.stock-panel h2 {
+    font-size: 15.5px !important;
+    font-weight: 750;
+    color: var(--dash-slate);
+  }
+  .app-shell .desktop-dashboard > section.stock-clear > p,
+  .app-shell .desktop-dashboard > section.stock-clear > span {
+    color: #1e6b47;
+    font-weight: 650;
+    font-size: 13px;
+  }
+  .app-shell .desktop-dashboard > section.stock-attention > p {
+    color: #8a5c00;
+  }
+  /* KPI cards */
+  .app-shell .desktop-dashboard .kpi {
+    padding: 15px 16px 14px;
+    border-top: 3px solid var(--dash-blue) !important;
+    transition:
+      box-shadow 0.15s,
+      border-color 0.15s,
+      transform 0.15s;
+  }
+  .app-shell .desktop-dashboard .kpi:hover {
+    border-color: #a9c6e4 !important;
+    box-shadow:
+      0 2px 4px rgba(38, 52, 64, 0.07),
+      0 8px 20px rgba(38, 52, 64, 0.08) !important;
+    transform: translateY(-1px);
+  }
+  .app-shell .desktop-dashboard .kpi-top > span:first-child {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: #6b7680;
+    line-height: 1.45;
+  }
+  .app-shell .desktop-dashboard .kpi-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: rgba(94, 154, 234, 0.14);
+    color: var(--dash-blue-deep);
+    flex-shrink: 0;
+  }
+  .app-shell .desktop-dashboard .kpi-value {
+    font-size: clamp(28px, 2.3vw, 34px);
+    font-weight: 780;
+    color: var(--dash-slate);
+  }
+  .app-shell .desktop-dashboard .kpi[href^='/revenue-performance'] {
+    border-top-color: #0b6ff5 !important;
+  }
+  .app-shell .desktop-dashboard .kpi[href^='/revenue-performance'] .kpi-value {
+    color: var(--dash-blue-deep);
+  }
+  .app-shell .desktop-dashboard .kpi-value > span {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #7c8791;
+  }
+  .app-shell .desktop-dashboard .kpi > p {
+    font-size: 11px;
+    color: #7c8791;
+  }
+  .app-shell .desktop-dashboard .kpi-quiet {
+    border-top-color: #c3ccd2 !important;
+    border-style: dashed !important;
+    background: #fafbfc !important;
+    box-shadow: none !important;
+  }
+  .app-shell .desktop-dashboard .kpi-quiet .kpi-icon {
+    background: #eceff1;
+    color: #8a949c;
+  }
+  .app-shell .desktop-dashboard .kpi-quiet .kpi-value {
+    color: #a7b0b7;
+    font-weight: 600;
+  }
+  .app-shell .desktop-dashboard .kpi-quiet .kpi-top > span:first-child,
+  .app-shell .desktop-dashboard .kpi-quiet > p {
+    color: #98a2aa;
+  }
+  /* Today's Jobs cards */
+  .app-shell .desktop-dashboard .today-jobs {
+    padding: 16px 20px;
+    gap: 12px;
+    background: #f7f9fb;
+  }
+  .app-shell .desktop-dashboard .today-job {
+    background: #fff;
+    border: 1px solid #dde5ea;
+    border-left: 4px solid var(--w-engineer-tone, #8a949c);
+    border-radius: 9px;
+    padding: 13px 16px;
+    box-shadow: 0 1px 3px rgba(38, 52, 64, 0.05);
+  }
+  .app-shell .desktop-dashboard .today-job-head strong {
+    font-size: 14.5px;
+    font-weight: 720;
+    color: var(--dash-slate);
+  }
+  .app-shell .desktop-dashboard .today-job-number {
+    background: #52575c;
+    font-size: 11px;
+    padding: 3px 9px;
+  }
+  .app-shell .desktop-dashboard .today-job-notes {
+    font-size: 12.5px;
+    color: #5d6871;
+  }
+  .app-shell .desktop-dashboard .today-job-area {
+    font-size: 12px;
+    font-weight: 600;
+    color: #84909a;
+  }
+  .app-shell .desktop-dashboard .today-job-window {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--dash-slate);
+  }
+  .app-shell .desktop-dashboard .today-job-price {
+    font-size: 12.5px;
+    font-weight: 650;
+    color: var(--dash-blue-deep);
+  }
+  .app-shell .desktop-dashboard .today-job-engineer {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--dash-slate);
+  }
+  .app-shell .desktop-dashboard .today-job-engineer-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--w-engineer-tone, #8a949c);
+    flex-shrink: 0;
+  }
+  .app-shell .desktop-dashboard .today-job-status {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 10px;
+    color: #4c5862;
+    background: #eceff1;
+  }
+  .app-shell .desktop-dashboard .today-job-status.status-completed {
+    color: #1e6b47;
+    background: #e0f1e7;
+  }
+  .app-shell .desktop-dashboard .today-job-status.status-in-progress {
+    color: var(--dash-blue-deep);
+    background: rgba(94, 154, 234, 0.18);
+  }
+  .app-shell .desktop-dashboard .today-job-status.status-unsuccessful {
+    color: #8a5c00;
+    background: #fbeecd;
+  }
+  /* Placeholder / commercial panels */
+  .app-shell .desktop-dashboard .capacity-copy > svg {
+    width: 38px;
+    height: 38px;
+    padding: 9px;
+    border-radius: 9px;
+    background: rgba(94, 154, 234, 0.14);
+    color: var(--dash-blue-deep);
+  }
+  .app-shell .desktop-dashboard .capacity-copy h3 {
+    font-size: 14px;
+    font-weight: 720;
+    color: var(--dash-slate);
+  }
+  .app-shell .desktop-dashboard .capacity-copy p {
+    font-size: 12px;
+    color: #6b7680;
+  }
+  .app-shell .desktop-dashboard .chart-today {
+    background: rgba(94, 154, 234, 0.18);
+    color: var(--dash-blue-deep);
+    font-weight: 700;
+    border-radius: 4px;
+    font-size: 9px;
+  }
+  .app-shell .desktop-dashboard .commercial-grid .panel-head h2 {
+    font-size: 14px;
+  }
+  .app-shell .desktop-dashboard .mini-pipeline > div {
+    font-size: 10.5px;
+    font-weight: 650;
+    color: #6b7680;
+  }
+  .app-shell .desktop-dashboard .stage-line {
+    height: 4px;
+    border-radius: 2px;
+    background: #b9d2f2;
+  }
+  .app-shell .desktop-dashboard .stage-1 {
+    background: #7fb0e8 !important;
+  }
+  .app-shell .desktop-dashboard .stage-2 {
+    background: #4a86c8 !important;
+  }
+  .app-shell .desktop-dashboard .stage-3 {
+    background: #0b6ff5 !important;
+  }
+  .app-shell .desktop-dashboard .mini-pipeline strong {
+    color: #a7b0b7;
+    font-weight: 650;
+  }
+  .app-shell .desktop-dashboard .inline-empty,
+  .app-shell .desktop-dashboard .chart-overlay {
+    font-size: 11.5px;
+    color: #7c8791;
+  }
+  .app-shell .desktop-dashboard .chart-overlay svg {
+    color: var(--dash-blue);
+  }
+  .app-shell .desktop-dashboard .channel-labels {
+    font-size: 10px;
+    font-weight: 600;
+    color: #7c8791;
+  }
+  .app-shell .desktop-dashboard .empty-icon {
+    width: 46px;
+    height: 46px;
+    background: rgba(94, 154, 234, 0.13);
+    border-color: rgba(94, 154, 234, 0.3);
+    color: var(--dash-blue-deep);
+  }
+  .app-shell .desktop-dashboard .empty h3 {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--dash-slate);
+  }
+  .app-shell .desktop-dashboard .empty p {
+    font-size: 11.5px;
+    color: #7c8791;
+  }
+  /* Quick Actions */
+  .app-shell .desktop-dashboard .quick-actions {
+    padding: 16px 18px;
+    gap: 11px;
+  }
+  .app-shell .desktop-dashboard .quick-actions > a {
+    border: 1px solid #dde5ea;
+    border-radius: 9px;
+    padding: 14px 12px;
+    background: #fff;
+    transition:
+      border-color 0.15s,
+      background 0.15s,
+      box-shadow 0.15s,
+      transform 0.15s;
+  }
+  .app-shell .desktop-dashboard .quick-actions > a:hover {
+    background: #f2f7fd;
+    border-color: #a9c6e4;
+    box-shadow: 0 4px 12px rgba(38, 52, 64, 0.07);
+    transform: translateY(-1px);
+  }
+  .app-shell .desktop-dashboard .quick-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: rgba(94, 154, 234, 0.14);
+    color: var(--dash-blue-deep);
+    flex-shrink: 0;
+    padding-top: 0;
+  }
+  .app-shell .desktop-dashboard .quick-actions strong {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--dash-slate);
+  }
+  .app-shell .desktop-dashboard .quick-actions small {
+    font-size: 10.5px;
+    color: #7c8791;
+  }
+  /* Ask WhitfieldOS */
+  .app-shell .desktop-dashboard .intelligence-panel {
+    background: linear-gradient(120deg, #e9f1fa, #f4f7f9 60%, #eceff1);
+    border: 1px solid #cfdfec;
+    border-radius: 10px;
+    box-shadow: var(--dash-shadow);
+  }
+  .app-shell .desktop-dashboard .intelligence-heading > span:first-child {
+    color: var(--dash-blue-deep);
+    font-size: 10px;
+  }
+  .app-shell .desktop-dashboard .intelligence-panel h2 {
+    font-size: 19px;
+    font-weight: 750;
+    color: var(--dash-slate);
+  }
+  .app-shell .desktop-dashboard .intelligence-panel p {
+    font-size: 12px;
+    color: #5d6871;
+  }
+  .app-shell .desktop-dashboard .assistant-link {
+    border-radius: 8px;
+    font-size: 12px;
+    box-shadow: 0 1px 3px rgba(38, 52, 64, 0.06);
+  }
+}
