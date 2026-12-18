@@ -46,6 +46,16 @@ If Chromium is already installed, use `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/
 - Global page search (button or Ctrl/Cmd+K), notification/profile dialogs, keyboard navigation, focus treatment, a skip link, not-found page and render error boundary.
 - Cloudflare Workers static-asset configuration, Pages compatibility and CI validation.
 
+## Social media scheduler
+
+The Social Media tab holds the Facebook posting schedule (Instagram cross-posts follow once connected): calendar and list views, photos and captions, and four statuses — awaiting approval, needs content, scheduled and posted. Posts can be added, edited and removed in the tab.
+
+Approved post templates (Google/Checkatrade review, boiler servicing, meet the team, join the team, Worcester 4000, family-run/local, Christmas emergency cover, New Year tip) live in `src/lib/socialTemplates.ts`. Staff drag a template onto a calendar day, or use its Add button, and the new post opens in the editor with image and caption already loaded, awaiting approval at 07:30 weekdays / 09:00 weekends. Review templates carry the standard reviews caption; the reviewer graphic is swapped per review with the editor's photo picker. Post images are embedded as base64 data URIs in the generated `src/lib/socialImageData.ts`, so the scheduler ships entirely as text and needs no binary assets deployed; the Social Media tab is lazy-loaded so the image data only downloads when the tab is opened. The image originals live locally in `public/social/` (gitignored). To add a newly approved template: put its image in `public/social/`, run `node scripts/social-image-data.mjs` to regenerate the embedded copy, register it in `socialImages` in `src/lib/socialImages.ts`, add any new agreed caption there (exported via `socialCaptions`), then add one entry to `socialTemplates` — the template tests check the image exists, the caption is present, and no heat-pump content is included.
+
+The Dashboard carries a Social Media overview (followers, recent and top post performance, next scheduled post, and actions needed such as comments to check and posts awaiting approval) fed by `src/lib/socialInsights.ts` — currently a snapshot of Facebook insights from 18 December 2026, clearly labelled as such, behind the same repository pattern so live data can replace it at the D1/API step.
+
+Edits currently persist in the browser's localStorage, seeded from the schedule in `src/lib/socialSchedule.ts`, so they are not shared between devices or people and do not change posts already scheduled on Facebook/Instagram. The UI accesses data only through `src/lib/socialScheduleRepository.ts`; replacing that localStorage implementation with a Cloudflare D1-backed Worker API is the planned route to a shared source of truth, without UI changes.
+
 ## Architecture
 
 ```text

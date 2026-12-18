@@ -1,4 +1,4 @@
-import { StrictMode, Component } from 'react'
+import { StrictMode, Component, lazy, Suspense } from 'react'
 import type { ReactNode, ErrorInfo } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
@@ -24,6 +24,9 @@ import Workspace from './features/Workspace'
 import Inventory from './features/Inventory'
 import Dispatch from './features/Dispatch'
 import RevenuePerformance from './features/RevenuePerformance'
+// Lazy so the scheduler's embedded post images split into their own
+// chunk and only load when the Social Media tab is opened.
+const SocialMedia = lazy(() => import('./features/SocialMedia'))
 import { modules } from './config/navigation'
 import './styles.css'
 import './feature-styles.css'
@@ -103,6 +106,16 @@ createRoot(document.getElementById('root')!).render(
                       <Dispatch />
                     ) : m.id === 'revenue-performance' ? (
                       <RevenuePerformance />
+                    ) : m.id === 'social' ? (
+                      <Suspense
+                        fallback={
+                          <section className="panel">
+                            <p>Loading social media scheduler…</p>
+                          </section>
+                        }
+                      >
+                        <SocialMedia />
+                      </Suspense>
                     ) : (
                       <Workspace key={m.id} module={m} />
                     )
