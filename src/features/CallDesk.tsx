@@ -219,7 +219,7 @@ export default function CallDesk() {
               information.
             </p>
           </Panel>
-          <Panel title="Future: who is calling?">
+          <Panel title="Future: who is calling?" className="panel-quiet">
             <div className="tool-explainer">
               <p>
                 <PhoneIncoming size={16} />{' '}

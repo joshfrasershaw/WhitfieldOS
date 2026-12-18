@@ -1663,3 +1663,132 @@
     color: var(--theme-warning);
   }
 }
+
+/* Shared design system dark parity (18 Dec) */
+@media screen {
+  html[data-theme='dark'] .app-shell .workspace .panel,
+  html[data-theme='dark'] .app-shell .workspace .summary-card,
+  html[data-theme='dark'] .app-shell .workspace .integration-card,
+  html[data-theme='dark'] .app-shell .workspace .document-folders,
+  html[data-theme='dark'] .social-template-card,
+  html[data-theme='dark'] .social-view-toggle,
+  html[data-theme='dark'] .social-summary > span,
+  html[data-theme='dark'] .marketing-stat,
+  html[data-theme='dark'] .inventory-cards button,
+  html[data-theme='dark'] .inventory-panel {
+    background: var(--theme-surface);
+    border-color: var(--theme-line);
+    color: var(--theme-ink);
+  }
+  html[data-theme='dark'] .app-shell .workspace .panel-head {
+    background: linear-gradient(var(--theme-raised), var(--theme-surface));
+    border-bottom-color: var(--theme-line);
+  }
+  html[data-theme='dark'] .app-shell .workspace .panel-head h2,
+  html[data-theme='dark'] .app-shell .workspace .section-label h2,
+  html[data-theme='dark'] .app-shell .workspace .page-heading h1,
+  html[data-theme='dark'] .app-shell .workspace .empty h3,
+  html[data-theme='dark'] .app-shell .workspace .integration-card h2,
+  html[data-theme='dark'] .app-shell .workspace .workspace-intro h2,
+  html[data-theme='dark'] .app-shell .workspace .assistant-workspace h2,
+  html[data-theme='dark'] .app-shell .workspace .summary-card strong,
+  html[data-theme='dark'] .social-group > h2,
+  html[data-theme='dark'] .social-templates-head h2,
+  html[data-theme='dark'] .marketing-stat-value,
+  html[data-theme='dark'] .inventory-cards strong,
+  html[data-theme='dark'] .inventory-header h1,
+  html[data-theme='dark'] .wos-kpis strong,
+  html[data-theme='dark'] .wos-engineer strong,
+  html[data-theme='dark'] .wos-live-booked strong {
+    color: var(--theme-ink);
+  }
+  html[data-theme='dark'] .app-shell .workspace .panel-quiet,
+  html[data-theme='dark'] .app-shell .workspace .prompt-grid > div {
+    background: var(--theme-bg);
+    border-color: var(--theme-line);
+  }
+  html[data-theme='dark'] .app-shell .workspace .empty-icon {
+    background: var(--theme-info-soft);
+    border-color: var(--theme-line);
+    color: var(--theme-link);
+  }
+  html[data-theme='dark'] .app-shell .workspace .connection-note,
+  html[data-theme='dark'] .app-shell .workspace th {
+    background: var(--theme-raised);
+    border-color: var(--theme-line);
+    color: var(--theme-muted);
+  }
+  html[data-theme='dark'] .app-shell .workspace td {
+    border-bottom-color: var(--theme-line);
+  }
+  html[data-theme='dark'] .app-shell .workspace tbody tr:hover {
+    background: var(--theme-raised);
+  }
+  html[data-theme='dark'] .app-shell .workspace .button.secondary,
+  html[data-theme='dark'] .social-view-toggle button {
+    background: var(--theme-surface);
+    color: var(--theme-ink);
+    border-color: var(--theme-line);
+  }
+  html[data-theme='dark'] .app-shell .workspace .placeholder-chips span,
+  html[data-theme='dark'] .app-shell .workspace .connection-badge,
+  html[data-theme='dark'] .app-shell .workspace .status-pill,
+  html[data-theme='dark'] .social-badge-grey {
+    background: var(--theme-raised);
+    border-color: var(--theme-line);
+    color: var(--theme-muted);
+  }
+  html[data-theme='dark'] .app-shell .workspace .status-pill.is-good,
+  html[data-theme='dark'] .social-status-posted {
+    background: var(--theme-success-soft);
+    color: var(--theme-success);
+  }
+  html[data-theme='dark'] .app-shell .workspace .status-pill.is-info,
+  html[data-theme='dark'] .social-badge {
+    background: var(--theme-info-soft);
+    color: var(--theme-link);
+  }
+  html[data-theme='dark'] .app-shell .workspace .status-pill.is-attention,
+  html[data-theme='dark'] .social-status-ready,
+  html[data-theme='dark'] .social-status-needs-content,
+  html[data-theme='dark'] .wos-warning {
+    background: var(--theme-warning-soft);
+    color: var(--theme-warning);
+    border-color: var(--theme-warning-line);
+  }
+  html[data-theme='dark'] .app-shell .workspace .status-pill.is-error {
+    background: var(--theme-danger-soft);
+    color: var(--theme-danger);
+  }
+  html[data-theme='dark'] .app-shell .workspace .foundation-notice,
+  html[data-theme='dark'] .wos-live-booked {
+    background: var(--theme-info-soft);
+    color: var(--theme-ink);
+  }
+  html[data-theme='dark'] .app-shell .breadcrumb-page {
+    color: var(--theme-ink);
+  }
+  html[data-theme='dark'] .wos-comparison-card,
+  html[data-theme='dark'] .wos-kpis > div {
+    background: var(--theme-surface);
+    border-color: var(--theme-line);
+  }
+  html[data-theme='dark'] .wos-control[aria-pressed='true'],
+  html[data-theme='dark'] .wos-tabs button[aria-pressed='true'] {
+    background: var(--theme-info-soft);
+    border-color: var(--theme-link);
+    color: var(--theme-link);
+  }
+  html[data-theme='dark'] .triage-options > button[aria-pressed='true'] {
+    background: var(--theme-action-fill);
+    color: #fff;
+    border-color: var(--theme-action-fill);
+  }
+  html[data-theme='dark'] .inventory-primary,
+  html[data-theme='dark'] .inventory-toolbar .inventory-primary,
+  html[data-theme='dark'] .inventory-actions [aria-pressed='true'] {
+    background: var(--theme-action-fill);
+    border-color: var(--theme-action-fill);
+    color: #fff;
+  }
+}

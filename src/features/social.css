@@ -341,3 +341,50 @@
   outline: 2px dashed #5e9aea;
   outline-offset: -4px;
 }
+
+/* Status semantics aligned with the rest of WhitfieldOS (18 Dec):
+   amber = needs attention, blue = scheduled, green = posted. */
+.social-badge {
+  background: #eaf2fd;
+  color: #1d5fa8;
+}
+.social-badge-grey {
+  background: #eef1f2;
+  color: #52575c;
+}
+.social-status-ready {
+  background: #fdf0d5;
+  color: #8a5a00;
+}
+.social-status-needs-content {
+  background: #fdf0d5;
+  color: #8a5a00;
+  border: 1px solid #e0a100;
+}
+.social-status-scheduled {
+  background: #0b6ff5;
+  color: #fff;
+}
+.social-status-posted {
+  background: #e4f2e9;
+  color: #1e6b47;
+}
+.social-summary > span {
+  background: #fff;
+  border: 1px solid #dbe2e4;
+  border-radius: 10px;
+  padding: 10px 14px;
+  box-shadow: 0 1px 2px rgba(38, 52, 64, 0.06);
+}
+.social-group > h2,
+.social-templates-head h2 {
+  border-left: 4px solid #5e9aea;
+  padding-left: 10px;
+  color: #3f454b;
+}
+.social-calendar {
+  overflow-x: auto;
+}
+.social-calendar-grid {
+  min-width: 770px;
+}

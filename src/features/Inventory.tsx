@@ -1107,7 +1107,7 @@ export default function Inventory() {
                 <p>
                   Min / max: {product.min_stock} / {product.max_stock}
                   {product.quantity < product.min_stock && (
-                    <strong style={{ color: 'var(--theme-danger, #a52b21)' }}>
+                    <strong style={{ color: 'var(--theme-warning, #8a5a00)' }}>
                       {' '}
                       · Order {product.max_stock - product.quantity}
                     </strong>
@@ -1536,7 +1536,7 @@ export default function Inventory() {
                           p.max_stock != null &&
                           p.quantity < p.min_stock ? (
                             <strong
-                              style={{ color: 'var(--theme-danger, #a52b21)' }}
+                              style={{ color: 'var(--theme-warning, #8a5a00)' }}
                             >
                               {p.max_stock - p.quantity}
                             </strong>

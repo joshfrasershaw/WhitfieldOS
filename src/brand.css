@@ -1148,3 +1148,494 @@ button:focus-visible {
     box-shadow: 0 1px 3px rgba(38, 52, 64, 0.06);
   }
 }
+
+/* ===== WhitfieldOS shared design system (all tabs, 18 Dec 2026) =====
+   Generalises the Dashboard hierarchy/colour pass to every page:
+   slate #52575C + blue #5E9AEA/#0B6FF5, padded separated cards,
+   status semantics green/blue/amber/grey, red for errors only. */
+:root {
+  --w-slate: #52575c;
+  --w-slate-ink: #3f454b;
+  --w-blue: #5e9aea;
+  --w-blue-deep: #0b6ff5;
+  --w-action: #1d5fa8;
+  --w-success: #1e6b47;
+  --w-success-soft: #e4f2e9;
+  --w-warning: #8a5a00;
+  --w-warning-soft: #fdf0d5;
+  --w-danger: #b52e35;
+  --w-danger-soft: #fbe8e7;
+  --w-info-soft: #eaf2fd;
+  --w-card-shadow:
+    0 1px 2px rgba(38, 52, 64, 0.06), 0 4px 14px rgba(38, 52, 64, 0.05);
+}
+.app-shell .workspace .panel {
+  border: 1px solid #dbe2e4;
+  border-radius: 10px;
+  box-shadow: var(--w-card-shadow);
+}
+.app-shell .workspace .panel-head {
+  padding: 15px 20px;
+  background: linear-gradient(#fbfcfe, #f4f8fb);
+  border-bottom: 1px solid #e3eaef;
+}
+.app-shell .workspace .panel-head h2 {
+  font-size: 15.5px;
+  font-weight: 750;
+  color: var(--w-slate-ink);
+  letter-spacing: -0.2px;
+}
+.app-shell .workspace .panel-head .eyebrow {
+  font-size: 10px;
+  color: var(--w-action);
+}
+.app-shell .workspace .panel-body {
+  padding: 18px 20px;
+}
+.app-shell .workspace .panel-quiet {
+  border-style: dashed;
+  background: #fafbfc;
+  box-shadow: none;
+}
+.app-shell .workspace .section-label h2 {
+  font-size: 16px;
+  font-weight: 750;
+  color: var(--w-slate-ink);
+  border-left: 4px solid var(--w-blue);
+  padding-left: 10px;
+}
+.app-shell .workspace .page-heading h1 {
+  color: var(--w-slate-ink);
+}
+.app-shell .workspace .page-description {
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.app-shell .workspace .text-link {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--w-action);
+  min-height: 32px;
+  align-items: center;
+}
+/* Buttons: primary blue, secondary outline, disabled visibly disabled */
+.app-shell .workspace .button {
+  min-height: 40px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  background: var(--w-blue-deep);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.app-shell .workspace .button:hover {
+  background: #095fd2;
+}
+.app-shell .workspace .button.secondary {
+  background: #fff;
+  color: var(--w-slate-ink);
+  border: 1px solid #ccd6db;
+}
+.app-shell .workspace .button.secondary:hover {
+  background: #f0f5f8;
+  border-color: var(--w-blue);
+  color: var(--w-action);
+}
+.app-shell .workspace .button:disabled {
+  background: #c3ccd2;
+  color: #fff;
+  cursor: not-allowed;
+}
+.app-shell .workspace .button.danger {
+  background: var(--w-danger);
+}
+/* Inputs */
+.app-shell .workspace input,
+.app-shell .workspace select,
+.app-shell .workspace textarea {
+  font: inherit;
+}
+.app-shell .workspace .filter-input,
+.app-shell .workspace .select-label select,
+.app-shell .workspace .search-input {
+  min-height: 40px;
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+.app-shell .workspace .filter-input:focus-within,
+.app-shell .workspace .tool-fields input:focus,
+.app-shell .workspace .tool-fields select:focus,
+.app-shell .workspace .tool-fields textarea:focus,
+.app-shell .workspace .inventory-form input:focus,
+.app-shell .workspace .triage-question input:focus {
+  border-color: var(--w-blue);
+  box-shadow: 0 0 0 3px rgba(94, 154, 234, 0.25);
+  outline: none;
+}
+.app-shell .workspace .table-scroll:focus-visible,
+.app-shell .workspace .pipeline-board:focus-visible {
+  outline: 3px solid rgba(11, 111, 245, 0.55);
+  outline-offset: 2px;
+}
+/* Tables: readable heads, padded separated rows, wrap instead of clip */
+.app-shell .workspace table {
+  white-space: normal;
+}
+.app-shell .workspace th {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--w-slate);
+  background: #f4f8fb;
+  padding: 11px 16px;
+  border-bottom: 1px solid #e3eaef;
+}
+.app-shell .workspace td {
+  font-size: 13px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #edf1f3;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.app-shell .workspace tbody tr:hover {
+  background: #f7fafc;
+}
+/* Empty / not-connected: designed, calm, one clear next step */
+.app-shell .workspace .empty {
+  min-height: 170px;
+  padding: 30px 24px;
+}
+.app-shell .workspace .empty.compact {
+  min-height: 140px;
+}
+.app-shell .workspace .empty-icon {
+  width: 46px;
+  height: 46px;
+  background: var(--w-info-soft);
+  border-color: #cfe1f7;
+  color: var(--w-action);
+}
+.app-shell .workspace .empty h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--w-slate-ink);
+}
+.app-shell .workspace .empty p {
+  font-size: 12px;
+  line-height: 1.6;
+  max-width: 440px;
+}
+.app-shell .workspace .empty-action {
+  margin-top: 14px;
+}
+.app-shell .workspace .connection-note {
+  font-size: 11.5px;
+  padding: 10px 20px;
+  background: #f4f8fb;
+  border-top: 1px solid #e3eaef;
+  color: var(--w-slate);
+}
+.app-shell .workspace .foundation-notice {
+  font-size: 12px;
+  border-left: 3px solid var(--w-blue);
+  background: #f2f7fd;
+  padding: 10px 14px;
+  border-radius: 0 8px 8px 0;
+}
+.app-shell .workspace .foundation-notice > span:nth-child(2) {
+  white-space: normal;
+  font-weight: 700;
+  color: var(--w-slate-ink);
+}
+.app-shell .workspace .connection-badge {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--w-slate);
+  background: #eef1f2;
+  border: 1px solid #dde3e5;
+  border-radius: 999px;
+  padding: 3px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Status pills: green done, blue in progress, amber attention, grey idle */
+.app-shell .workspace .status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 3px 10px;
+  background: #eef1f2;
+  color: var(--w-slate);
+}
+.app-shell .workspace .status-pill.is-good {
+  background: var(--w-success-soft);
+  color: var(--w-success);
+}
+.app-shell .workspace .status-pill.is-info {
+  background: var(--w-info-soft);
+  color: var(--w-action);
+}
+.app-shell .workspace .status-pill.is-attention {
+  background: var(--w-warning-soft);
+  color: var(--w-warning);
+}
+.app-shell .workspace .status-pill.is-error {
+  background: var(--w-danger-soft);
+  color: var(--w-danger);
+}
+/* Intentional placeholder pages */
+.app-shell .workspace .placeholder-empty {
+  padding: 26px 24px 22px;
+}
+.app-shell .workspace .placeholder-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 16px;
+}
+.app-shell .workspace .placeholder-chips span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--w-slate);
+  background: #f0f3f4;
+  border: 1px solid #dde3e5;
+  border-radius: 999px;
+  padding: 4px 11px;
+}
+.app-shell .workspace .placeholder-needs {
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--w-slate);
+}
+.app-shell .workspace .placeholder-needs strong {
+  color: var(--w-slate-ink);
+}
+/* Generic workspace types */
+.app-shell .workspace .summary-card {
+  padding: 18px 20px;
+  border-top: 3px solid var(--w-blue);
+}
+.app-shell .workspace .summary-card h2 {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--w-slate);
+}
+.app-shell .workspace .summary-card strong {
+  color: var(--w-slate-ink);
+  font-variant-numeric: tabular-nums;
+}
+.app-shell .workspace .summary-card > span {
+  font-size: 11.5px;
+}
+.app-shell .workspace .pipeline-column {
+  min-height: 0;
+  padding: 14px;
+  border-radius: 10px;
+}
+.app-shell .workspace .pipeline-column h2 {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--w-slate-ink);
+}
+.app-shell .workspace .pipeline-placeholder {
+  padding: 18px 10px;
+  font-size: 12px;
+}
+.app-shell .workspace .stage-0 {
+  background: #9aa3a8;
+}
+.app-shell .workspace .stage-1 {
+  background: var(--w-blue);
+}
+.app-shell .workspace .stage-2 {
+  background: var(--w-blue-deep);
+}
+.app-shell .workspace .stage-3 {
+  background: #2e9e62;
+}
+.app-shell .workspace .board-toolbar,
+.app-shell .workspace .table-toolbar {
+  font-size: 12px;
+  padding: 12px 16px;
+}
+.app-shell .workspace .diary-day strong {
+  color: var(--w-slate-ink);
+}
+.app-shell .workspace .diary-day.is-today {
+  background: rgba(94, 154, 234, 0.12);
+}
+.app-shell .workspace .diary-slots span {
+  font-size: 10.5px;
+}
+.app-shell .workspace .workspace-tabs button {
+  font-size: 12.5px;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 9px 14px;
+}
+.app-shell .workspace .workspace-tabs button[aria-selected='true'] {
+  color: var(--w-action);
+  border-bottom: 3px solid var(--w-blue-deep);
+}
+.app-shell .workspace .document-folders {
+  background: #fff;
+  border: 1px solid #dbe2e4;
+  border-radius: 10px;
+  box-shadow: var(--w-card-shadow);
+  padding: 10px;
+}
+.app-shell .workspace .document-folders button {
+  font-size: 12.5px;
+  font-weight: 600;
+  min-height: 42px;
+  border-radius: 8px;
+  padding: 10px 12px;
+  width: 100%;
+}
+.app-shell .workspace .document-folders button.selected {
+  background: var(--w-info-soft);
+  color: var(--w-action);
+}
+.app-shell .workspace .settings-body {
+  padding: 18px 20px;
+}
+.app-shell .workspace .settings-body h3 {
+  font-size: 14px;
+  color: var(--w-slate-ink);
+  margin: 10px 0 6px;
+}
+.app-shell .workspace .settings-body p {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--w-slate);
+}
+.app-shell .workspace .integration-card {
+  padding: 20px;
+  border-top: 3px solid #c9d4d9;
+}
+.app-shell .workspace .integration-card.is-live {
+  border-top-color: #2e9e62;
+}
+.app-shell .workspace .integration-card h2 {
+  font-size: 16px;
+  font-weight: 750;
+  color: var(--w-slate-ink);
+}
+.app-shell .workspace .integration-card > p:not(.eyebrow) {
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.app-shell .workspace .integration-meta {
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--w-slate);
+  margin: 12px 0 4px;
+}
+.app-shell .workspace .integration-unlocks {
+  margin-top: 14px;
+  font-size: 12px;
+}
+.app-shell .workspace .workspace-intro h2 {
+  font-size: 17px;
+  font-weight: 750;
+  color: var(--w-slate-ink);
+}
+.app-shell .workspace .workspace-intro p {
+  font-size: 12.5px;
+}
+.app-shell .workspace .assistant-workspace {
+  padding: 36px 28px;
+}
+.app-shell .workspace .assistant-workspace h2 {
+  font-size: 20px;
+  font-weight: 750;
+  color: var(--w-slate-ink);
+}
+.app-shell .workspace .prompt-grid > div {
+  border: 1px solid #dde3e5;
+  border-radius: 10px;
+  padding: 14px 16px;
+  font-size: 12.5px;
+  background: #fafbfc;
+}
+/* Tool pages (Call Desk, Warranty, Route Planner): padded panel bodies */
+.app-shell .workspace .tool-grid .panel {
+  padding: 0 18px 18px;
+}
+.app-shell .workspace .tool-grid .panel-head {
+  margin: 0 -18px 8px;
+}
+.app-shell .workspace .warranty-card {
+  padding: 20px;
+  border-top: 3px solid var(--w-blue);
+}
+.app-shell .workspace .warranty-card h2 {
+  color: var(--w-slate-ink);
+}
+@media (max-width: 1100px) {
+  .app-shell .workspace .tool-grid {
+    grid-template-columns: 1fr;
+  }
+  .app-shell .workspace .summary-grid,
+  .app-shell .workspace .settings-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .app-shell .workspace .summary-grid,
+  .app-shell .workspace .settings-grid {
+    grid-template-columns: 1fr;
+  }
+  .app-shell .workspace .panel-head {
+    padding: 13px 16px;
+  }
+  .app-shell .workspace .panel-body {
+    padding: 16px;
+  }
+}
+.app-shell .workspace .pipeline-board {
+  grid-template-columns: repeat(var(--pipeline-columns, 4), minmax(180px, 1fr));
+}
+.app-shell .workspace .wordpress-shortcut {
+  padding: 18px 20px;
+}
+.app-shell .workspace .sm8-result small {
+  overflow-wrap: anywhere;
+}
+/* Shell hierarchy: legible nav, clear active state */
+.app-shell .sidebar {
+  background: #52575c;
+}
+.app-shell .nav-item {
+  font-size: 12.5px;
+  min-height: 38px;
+  border-radius: 7px;
+}
+.app-shell .nav-item.active {
+  background: #41484d;
+  box-shadow: inset 3px 0 #5e9aea;
+  font-weight: 650;
+}
+.app-shell .nav-category {
+  font-size: 10px;
+}
+.app-shell .breadcrumb {
+  font-size: 12.5px;
+}
+.app-shell .breadcrumb-page {
+  font-weight: 650;
+  color: var(--w-slate-ink);
+}

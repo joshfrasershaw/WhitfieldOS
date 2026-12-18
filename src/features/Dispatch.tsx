@@ -26,6 +26,8 @@ import {
 } from '../lib/diaryPreferences'
 import type { DiaryPreferences } from '../lib/diaryPreferences'
 import { engineerName } from '../lib/dispatchMap'
+import { engineerTone } from '../lib/visualIdentity'
+import type { CSSProperties } from 'react'
 import type { MapMarker } from './DispatchMap'
 import {
   bookedSummary,
@@ -486,7 +488,15 @@ export default function Dispatch() {
             </button>
           </header>
           {ordered.map((s, i) => (
-            <div className="wos-engineer-setting-row" key={s.id}>
+            <div
+              className="wos-engineer-setting-row"
+              key={s.id}
+              style={
+                {
+                  '--w-engineer-tone': engineerTone(s.id, s.name),
+                } as CSSProperties
+              }
+            >
               <label>
                 <input
                   type="checkbox"
@@ -636,7 +646,15 @@ export default function Dispatch() {
                     (a) => a.staffId === s.id && overlaps(a, start),
                   )
                   return (
-                    <section className="wos-agenda-group" key={s.id}>
+                    <section
+                      className="wos-agenda-group"
+                      key={s.id}
+                      style={
+                        {
+                          '--w-engineer-tone': engineerTone(s.id, s.name),
+                        } as CSSProperties
+                      }
+                    >
                       <header>
                         <strong>{engineerName(s.name) || s.name}</strong>
                         <small>
@@ -704,7 +722,14 @@ export default function Dispatch() {
                   })
                   return (
                     <div className="wos-diary-row" key={s.id}>
-                      <div className="wos-engineer">
+                      <div
+                        className="wos-engineer"
+                        style={
+                          {
+                            '--w-engineer-tone': engineerTone(s.id, s.name),
+                          } as CSSProperties
+                        }
+                      >
                         <strong>{engineerName(s.name) || s.name}</strong>
                         <small>
                           {bookings.length} appointment
@@ -790,7 +815,15 @@ export default function Dispatch() {
                 <tbody>
                   {staff.map((s) => (
                     <tr key={s.id}>
-                      <th>{engineerName(s.name) || s.name}</th>
+                      <th
+                        style={
+                          {
+                            '--w-engineer-tone': engineerTone(s.id, s.name),
+                          } as CSSProperties
+                        }
+                      >
+                        {engineerName(s.name) || s.name}
+                      </th>
                       {dates.map((d) => (
                         <td key={d}>
                           {activities

@@ -38,11 +38,13 @@ export function Empty({
   title,
   description,
   compact = false,
+  action,
 }: {
   icon?: LucideIcon
   title: string
   description: string
   compact?: boolean
+  action?: { label: string; to: string }
 }) {
   return (
     <div className={`empty ${compact ? 'compact' : ''}`}>
@@ -51,6 +53,11 @@ export function Empty({
       </span>
       <h3>{title}</h3>
       <p>{description}</p>
+      {action && (
+        <Link className="button empty-action" to={action.to}>
+          {action.label}
+        </Link>
+      )}
     </div>
   )
 }
@@ -67,7 +74,6 @@ export function ConnectionNote() {
 export function PageHeader({
   title,
   description,
-  kicker = 'WORKSPACE',
   children,
 }: {
   title: string
@@ -78,7 +84,6 @@ export function PageHeader({
   return (
     <div className="page-heading">
       <div>
-        <p className="eyebrow">{kicker}</p>
         <h1>{title}</h1>
         <p className="page-description">{description}</p>
       </div>

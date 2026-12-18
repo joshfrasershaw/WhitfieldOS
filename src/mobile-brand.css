@@ -813,3 +813,22 @@
     font-weight: 650;
   }
 }
+
+/* Mobile design alignment (18 Dec): tap targets + no clipped titles */
+@media (max-width: 800px) {
+  .mh-week button:not(.mh-icon) {
+    min-height: 48px;
+  }
+  .mh-week .mh-icon {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .mh-event strong,
+  .mh-event small {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .app-home-periods button {
+    min-height: 44px;
+  }
+}

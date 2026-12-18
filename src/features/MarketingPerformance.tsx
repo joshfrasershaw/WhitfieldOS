@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChartNoAxesCombined, CircleAlert, Plug } from 'lucide-react'
-import { Panel } from '../components/ui'
+import { Panel, PageHeader } from '../components/ui'
 import {
   changeLabel,
   formatNumber,
@@ -84,8 +84,13 @@ function NotConnected({ compact }: { compact?: boolean }) {
         sessions and enquiries here — last 28 days against the prior 28.
         {compact
           ? ''
-          : ' Setup is a one-time Google Cloud service account; see docs/google-reporting.md in the WhitfieldOS repo.'}
+          : ' Setup is a one-time Google Cloud service account, granted read-only access in both platforms.'}
       </p>
+      {!compact && (
+        <Link className="button empty-action" to="/integrations">
+          View integrations
+        </Link>
+      )}
     </div>
   )
 }
@@ -286,26 +291,28 @@ export function MarketingPerformanceCard() {
 export default function MarketingPerformance() {
   const state = useGoogleReporting()
   return (
-    <section className="panel marketing-page">
-      <div className="panel-head">
-        <div>
-          <h2>Marketing Performance</h2>
-        </div>
-        <Link className="text-link" to="/">
+    <>
+      <PageHeader
+        title="Marketing Performance"
+        description="Search Console and GA4, last 28 days against the prior 28. Read-only reporting."
+      >
+        <Link className="button secondary" to="/">
           Back to Dashboard
         </Link>
-      </div>
-      {state.kind === 'loading' && (
-        <div className="marketing-empty">
-          <p>Loading Google reporting…</p>
-        </div>
-      )}
-      {state.kind === 'error' && (
-        <div className="marketing-empty">
-          <p>{state.message}</p>
-        </div>
-      )}
-      {state.kind === 'ready' && <ReportBody data={state.data} />}
-    </section>
+      </PageHeader>
+      <section className="panel marketing-page">
+        {state.kind === 'loading' && (
+          <div className="marketing-empty">
+            <p>Loading Google reporting…</p>
+          </div>
+        )}
+        {state.kind === 'error' && (
+          <div className="marketing-empty">
+            <p>{state.message}</p>
+          </div>
+        )}
+        {state.kind === 'ready' && <ReportBody data={state.data} />}
+      </section>
+    </>
   )
 }

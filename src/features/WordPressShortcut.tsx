@@ -72,8 +72,10 @@ export default function WordPressShortcut() {
             <LockKeyhole size={19} strokeWidth={1.7} />
           </span>
           <div>
-            <h3>Whitfield Plumbing website</h3>
             <p>Open the WordPress administration login in a new tab.</p>
+            <span className={`status-pill ${url ? 'is-good' : ''}`}>
+              {url ? 'Shortcut saved in this browser' : 'No shortcut saved yet'}
+            </span>
           </div>
         </div>
         {url ? (
@@ -95,7 +97,7 @@ export default function WordPressShortcut() {
             <label>
               WordPress login URL
               <input
-                type="password"
+                type="url"
                 autoComplete="off"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}

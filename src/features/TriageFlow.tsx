@@ -839,27 +839,12 @@ export default function TriageFlow() {
           </section>
           <section className="triage-question">
             <h2>Enquiry type</h2>
-            <div
-              className="triage-options"
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(2,minmax(0,1fr))',
-                gap: 6,
-              }}
-            >
+            <div className="triage-options triage-options-two">
               {groups.map((g) => (
                 <button
                   type="button"
                   key={g.id}
                   aria-pressed={group === g.id}
-                  style={
-                    group === g.id
-                      ? {
-                          background: 'var(--theme-action-fill, #71b0ff)',
-                          color: 'var(--theme-action-on, #142c46)',
-                        }
-                      : undefined
-                  }
                   onClick={() => chooseGroup(g.id)}
                 >
                   {groupIcons[g.id]}
@@ -876,14 +861,6 @@ export default function TriageFlow() {
                         key={item}
                         type="button"
                         aria-pressed={fuel === item}
-                        style={
-                          fuel === item
-                            ? {
-                                background: 'var(--theme-action-fill, #71b0ff)',
-                                color: 'var(--theme-action-on, #142c46)',
-                              }
-                            : undefined
-                        }
                         onClick={() => {
                           setFuel(item)
                           if (work) chooseBoilerWork(work, item)
@@ -902,14 +879,6 @@ export default function TriageFlow() {
                         key={item}
                         type="button"
                         aria-pressed={work === item}
-                        style={
-                          work === item
-                            ? {
-                                background: 'var(--theme-action-fill, #71b0ff)',
-                                color: 'var(--theme-action-on, #142c46)',
-                              }
-                            : undefined
-                        }
                         onClick={() => chooseBoilerWork(item)}
                       >
                         {item}
@@ -935,14 +904,6 @@ export default function TriageFlow() {
                         key={item.id + '-' + i}
                         type="button"
                         aria-pressed={topicId === item.id}
-                        style={
-                          topicId === item.id
-                            ? {
-                                background: 'var(--theme-action-fill, #71b0ff)',
-                                color: 'var(--theme-action-on, #142c46)',
-                              }
-                            : undefined
-                        }
                         onClick={() => selectTopic(item.id)}
                       >
                         {item.title}
@@ -1010,15 +971,6 @@ export default function TriageFlow() {
                           type="button"
                           key={option}
                           aria-pressed={answers[s.key] === option}
-                          style={
-                            answers[s.key] === option
-                              ? {
-                                  background:
-                                    'var(--theme-action-fill, #71b0ff)',
-                                  color: 'var(--theme-action-on, #142c46)',
-                                }
-                              : undefined
-                          }
                           onClick={() => routeAnswer(s.key, option)}
                         >
                           {option}

@@ -147,3 +147,20 @@ html[data-theme='dark'] .marketing-row {
   background: var(--theme-raised, #232a2a);
   border-color: var(--theme-line, #394242);
 }
+.marketing-stat {
+  background: #fbfcfe;
+  border: 1px solid #dbe2e4;
+  border-top: 3px solid #5e9aea;
+  border-radius: 10px;
+  padding: 12px 14px;
+  flex: 1 1 130px;
+}
+.marketing-stat-label {
+  font-size: 11px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #52575c;
+}
+.marketing-stat-value {
+  font-variant-numeric: tabular-nums;
+}

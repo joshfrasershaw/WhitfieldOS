@@ -929,3 +929,37 @@
 .integration-card .sm8-connection {
   margin-top: 9px;
 }
+
+/* Design-system alignment (18 Dec) */
+.route-summary > div {
+  border-top: 3px solid #5e9aea;
+  border-radius: 8px;
+}
+.route-summary span {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #52575c;
+}
+.route-summary strong {
+  color: #3f454b;
+  font-variant-numeric: tabular-nums;
+}
+.triage-question + .triage-question {
+  border-top: 1px solid #e3eaef;
+}
+.triage-options > button[aria-pressed='true'] {
+  background: #0b6ff5;
+  color: #fff;
+  border-color: #0b6ff5;
+}
+.triage-options-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+@media (max-width: 680px) {
+  .triage-options-two {
+    grid-template-columns: 1fr;
+  }
+}

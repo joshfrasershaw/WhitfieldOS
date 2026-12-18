@@ -27,6 +27,16 @@ const runningCommit = /^[a-f0-9]{40}$/.test(__WOS_BUILD_SHA__)
   ? __WOS_BUILD_SHA__
   : ''
 type CommitInfo = { sha: string; message: string; date: string }
+function pageTitle(pathname: string, moduleTitle?: string): string {
+  if (moduleTitle === 'Overview') return 'Dashboard'
+  if (moduleTitle) return moduleTitle
+  if (pathname.startsWith('/diary')) return 'Diary'
+  if (pathname.startsWith('/clients')) return 'Customers'
+  if (pathname.startsWith('/records/job/')) return 'Job details'
+  if (pathname === '/more') return 'More'
+  return 'Page not found'
+}
+
 function LatestCommit() {
   const [commit, setCommit] = useState<CommitInfo | null>(null)
   const [unavailable, setUnavailable] = useState(false)
@@ -228,7 +238,7 @@ export default function Layout() {
     const title = modules.find(
       (m) => location.pathname === (m.id ? `/${m.id}` : '/'),
     )?.title
-    document.title = `WhitfieldOS · ${title === 'Overview' ? 'Dashboard' : title || (location.pathname.startsWith('/diary') ? 'Diary' : location.pathname.startsWith('/clients') ? 'Customers' : location.pathname.startsWith('/records/job/') ? 'Job details' : location.pathname === '/more' ? 'More' : 'Page not found')}`
+    document.title = `WhitfieldOS · ${pageTitle(location.pathname, title)}`
   }, [location.pathname])
   useEffect(() => {
     if (dialog) {
@@ -414,8 +424,12 @@ export default function Layout() {
             <span className="breadcrumb-brand">Workspace</span>
             <span className="breadcrumb-slash">/</span>
             <span className="breadcrumb-page">
-              {modules.find((m) => location.pathname === `/${m.id}`)?.title ||
-                'Page not found'}
+              {pageTitle(
+                location.pathname,
+                modules.find(
+                  (m) => location.pathname === (m.id ? `/${m.id}` : '/'),
+                )?.title,
+              )}
             </span>
           </div>
           <div className="topbar-actions">

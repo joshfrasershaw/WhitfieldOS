@@ -283,3 +283,45 @@
     flex: 1;
   }
 }
+
+/* Design-system alignment (18 Dec) */
+.inventory-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.inventory-cards button {
+  border-top: 3px solid #5e9aea;
+  border-radius: 10px;
+  box-shadow:
+    0 1px 2px rgba(38, 52, 64, 0.06),
+    0 4px 14px rgba(38, 52, 64, 0.05);
+}
+.inventory-cards button:nth-child(3) {
+  border-top-color: #e0a100;
+}
+.inventory-cards button:nth-child(3) svg {
+  color: #8a5a00;
+}
+.inventory-cards strong {
+  color: #3f454b;
+}
+.inventory-panel {
+  border-radius: 10px;
+  box-shadow:
+    0 1px 2px rgba(38, 52, 64, 0.06),
+    0 4px 14px rgba(38, 52, 64, 0.05);
+}
+.inventory-primary,
+.inventory-toolbar .inventory-primary,
+.inventory-actions [aria-pressed='true'] {
+  background: #0b6ff5;
+  border-color: #0b6ff5;
+  color: #fff;
+}
+.inventory-header h1 {
+  color: #3f454b;
+}
+@media (max-width: 800px) {
+  .inventory-cards {
+    grid-template-columns: 1fr;
+  }
+}

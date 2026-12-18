@@ -4,12 +4,8 @@ import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   ArrowUpRight,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
   CircleHelp,
   Search,
-  SlidersHorizontal,
   Sparkles,
   Plug,
   LockKeyhole,
@@ -26,56 +22,183 @@ import CallDesk from './CallDesk'
 import TriageFlow from './TriageFlow'
 import WordPressShortcut from './WordPressShortcut'
 import ServiceM8Connection from './ServiceM8Connection'
-import { PageHeader, Panel, Empty, ConnectionNote } from '../components/ui'
+import { PageHeader, Panel, Empty } from '../components/ui'
+
+/* Placeholder tabs: what each will do, what it needs to go live, and the
+   working area to use in the meantime. One intentional empty state per
+   page instead of repeated "not connected" notices and dead controls. */
+const placeholderMeta: Record<
+  string,
+  { needs: string; link: { label: string; to: string } }
+> = {
+  jobs: {
+    needs: 'the ServiceM8 jobs sync',
+    link: { label: 'Open Dispatch & Scheduling', to: '/dispatch' },
+  },
+  'service-planning': {
+    needs: 'ServiceM8 recurring jobs',
+    link: { label: 'Open Dispatch & Scheduling', to: '/dispatch' },
+  },
+  quotes: {
+    needs: 'ServiceM8 quotations',
+    link: { label: 'Open Call Desk', to: '/call-desk' },
+  },
+  renewals: {
+    needs: 'ServiceM8 service plans and recurring jobs',
+    link: { label: 'Open Customers', to: '/customers' },
+  },
+  opportunities: {
+    needs: 'ServiceM8 leads and quotations',
+    link: { label: 'Open Call Desk', to: '/call-desk' },
+  },
+  'sales-pipeline': {
+    needs: 'ServiceM8 leads and quotations',
+    link: { label: 'Open Call Desk', to: '/call-desk' },
+  },
+  content: {
+    needs: 'WordPress and the approved social templates',
+    link: { label: 'Open Social Media', to: '/social' },
+  },
+  reviews: {
+    needs: 'a Google Business Profile / Checkatrade reviews feed',
+    link: { label: 'Open Social Media', to: '/social' },
+  },
+  'google-ads': {
+    needs: 'Google Ads developer-token approval and the Ads account link',
+    link: { label: 'Open Marketing Performance', to: '/marketing' },
+  },
+  'google-business': {
+    needs: 'Google Business Profile API access',
+    link: { label: 'Open Marketing Performance', to: '/marketing' },
+  },
+  seo: {
+    needs: 'the Search Console connection (same setup as Marketing)',
+    link: { label: 'Open Marketing Performance', to: '/marketing' },
+  },
+  finance: {
+    needs: 'the Xero connection',
+    link: { label: 'Open Revenue Performance', to: '/revenue-performance' },
+  },
+  forecasting: {
+    needs: 'ServiceM8 and Xero history',
+    link: { label: 'Open Revenue Performance', to: '/revenue-performance' },
+  },
+  people: {
+    needs: 'an HR register and staff sign-in',
+    link: { label: 'Open Settings', to: '/settings' },
+  },
+  compliance: {
+    needs: 'a qualifications register',
+    link: { label: 'Open Documents & Procedures', to: '/documents' },
+  },
+  assets: {
+    needs: 'an asset register',
+    link: { label: 'Open Inventory & Purchasing', to: '/inventory' },
+  },
+  documents: {
+    needs: 'document storage (Drive, SharePoint or uploads)',
+    link: { label: 'Open Settings', to: '/settings' },
+  },
+  alerts: {
+    needs: 'the inventory, revenue and dispatch feeds',
+    link: { label: 'Open Reports', to: '/reporting' },
+  },
+  ask: {
+    needs: 'connected business data first (ServiceM8, Xero, Google)',
+    link: { label: 'Open Dashboard', to: '/' },
+  },
+}
+
+function Placeholder({ module }: { module: Module }) {
+  const meta = placeholderMeta[module.id]
+  return (
+    <Panel title={module.title} className="panel-quiet">
+      <div className="placeholder-empty">
+        <Empty
+          icon={module.icon}
+          title={`A clear home for ${module.title.toLowerCase()}`}
+          description={module.description}
+          action={meta?.link}
+        />
+        {module.labels.length > 0 && (
+          <div className="placeholder-chips" aria-label="What will appear here">
+            {module.labels.map((label) => (
+              <span key={label}>{label}</span>
+            ))}
+          </div>
+        )}
+        {meta && (
+          <p className="placeholder-needs" style={{ textAlign: 'center' }}>
+            To go live this needs <strong>{meta.needs}</strong>. Nothing is
+            connected or simulated yet.
+          </p>
+        )}
+      </div>
+    </Panel>
+  )
+}
+
 const integrations = [
   {
     name: 'ServiceM8',
     category: 'Field operations',
     description: 'Jobs, scheduling, engineers and service history.',
+    unlocks: { label: 'Dispatch & Scheduling', to: '/dispatch' },
   },
   {
     name: 'Xero',
     category: 'Finance',
     description: 'Invoices, revenue, receivables and financial reporting.',
+    unlocks: { label: 'Finance Overview', to: '/finance' },
   },
   {
     name: 'Google Ads',
     category: 'Marketing',
     description: 'Campaigns, advertising spend and conversions.',
+    unlocks: { label: 'Google Ads', to: '/google-ads' },
   },
   {
     name: 'Google Analytics 4',
     category: 'Website analytics',
     description: 'Website traffic, engagement and enquiry journeys.',
+    unlocks: { label: 'Marketing Performance', to: '/marketing' },
   },
   {
     name: 'Google Search Console',
     category: 'Search visibility',
     description: 'Search queries, indexing and organic performance.',
+    unlocks: { label: 'Marketing Performance', to: '/marketing' },
   },
   {
     name: 'Google Business Profile',
     category: 'Local presence',
     description: 'Profile performance, local visibility and interactions.',
+    unlocks: { label: 'Google Business Profile', to: '/google-business' },
   },
   {
     name: 'Meta / Facebook / Instagram',
     category: 'Social media',
     description: 'Social publishing, channel insights and engagement.',
+    unlocks: { label: 'Social Media', to: '/social' },
   },
   {
     name: 'WordPress',
     category: 'Website & content',
     description: 'Website content and publishing workflows.',
+    unlocks: { label: 'SEO & Website', to: '/seo' },
   },
   {
     name: 'WhatsApp & communications',
     category: 'Communications',
     description: 'Customer communication and conversation context.',
+    unlocks: { label: 'Call Desk', to: '/call-desk' },
   },
 ]
 function IntegrationWorkspace() {
   const [filter, setFilter] = useState('')
+  const visible = integrations.filter((i) =>
+    `${i.name} ${i.category}`.toLowerCase().includes(filter.toLowerCase()),
+  )
   return (
     <>
       <div className="workspace-intro">
@@ -83,8 +206,9 @@ function IntegrationWorkspace() {
         <div>
           <h2>Your systems. Working together.</h2>
           <p>
-            Test the secured ServiceM8 connection below. Other integrations are
-            still in development.
+            ServiceM8 has a secured connection test below. Google reporting
+            (Search Console + GA4) is built and awaiting account access. Other
+            integrations are still in development.
           </p>
         </div>
       </div>
@@ -97,34 +221,32 @@ function IntegrationWorkspace() {
         />
       </label>
       <div className="integration-grid">
-        {integrations
-          .filter((i) =>
-            `${i.name} ${i.category}`
-              .toLowerCase()
-              .includes(filter.toLowerCase()),
-          )
-          .map((i, index) => (
-            <section className="panel integration-card" key={i.name}>
-              <div className="integration-top">
-                <span className={`integration-logo logo-${index % 4}`}>
-                  {i.name === 'ServiceM8'
-                    ? 'M8'
-                    : i.name === 'Xero'
-                      ? 'xero'
-                      : i.name.split(' ')[0].slice(0, 2)}
+        {visible.map((i, index) => (
+          <section
+            className={`panel integration-card ${i.name === 'ServiceM8' ? 'is-live' : ''}`}
+            key={i.name}
+          >
+            <div className="integration-top">
+              <span className={`integration-logo logo-${index % 4}`}>
+                {i.name === 'ServiceM8'
+                  ? 'M8'
+                  : i.name === 'Xero'
+                    ? 'xero'
+                    : i.name.split(' ')[0].slice(0, 2)}
+              </span>
+              {i.name !== 'ServiceM8' && (
+                <span className="connection-badge">
+                  <span className="hollow-dot" /> Not connected
                 </span>
-                {i.name !== 'ServiceM8' && (
-                  <span className="connection-badge">
-                    <span className="hollow-dot" /> Not connected
-                  </span>
-                )}
-              </div>
-              <p className="eyebrow">{i.category}</p>
-              <h2>{i.name}</h2>
-              <p>{i.description}</p>
-              {i.name === 'ServiceM8' ? (
-                <ServiceM8Connection />
-              ) : (
+              )}
+            </div>
+            <p className="integration-meta">{i.category}</p>
+            <h2>{i.name}</h2>
+            <p>{i.description}</p>
+            {i.name === 'ServiceM8' ? (
+              <ServiceM8Connection />
+            ) : (
+              <>
                 <details>
                   <summary>
                     Planned connection <ArrowUpRight size={14} />
@@ -138,13 +260,17 @@ function IntegrationWorkspace() {
                     accessed.
                   </p>
                 </details>
-              )}
-            </section>
-          ))}
+                <p className="integration-unlocks">
+                  <Link className="text-link" to={i.unlocks.to}>
+                    Unlocks: {i.unlocks.label} <ArrowRight size={14} />
+                  </Link>
+                </p>
+              </>
+            )}
+          </section>
+        ))}
       </div>
-      {!integrations.some((i) =>
-        `${i.name} ${i.category}`.toLowerCase().includes(filter.toLowerCase()),
-      ) && (
+      {!visible.length && (
         <Empty
           title="No integrations match"
           description="Try a system name or category such as finance or marketing."
@@ -153,164 +279,31 @@ function IntegrationWorkspace() {
     </>
   )
 }
-function Schedule({ module }: { module: Module }) {
-  const [offset, setOffset] = useState(0)
-  const start = new Date()
-  start.setHours(12, 0, 0, 0)
-  start.setDate(start.getDate() - ((start.getDay() + 6) % 7) + offset * 7)
-  const days = Array.from({ length: 5 }, (_, i) => {
-    const d = new Date(start)
-    d.setDate(d.getDate() + i)
-    return d
-  })
-  return (
-    <div className="schedule-layout">
-      <Panel title={module.labels[0]}>
-        <Empty
-          icon={module.icon}
-          title="Work ready to be planned"
-          description="Unscheduled work will appear here once your scheduling source is connected."
-          compact
-        />
-      </Panel>
-      <Panel title={module.labels[2]}>
-        <div className="calendar-toolbar">
-          <div>
-            <CalendarDays size={16} />
-            <strong>
-              {new Intl.DateTimeFormat('en-GB', {
-                month: 'long',
-                year: 'numeric',
-              }).format(start)}
-            </strong>
-          </div>
-          <div>
-            <button
-              className="icon-button"
-              aria-label="Previous week"
-              onClick={() => setOffset(offset - 1)}
-            >
-              <ChevronLeft size={17} />
-            </button>
-            <button className="text-button" onClick={() => setOffset(0)}>
-              This week
-            </button>
-            <button
-              className="icon-button"
-              aria-label="Next week"
-              onClick={() => setOffset(offset + 1)}
-            >
-              <ChevronRight size={17} />
-            </button>
-          </div>
-        </div>
-        <div
-          className="table-scroll"
-          role="region"
-          aria-label="Scrollable workspace"
-          tabIndex={0}
-        >
-          <div className="diary-grid">
-            {days.map((d) => (
-              <div className="diary-day" key={d.toISOString()}>
-                <div>
-                  <span>
-                    {new Intl.DateTimeFormat('en-GB', {
-                      weekday: 'short',
-                    }).format(d)}
-                  </span>
-                  <strong>{d.getDate()}</strong>
-                </div>
-                <div className="diary-slots">
-                  <span>09:00</span>
-                  <span>12:00</span>
-                  <span>15:00</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-        <ConnectionNote />
-      </Panel>
-    </div>
-  )
-}
-function TableWorkspace({ module }: { module: Module }) {
-  const [query, setQuery] = useState(''),
-    [filter, setFilter] = useState('All')
-  return (
-    <Panel title={module.title}>
-      <div className="table-toolbar">
-        <label className="filter-input">
-          <Search size={16} />
-          <input
-            aria-label={`Search ${module.title}`}
-            placeholder="Search records…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
-        <label className="select-label">
-          <SlidersHorizontal size={15} />
-          <select
-            aria-label="Filter records"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          >
-            <option>All</option>
-            <option>Needs attention</option>
-            <option>Upcoming</option>
-          </select>
-        </label>
-      </div>
-      <div
-        className="table-scroll"
-        role="region"
-        aria-label="Scrollable workspace"
-        tabIndex={0}
-      >
-        <table>
-          <thead>
-            <tr>
-              {module.labels.map((l) => (
-                <th key={l}>{l}</th>
-              ))}
-            </tr>
-          </thead>
-        </table>
-      </div>
-      <Empty
-        icon={module.icon}
-        title={
-          query
-            ? 'No matching records'
-            : filter !== 'All'
-              ? `No ${filter.toLowerCase()} records`
-              : `A clear home for ${module.title.toLowerCase()}`
-        }
-        description="This workspace has no connected records yet. Your information will appear here when the relevant system is connected."
-      />
-      <ConnectionNote />
-    </Panel>
-  )
-}
+
 function Pipeline({ module }: { module: Module }) {
+  const meta = placeholderMeta[module.id]
   return (
     <>
       <div className="board-toolbar">
         <span>
           <span className="hollow-dot" /> No records connected
         </span>
-        <span>Board view</span>
+        {meta && (
+          <Link className="text-link" to={meta.link.to}>
+            {meta.link.label} <ArrowRight size={14} />
+          </Link>
+        )}
       </div>
       <div
         className="pipeline-board"
         role="region"
         aria-label="Pipeline stages"
         tabIndex={0}
-        style={{
-          gridTemplateColumns: `repeat(${module.labels.length}, minmax(180px, 1fr))`,
-        }}
+        style={
+          {
+            '--pipeline-columns': module.labels.length,
+          } as React.CSSProperties
+        }
       >
         {module.labels.map((label, i) => (
           <section className="pipeline-column" key={label}>
@@ -326,117 +319,19 @@ function Pipeline({ module }: { module: Module }) {
           </section>
         ))}
       </div>
-      <ConnectionNote />
+      {meta && (
+        <p className="placeholder-needs">
+          To go live this needs <strong>{meta.needs}</strong>. Nothing is
+          connected or simulated yet.
+        </p>
+      )}
     </>
   )
 }
-function Analytics({ module }: { module: Module }) {
-  const [range, setRange] = useState('This month')
-  return (
-    <>
-      <div className="board-toolbar">
-        <span>Performance workspace</span>
-        <label className="select-label">
-          <CalendarDays size={14} />
-          <select
-            aria-label="Reporting period"
-            value={range}
-            onChange={(e) => setRange(e.target.value)}
-          >
-            <option>This month</option>
-            <option>This quarter</option>
-            <option>This year</option>
-          </select>
-        </label>
-      </div>
-      <div className="summary-grid">
-        {module.labels.map((label) => (
-          <div className="panel summary-card" key={label}>
-            <h2>{label}</h2>
-            <strong>—</strong>
-            <span>No connected data · {range.toLowerCase()}</span>
-          </div>
-        ))}
-      </div>
-      <div className="analytics-grid">
-        <Panel title={module.labels[0]}>
-          <div className="large-chart">
-            <div className="chart-grid-lines" />
-            <Empty
-              icon={module.icon}
-              title="A picture built on your data"
-              description="Your connected performance will appear here. No figures are simulated in this release."
-            />
-          </div>
-          <ConnectionNote />
-        </Panel>
-        <Panel title={module.labels[1]}>
-          <Empty
-            icon={module.icon}
-            title="Insight starts with a connection"
-            description="Future reporting will bring the right information into focus."
-          />
-          <div className="panel-foot">
-            <Link to="/integrations">
-              Explore planned integrations <ArrowRight size={14} />
-            </Link>
-          </div>
-        </Panel>
-      </div>
-    </>
-  )
-}
-function CalendarWorkspace() {
-  const [offset, setOffset] = useState(0)
-  const date = new Date()
-  date.setDate(1)
-  date.setMonth(date.getMonth() + offset)
-  const blanks = (date.getDay() + 6) % 7,
-    count = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
-  return (
-    <Panel title="Content calendar">
-      <div className="calendar-toolbar">
-        <strong>
-          {date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
-        </strong>
-        <div>
-          <button
-            className="icon-button"
-            aria-label="Previous month"
-            onClick={() => setOffset(offset - 1)}
-          >
-            <ChevronLeft size={17} />
-          </button>
-          <button className="text-button" onClick={() => setOffset(0)}>
-            This month
-          </button>
-          <button
-            className="icon-button"
-            aria-label="Next month"
-            onClick={() => setOffset(offset + 1)}
-          >
-            <ChevronRight size={17} />
-          </button>
-        </div>
-      </div>
-      <div className="month-grid">
-        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
-          <div className="month-day-name" key={d}>
-            {d}
-          </div>
-        ))}
-        {Array.from({ length: blanks + count }, (_, i) => (
-          <div className={`month-cell ${i < blanks ? 'blank' : ''}`} key={i}>
-            {i >= blanks && <span>{i - blanks + 1}</span>}
-          </div>
-        ))}
-      </div>
-      <ConnectionNote />
-    </Panel>
-  )
-}
+
 function Directory({ module }: { module: Module }) {
   const [tab, setTab] = useState(module.labels[0])
+  const meta = placeholderMeta[module.id]
   return (
     <>
       <div
@@ -479,34 +374,31 @@ function Directory({ module }: { module: Module }) {
         ))}
       </div>
       <section
-        className="panel"
+        className="panel panel-quiet"
         role="tabpanel"
         id="directory-panel"
         aria-labelledby={`tab-${tab.replaceAll(' ', '-')}`}
       >
-        <Empty
-          icon={module.icon}
-          title={`Your ${tab.toLowerCase()}, organised`}
-          description="A shared view for the details and relationships that matter. No records are connected or stored in this release."
-        />
-        <div className="directory-placeholders" aria-hidden="true">
-          {[1, 2, 3].map((n) => (
-            <div key={n}>
-              <span />
-              <div>
-                <i />
-                <i />
-              </div>
-            </div>
-          ))}
+        <div className="placeholder-empty">
+          <Empty
+            icon={module.icon}
+            title={`Your ${tab.toLowerCase()}, organised`}
+            description="A shared view for the details and relationships that matter. No records are connected or stored yet."
+            action={meta?.link}
+          />
+          {meta && (
+            <p className="placeholder-needs" style={{ textAlign: 'center' }}>
+              To go live this needs <strong>{meta.needs}</strong>.
+            </p>
+          )}
         </div>
-        <ConnectionNote />
       </section>
     </>
   )
 }
 function Documents({ module }: { module: Module }) {
   const [category, setCategory] = useState(module.labels[0])
+  const meta = placeholderMeta[module.id]
   return (
     <div className="documents-layout">
       <div className="document-folders">
@@ -518,17 +410,26 @@ function Documents({ module }: { module: Module }) {
           >
             <Folder size={18} />
             {l}
-            <ChevronRight size={14} />
+            <span className="status-pill" style={{ marginLeft: 'auto' }}>
+              Not connected
+            </span>
           </button>
         ))}
       </div>
-      <Panel title={category}>
-        <Empty
-          icon={Folder}
-          title="The way we work, in one place"
-          description={`Your ${category.toLowerCase()} will have a shared home here. Document storage and uploads will be added in a future release.`}
-        />
-        <ConnectionNote />
+      <Panel title={category} className="panel-quiet">
+        <div className="placeholder-empty">
+          <Empty
+            icon={Folder}
+            title="The way we work, in one place"
+            description={`Your ${category.toLowerCase()} will have a shared home here.`}
+            action={meta?.link}
+          />
+          {meta && (
+            <p className="placeholder-needs" style={{ textAlign: 'center' }}>
+              To go live this needs <strong>{meta.needs}</strong>.
+            </p>
+          )}
+        </div>
       </Panel>
     </div>
   )
@@ -545,7 +446,8 @@ function Assistant() {
       <h2>More context. Better questions.</h2>
       <p>
         A future assistant for understanding your operations, commercial
-        performance and the decisions ahead.
+        performance and the decisions ahead. It needs connected business data
+        first — ServiceM8, Xero and Google.
       </p>
       <div className="assistant-input">
         <input
@@ -571,6 +473,15 @@ function Assistant() {
         Illustrative prompts only. No AI model, business data or external
         service is connected.
       </p>
+      <p className="placeholder-needs">
+        <Link className="text-link" to="/">
+          Open Dashboard <ArrowRight size={14} />
+        </Link>{' '}
+        ·{' '}
+        <Link className="text-link" to="/revenue-performance">
+          Open Revenue Performance <ArrowRight size={14} />
+        </Link>
+      </p>
     </section>
   )
 }
@@ -583,24 +494,29 @@ function Settings() {
           title: 'Organisation',
           description: 'Whitfield Plumbing, Heating & Cooling',
           body: 'Your organisation profile and workspace preferences will be configurable in a future release.',
+          pill: { text: 'Foundation', tone: '' },
         },
         {
           icon: Palette,
           title: 'Appearance',
-          description: 'WhitfieldOS · Graphite & blue',
-          body: 'A shared design system provides consistent typography, colours and components across every workspace.',
+          description: 'Whitfield grey & blue',
+          body: 'Use the sun/moon toggle in the top bar to switch between light and dark. A shared design system keeps typography, colours and components consistent across every workspace.',
+          pill: { text: 'Light / dark', tone: 'is-info' },
         },
         {
           icon: ShieldCheck,
           title: 'Roles & access',
           description: 'Designed for the whole business',
-          body: 'Owner / Director, Operations Manager, Administration, Engineer and Marketing. Access controls and authentication are not enabled yet.',
+          body: 'Owner / Director, Operations Manager, Administration, Engineer and Marketing. Staff sign-in protects the ServiceM8 and Google reporting connections; full role controls are not enabled yet.',
+          pill: { text: 'Staff sign-in on', tone: 'is-good' },
         },
         {
           icon: Cable,
           title: 'Connected systems',
-          description: 'No integrations connected',
-          body: 'Explore the planned integration directory. No external accounts are accessed in this release.',
+          description:
+            'ServiceM8 test · Social scheduler · Google reporting built',
+          body: 'ServiceM8 has a secured connection test, the social scheduler is live in the Social Media tab, and Google Search Console + GA4 reporting is built awaiting account access.',
+          pill: { text: 'Partly connected', tone: 'is-attention' },
         },
       ].map((s) => (
         <Panel key={s.title} title={s.title}>
@@ -608,6 +524,11 @@ function Settings() {
             <s.icon size={23} />
             <h3>{s.description}</h3>
             <p>{s.body}</p>
+            <p style={{ marginTop: 12 }}>
+              <span className={`status-pill ${s.pill.tone}`}>
+                {s.pill.text}
+              </span>
+            </p>
             {s.title === 'Connected systems' && (
               <Link to="/integrations" className="text-link">
                 View integrations <ArrowRight size={14} />
@@ -629,63 +550,82 @@ export default function Workspace({ module }: { module: Module }) {
       <>
         <PageHeader
           title="Customers"
-          kicker="CUSTOMERS & COMMERCIAL"
           description="Find an existing customer in ServiceM8 by exact name. Read-only and restricted to signed-in staff."
         />
         <Panel title="ServiceM8 customer lookup">
-          <ServiceM8Connection showSearch />
+          <div className="panel-body">
+            <ServiceM8Connection showSearch />
+          </div>
         </Panel>
       </>
     )
   }
   return (
     <>
-      <PageHeader
-        title={module.title}
-        description={module.description}
-        kicker="WHITFIELDOS WORKSPACE"
-      >
-        {module.type !== 'integrations' && (
-          <Link className="button secondary" to="/integrations">
-            <Plug size={15} /> Integration directory
-          </Link>
-        )}
-      </PageHeader>
+      <PageHeader title={module.title} description={module.description} />
       {module.id === 'reporting' ? (
-        <Discrepancies />
-      ) : (
-        <div className="foundation-notice">
-          <span className="hollow-dot" />
-          <span>Foundation workspace</span>
-          <span className="notice-divider">/</span>
-          <p>
-            {module.type === 'integrations'
-              ? 'ServiceM8 has a secure connection test. Other integrations are not yet connected.'
-              : 'Ready for what comes next. Live functionality is not connected in V1.'}
-          </p>
-        </div>
-      )}
-      {module.id === 'seo' && <WordPressShortcut />}
-      {module.type === 'integrations' ? (
+        <>
+          <div className="section-label">
+            <h2>Stock discrepancies</h2>
+            <span>Live from inventory counts</span>
+          </div>
+          <Discrepancies />
+          <div className="section-label" style={{ marginTop: 22 }}>
+            <h2>Business reports</h2>
+            <span>Working today</span>
+          </div>
+          <div className="summary-grid">
+            <div className="panel summary-card">
+              <h2>Revenue</h2>
+              <strong>Live</strong>
+              <span>Booked revenue, forecasts and period comparisons.</span>
+              <p style={{ marginTop: 10 }}>
+                <Link className="text-link" to="/revenue-performance">
+                  Open Revenue Performance <ArrowRight size={14} />
+                </Link>
+              </p>
+            </div>
+            <div className="panel summary-card">
+              <h2>Marketing</h2>
+              <strong>Built</strong>
+              <span>
+                Search Console + GA4 reporting, awaiting Google account access.
+              </span>
+              <p style={{ marginTop: 10 }}>
+                <Link className="text-link" to="/marketing">
+                  Open Marketing Performance <ArrowRight size={14} />
+                </Link>
+              </p>
+            </div>
+            <div className="panel summary-card">
+              <h2>Social</h2>
+              <strong>Live</strong>
+              <span>Posting schedule, approvals and post performance.</span>
+              <p style={{ marginTop: 10 }}>
+                <Link className="text-link" to="/social">
+                  Open Social Media <ArrowRight size={14} />
+                </Link>
+              </p>
+            </div>
+          </div>
+        </>
+      ) : module.type === 'integrations' ? (
         <IntegrationWorkspace />
-      ) : module.type === 'schedule' ? (
-        <Schedule module={module} />
-      ) : module.type === 'table' ? (
-        <TableWorkspace module={module} />
       ) : module.type === 'pipeline' ? (
         <Pipeline module={module} />
-      ) : module.type === 'analytics' ? (
-        <Analytics module={module} />
-      ) : module.type === 'calendar' ? (
-        <CalendarWorkspace />
       ) : module.type === 'directory' ? (
         <Directory module={module} />
       ) : module.type === 'documents' ? (
         <Documents module={module} />
       ) : module.type === 'assistant' ? (
         <Assistant />
-      ) : (
+      ) : module.type === 'settings' ? (
         <Settings />
+      ) : (
+        <>
+          {module.id === 'seo' && <WordPressShortcut />}
+          <Placeholder module={module} />
+        </>
       )}
     </>
   )
