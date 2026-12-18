@@ -1,4 +1,5 @@
 import { Discrepancies } from './Inventory'
+import SocialOverview from './SocialOverview'
 import ThemeToggle from '../components/ThemeToggle'
 import type { CSSProperties } from 'react'
 import { engineerTone } from '../lib/visualIdentity'
@@ -1157,6 +1158,7 @@ export default function Dashboard() {
             </div>
           </Panel>
         </div>
+        <SocialOverview />
         <Panel
           title="Forward Diary"
           eyebrow="AHEAD OF THE CURVE"

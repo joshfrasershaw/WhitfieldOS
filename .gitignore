@@ -9,3 +9,6 @@ playwright-report/
 .wrangler/
 .dev.vars
 .dev.vars.*
+
+# Social post image originals; embedded copy in src/lib/socialImageData.ts
+public/social/

@@ -10,8 +10,9 @@ import type { SocialPlatforms, SocialPost } from './socialSchedule'
  * and the new post opens in the editor prefilled, awaiting approval.
  *
  * To add a newly approved template:
- *   1. Put its image in public/social/ and add it to `socialImages`
- *      in socialSchedule.ts.
+ *   1. Put its image in public/social/, run
+ *      `node scripts/social-image-data.mjs` to embed it, and add it to
+ *      `socialImages` in socialImages.ts.
  *   2. If it needs a new caption, add the agreed text to the captions
  *      in socialSchedule.ts and export it via `socialCaptions`.
  *   3. Add one entry to `socialTemplates` below.

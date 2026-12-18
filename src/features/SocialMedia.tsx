@@ -16,10 +16,9 @@ import {
   deleteSocialPost,
   groupSocialPosts,
   nextSocialPostId,
-  socialImageSrc,
-  socialImages,
   upsertSocialPost,
 } from '../lib/socialSchedule'
+import { socialImageSrc, socialImages } from '../lib/socialImages'
 import type {
   SocialPlatforms,
   SocialPost,

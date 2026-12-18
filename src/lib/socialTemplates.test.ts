@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { seedSocialPosts, socialImages } from './socialSchedule'
+import { seedSocialPosts } from './socialSchedule'
+import { socialImages } from './socialImages'
 import {
   defaultTimeForDate,
   nextFreeDate,

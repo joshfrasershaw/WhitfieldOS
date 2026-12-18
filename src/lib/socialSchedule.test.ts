@@ -7,6 +7,7 @@ import {
   seedSocialPosts,
   upsertSocialPost,
 } from './socialSchedule'
+import { socialImages, socialImageSrc } from './socialImages'
 
 describe('social schedule seed', () => {
   it('contains the full run with a photo on every post', () => {
@@ -17,6 +18,14 @@ describe('social schedule seed', () => {
       seedSocialPosts.filter((p) => p.status === 'scheduled'),
     ).toHaveLength(14)
     expect(seedSocialPosts.filter((p) => p.status === 'posted')).toHaveLength(1)
+  })
+
+  it('embeds every registered image as a data URI', () => {
+    for (const image of socialImages) {
+      expect(socialImageSrc(image.key)).toMatch(/^data:image\/jpeg;base64,/)
+    }
+    expect(socialImageSrc(null)).toBeNull()
+    expect(socialImageSrc('no-such-image')).toBeNull()
   })
 
   it('keeps unposted posts at 9am or earlier with no heat-pump content', () => {
