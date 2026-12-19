@@ -121,6 +121,18 @@ function searchWords(value: string) {
 }
 function rankedMatches(list: Product[], query: string) {
   if (!query.trim()) return list
+  const trimmed = query.trim()
+  // A three-digit stocktake search can identify a WFS suffix unambiguously
+  // until numbers repeat above 999. Keep exact supplier codes as candidates.
+  if (/^\d{3}$/.test(trimmed)) {
+    const direct = list.filter((p) =>
+      p.sku.toUpperCase().endsWith(trimmed) || p.code.trim() === trimmed)
+    if (direct.length) {
+      return direct.sort((a, b) =>
+        Number(b.code.trim() === trimmed) - Number(a.code.trim() === trimmed)
+        || compareSku(a, b))
+    }
+  }
   const terms = searchWords(query)
   if (!terms.length) return []
   const compact = terms.join('')
