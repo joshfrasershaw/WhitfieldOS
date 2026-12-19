@@ -169,6 +169,87 @@ function rankedMatches(list: Product[], query: string) {
     .sort((a, b) => b.score - a.score || a.p.name.localeCompare(b.p.name))
     .map((r) => r.p)
 }
+function compareSku(a: Product, b: Product) {
+  return a.sku.localeCompare(b.sku, 'en-GB', { numeric: true })
+}
+
+function estimateStockByWeight(unit: string, total: string, tare: string, totalUnit: string) {
+  const one = Number(unit)
+  const gross = Number(total)
+  const container = tare.trim() === '' ? 0 : Number(tare)
+  if (!unit.trim() || !total.trim() || !Number.isFinite(one) ||
+      !Number.isFinite(gross) || !Number.isFinite(container) ||
+      one <= 0 || gross < 0 || container < 0 || container > gross) return null
+  const estimate = (gross - container) * (totalUnit === 'kg' ? 1000 : 1) / one
+  const quantity = Math.round(estimate)
+  return Number.isSafeInteger(quantity) && quantity <= 2147483647 ? quantity : null
+}
+
+function WeightCalculator({
+  busy, action, onUse, onCancel,
+}: {
+  busy: boolean
+  action: Action
+  onUse: (quantity: number) => void
+  onCancel: () => void
+}) {
+  const [unit, setUnit] = useState('')
+  const [total, setTotal] = useState('')
+  const [tare, setTare] = useState('')
+  const [totalUnit, setTotalUnit] = useState('g')
+  const quantity = estimateStockByWeight(unit, total, tare, totalUnit)
+  const invalid = quantity === null || ((action === 'add' || action === 'remove') && quantity === 0)
+  return (
+    <div id="inventory-weight" style={{
+      display: 'grid', gap: 12, padding: 14,
+      border: '1px solid var(--theme-line, #dce3e7)', borderRadius: 12,
+    }}>
+      <h3 style={{ margin: 0 }}>Weight calculator</h3>
+      <label>
+        Weight of one item (g)
+        <input type="text" inputMode="decimal" placeholder="e.g. 12.5"
+          value={unit} disabled={busy} onChange={(e) => setUnit(e.target.value)} />
+      </label>
+      <div className="inventory-actions" aria-label="Total weight unit">
+        {(['g', 'kg'] as const).map((u) => (
+          <button key={u} type="button" disabled={busy} aria-pressed={totalUnit === u}
+            onClick={() => {
+              if (totalUnit === u) return
+              setTotal('')
+              setTare('')
+              setTotalUnit(u)
+            }}>{u === 'g' ? 'Grams (g)' : 'Kilograms (kg)'}</button>
+        ))}
+      </div>
+      <label>
+        Total weight ({totalUnit})
+        <input type="text" inputMode="decimal" placeholder={totalUnit === 'g' ? 'e.g. 1250' : 'e.g. 1.25'}
+          value={total} disabled={busy} onChange={(e) => setTotal(e.target.value)} />
+      </label>
+      <label>
+        Empty container weight ({totalUnit}, optional)
+        <input type="text" inputMode="decimal" placeholder="0 if scales are tared"
+          value={tare} disabled={busy} onChange={(e) => setTare(e.target.value)} />
+      </label>
+      <output aria-live="polite" style={{ textAlign: 'center', fontWeight: 700 }}>
+        <small style={{ display: 'block' }}>Estimated quantity</small>
+        <span style={{ fontSize: 40, fontVariantNumeric: 'tabular-nums' }}>
+          {quantity === null ? '—' : quantity}
+        </span>
+      </output>
+      <small>Rounded to the nearest whole stocked item or pack. Use the same type of item throughout.</small>
+      {unit.trim() && total.trim() && quantity === null && (
+        <small role="alert">Enter valid weights. Container weight must be no greater than total weight.</small>
+      )}
+      <button type="button" className="inventory-primary" disabled={busy || invalid}
+        onClick={() => { if (quantity !== null && !invalid) onUse(quantity) }}>
+        Use calculated quantity
+      </button>
+      <button type="button" className="inventory-back" disabled={busy} onClick={onCancel}>Cancel</button>
+    </div>
+  )
+}
+
 function Camera({
   onCode,
   getTorchPreference,
@@ -517,10 +598,12 @@ export default function Inventory() {
   const [draft, setDraft] = useState<Draft>(initialDraft)
   const [tally, setTally] = useState(false)
   const [tallyCount, setTallyCount] = useState(0)
+  const [weightOpen, setWeightOpen] = useState(false)
   const [list, setList] = useState<Product[]>([])
   const [matches, setMatches] = useState<Product[]>([])
   const [matchQuery, setMatchQuery] = useState('')
   const [exactMatch, setExactMatch] = useState(false)
+  const [bestMatchId, setBestMatchId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [busy, setBusy] = useState(
     () => new URLSearchParams(window.location.search).get('view') === 'reorder',
@@ -568,6 +651,7 @@ export default function Inventory() {
       setOrigin(from)
       setAction(p ? 'count' : 'create')
       setTally(false)
+      setWeightOpen(false)
       setDraft(
         p
           ? {
@@ -611,10 +695,11 @@ export default function Inventory() {
           const all = await products()
           const ranked = rankedMatches(all, identifier)
           const exact = result.product
+          setBestMatchId(exact?.id ?? ranked[0]?.id ?? null)
           setMatches(
-            exact
+            (exact
               ? [exact, ...ranked.filter((p) => p.id !== exact.id)]
-              : ranked,
+              : ranked).sort(compareSku),
           )
           setExactMatch(Boolean(exact))
           setMatchQuery(identifier)
@@ -737,7 +822,7 @@ export default function Inventory() {
   }
   async function save(event: FormEvent) {
     event.preventDefault()
-    if (requestBusy.current || tally) return
+    if (requestBusy.current || tally || weightOpen) return
     const payload: Record<string, unknown> = { action }
     if (product) {
       payload.id = product.id
@@ -848,7 +933,7 @@ export default function Inventory() {
     (p) =>
       !reorderOnly ||
       (p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock),
-  )
+  ).sort(compareSku)
   return (
     <section className="inventory-workspace">
       <header className="inventory-header">
@@ -1006,7 +1091,7 @@ export default function Inventory() {
                 (matches.length === 1 ? ' possible match' : ' possible matches')
               : 'No matches found'}
           </h2>
-          {matches.map((p, i) => (
+          {matches.map((p) => (
             <div
               key={p.id}
               style={{
@@ -1017,7 +1102,7 @@ export default function Inventory() {
               }}
             >
               <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-                {i === 0 && (
+                {p.id === bestMatchId && (
                   <small
                     style={{
                       display: 'block',
@@ -1164,6 +1249,7 @@ export default function Inventory() {
                   aria-pressed={action === id}
                   onClick={() => {
                     setTally(false)
+                    setWeightOpen(false)
                     setAction(id)
                     setField(
                       'quantity',
@@ -1327,7 +1413,7 @@ export default function Inventory() {
                   value={draft.quantity}
                   onChange={(e) => setField('quantity', e.target.value)}
                   required
-                  disabled={busy || tally}
+                  disabled={busy || tally || weightOpen}
                   style={{ flex: 1, width: 0 }}
                 />
                 <button
@@ -1339,12 +1425,23 @@ export default function Inventory() {
                   style={{ flexShrink: 0 }}
                   onClick={() => {
                     if (!tally) setTallyCount(0)
+                    setWeightOpen(false)
                     setTally(!tally)
                   }}
                 >
                   Click counter
                 </button>
               </div>
+              <button type="button" className="inventory-back"
+                disabled={busy} aria-expanded={weightOpen} aria-controls="inventory-weight"
+                onClick={() => { setTally(false); setWeightOpen(!weightOpen) }}>
+                Weight calculator
+              </button>
+              {weightOpen && (
+                <WeightCalculator busy={busy} action={action}
+                  onUse={(quantity) => { setField('quantity', String(quantity)); setWeightOpen(false) }}
+                  onCancel={() => setWeightOpen(false)} />
+              )}
               {tally && (
                 <div
                   id="inventory-tally"
@@ -1418,7 +1515,7 @@ export default function Inventory() {
               )}
             </div>
           )}
-          <button className="inventory-primary" disabled={busy || tally}>
+          <button className="inventory-primary" disabled={busy || tally || weightOpen}>
             {busy
               ? 'Saving…'
               : origin === 'scan'
