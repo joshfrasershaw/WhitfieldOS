@@ -145,9 +145,15 @@ function rankedMatches(list: Product[], query: string) {
       if (full.includes(compact)) return { p, score: 100 }
       if (starts.some((value) => value.startsWith(compact)))
         return { p, score: 80 }
+      // Match fragments inside model numbers without matching oil inside boiler.
+      const modelMatch = (part: string) =>
+        part.length >= 4 && /\d/.test(part) &&
+        words.some((word) => /[a-z]/.test(word) && word.includes(part))
+      if (modelMatch(compact)) return { p, score: 60 }
       let score = 0
       for (const term of terms) {
         if (words.includes(term)) score += 4
+        else if (modelMatch(term)) score += 3
         else if (starts.some((value) => value.startsWith(term))) score += 2
         else if (
           terms.length === 1 &&
