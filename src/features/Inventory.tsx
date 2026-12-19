@@ -707,6 +707,15 @@ export default function Inventory() {
           const all = await products()
           const ranked = rankedMatches(all, identifier)
           const exact = result.product
+          // A unique three-digit SKU suffix can open directly in stocktake.
+          // Preserve the choice screen if another SKU or exact supplier code matches.
+          if (/^\d{3}$/.test(identifier) &&
+              ranked.length === 1 &&
+              ranked[0].sku.endsWith(identifier) &&
+              (!exact || exact.id === ranked[0].id)) {
+            selectProduct(ranked[0], ranked[0].code, 'scan')
+            return
+          }
           setBestMatchId(exact?.id ?? ranked[0]?.id ?? null)
           setMatches(
             (exact
