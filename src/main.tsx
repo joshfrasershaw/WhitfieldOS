@@ -67,6 +67,7 @@ createRoot(document.getElementById('root')!).render(
     <ErrorBoundary>
       <BrowserRouter>
         <Routes>
+          <Route path="passport" element={<CustomerPassport />} />
           <Route element={<Layout />}>
             <Route index element={<Dashboard />} />
             <Route path="more" element={<MoreScreen />} />
@@ -96,15 +97,13 @@ createRoot(document.getElementById('root')!).render(
             />
             <Route path="records/job/:id/billing" element={<JobBilling />} />
             {modules
-              .filter((m) => m.id)
+              .filter((m) => m.id && m.id !== 'passport')
               .map((m) => (
                 <Route
                   key={m.id}
                   path={m.id}
                   element={
-                    m.id === 'passport' ? (
-                      <CustomerPassport />
-                    ) : m.id === 'inventory' ? (
+                    m.id === 'inventory' ? (
                       <Inventory />
                     ) : m.id === 'dispatch' ? (
                       <Dispatch />

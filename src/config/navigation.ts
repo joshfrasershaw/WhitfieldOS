@@ -177,7 +177,7 @@ export const groups = [
       ),
       m(
         'passport',
-        'Customer Passport',
+        'Whitfield App',
         'Your property, service history and customer documents in one place.',
         ShieldCheck,
         'documents',
