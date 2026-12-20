@@ -48,6 +48,9 @@ test('Passport loads customer records, filters documents and opens the protected
   await expect(
     page.getByRole('heading', { name: 'Example Customer' }),
   ).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Example Customer' }),
+  ).toHaveCSS('color', 'rgb(255, 255, 255)')
   await page
     .getByRole('button', { name: 'Service history', exact: true })
     .click()

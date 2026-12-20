@@ -26,6 +26,7 @@ export function activeMobileTab(path: string, origin?: string) {
     return 1
   if (path === '/route-planner') return 2
   if (
+    path === '/passport' ||
     path.startsWith('/clients') ||
     (path.startsWith('/records/job/') && origin === 'clients')
   )
