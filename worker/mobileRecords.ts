@@ -693,3 +693,240 @@ export async function mobilePhoto(
     return fail(503, 'photo_unavailable')
   }
 }
+
+// Passport is a single-customer, read-only preview. The customer identity is
+// a private runtime binding, never an input from the browser or a public asset.
+type PassportEnv = ServiceM8Env & { PASSPORT_CUSTOMER_UUID?: string }
+
+function passportCategory(r: Row) {
+  if (!/^\.pdf$/i.test(str(r.file_type))) return ''
+  const name = str(r.attachment_name)
+  const source = str(r.attachment_source).toUpperCase()
+  if (source === 'INVOICE' || /\binvoice\b/i.test(name)) return 'invoice'
+  if (source === 'QUOTE' || /\b(quote|quotation)\b/i.test(name)) return 'quote'
+  if (/\b(warranty|guarantee)\b/i.test(name)) return 'warranty'
+  if (/\b(certificate|commissioning|benchmark|gas safety|cp12)\b/i.test(name))
+    return 'certificate'
+  if (
+    /\b(service (record|report|checklist)|service sheet|maintenance report|boiler service)\b/i.test(
+      name,
+    )
+  )
+    return 'service'
+  if (/\b(user manual|operating instructions|user guide)\b/i.test(name))
+    return 'manual'
+  return ''
+}
+
+function passportJobAllowed(r: Row, customer: string) {
+  return (
+    id(r.company_uuid) === customer &&
+    !!id(r.uuid) &&
+    ['Completed', 'Work Order', 'Quote'].includes(str(r.status)) &&
+    !/\bsystem testing\b/i.test(
+      str(r.job_description) + ' ' + str(r.work_done_description),
+    )
+  )
+}
+
+function passportTitle(r: Row) {
+  const description =
+    str(r.job_description) + ' ' + str(r.work_done_description)
+  if (/\b(service|servicing|maintenance)\b/i.test(description)) {
+    if (/\boil\b/i.test(description)) return 'Oil boiler service'
+    if (/\b(gas|boiler)\b/i.test(description)) return 'Boiler service'
+    if (/\b(air conditioning|air con)\b/i.test(description))
+      return 'Air conditioning service'
+    if (/\bheat pump\b/i.test(description)) return 'Heat pump service'
+    return 'Service visit'
+  }
+  if (/\b(install|installation|replacement)\b/i.test(description))
+    return 'Installation'
+  if (/\b(diagnostics?|repair|breakdown)\b/i.test(description))
+    return 'Repair & diagnostics'
+  if (r.status === 'Quote') return 'Quotation'
+  return 'Property visit'
+}
+
+export async function customerPassport(
+  env: PassportEnv,
+): Promise<{ status: number; data: Record<string, unknown> }> {
+  const customer = env.PASSPORT_CUSTOMER_UUID || ''
+  if (!env.SERVICEM8_API_KEY || !uuid.test(customer))
+    return { status: 503, data: { error: 'passport_not_configured' } }
+  try {
+    const property = await one(env, 'company', customer)
+    const rows = await all(
+      env,
+      'job',
+      "active eq 1 and company_uuid eq '" + customer + "'",
+    )
+    const relevant = [
+      ...new Map(
+        rows
+          .filter((r) => passportJobAllowed(r, customer))
+          .map((r) => [id(r.uuid), r]),
+      ).values(),
+    ]
+    const jobs = relevant
+      .map((r) => {
+        const j = job(r)
+        return {
+          id: j.id,
+          number: j.number,
+          title: passportTitle(r),
+          status: j.status,
+          date:
+            j.completionDate && !j.completionDate.startsWith('0000-')
+              ? j.completionDate
+              : j.createdDate,
+          completedDate: j.completionDate,
+          invoiceDate: j.invoiceDate,
+          invoiceSent: j.invoiceSent,
+          grossPence: j.invoiceSent ? j.grossPence : null,
+          paid: j.paid,
+          workDone: j.status === 'Completed' ? j.workDone : '',
+        }
+      })
+      .sort((a, b) => b.date.localeCompare(a.date))
+    const documents: {
+      id: string
+      jobId: string
+      jobNumber: string
+      name: string
+      category: string
+      date: string
+    }[] = []
+    const appointments: {
+      id: string
+      jobId: string
+      title: string
+      start: string
+      end: string
+    }[] = []
+    let documentsIncomplete = false
+    let appointmentsIncomplete = false
+    for (const j of jobs) {
+      try {
+        const attachments = await all(
+          env,
+          'attachment',
+          "active eq 1 and related_object eq 'job' and related_object_uuid eq '" +
+            j.id +
+            "'",
+        )
+        for (const a of attachments) {
+          const category = passportCategory(a)
+          if (
+            a.related_object !== 'job' ||
+            id(a.related_object_uuid) !== j.id ||
+            !id(a.uuid) ||
+            !category
+          )
+            continue
+          documents.push({
+            id: id(a.uuid),
+            jobId: j.id,
+            jobNumber: j.number,
+            name: text(a.attachment_name, 200),
+            category,
+            date: text(a.timestamp || a.edit_date, 40),
+          })
+        }
+      } catch {
+        documentsIncomplete = true
+      }
+      if (j.status === 'Work Order') {
+        try {
+          const activities = await all(
+            env,
+            'jobactivity',
+            "active eq 1 and job_uuid eq '" +
+              j.id +
+              "' and activity_was_scheduled eq 1",
+          )
+          const now = new Date().toISOString().slice(0, 10)
+          for (const a of activities) {
+            if (
+              id(a.job_uuid) !== j.id ||
+              !id(a.uuid) ||
+              Number(a.activity_was_scheduled) !== 1 ||
+              str(a.start_date).slice(0, 10) < now
+            )
+              continue
+            appointments.push({
+              id: id(a.uuid),
+              jobId: j.id,
+              title: j.title,
+              start: text(a.start_date, 30),
+              end: text(a.end_date, 30),
+            })
+          }
+        } catch {
+          appointmentsIncomplete = true
+        }
+      }
+    }
+    return {
+      status: 200,
+      data: {
+        customer: {
+          name: text(property.name, 200),
+          address: text(property.address),
+        },
+        jobs,
+        documents: [...new Map(documents.map((d) => [d.id, d])).values()].sort(
+          (a, b) => b.date.localeCompare(a.date),
+        ),
+        appointments: [
+          ...new Map(appointments.map((a) => [a.id, a])).values(),
+        ].sort((a, b) => a.start.localeCompare(b.start)),
+        documentsIncomplete,
+        appointmentsIncomplete,
+        checkedAt: new Date().toISOString(),
+      },
+    }
+  } catch {
+    return { status: 503, data: { error: 'passport_unavailable' } }
+  }
+}
+
+export async function passportDocument(
+  env: PassportEnv,
+  url: URL,
+): Promise<Response> {
+  const fail = (status: number, error: string) =>
+    Response.json(
+      { error },
+      {
+        status,
+        headers: {
+          'Cache-Control': 'private, no-store',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      },
+    )
+  const customer = env.PASSPORT_CUSTOMER_UUID || ''
+  const jobId = url.searchParams.get('job') || ''
+  const attachmentId = url.searchParams.get('id') || ''
+  if (!env.SERVICEM8_API_KEY || !uuid.test(customer))
+    return fail(503, 'passport_not_configured')
+  if (!uuid.test(jobId) || !uuid.test(attachmentId))
+    return fail(400, 'invalid_document')
+  try {
+    const record = await one(env, 'job', jobId)
+    if (!passportJobAllowed(record, customer))
+      return fail(404, 'document_not_found')
+    const attachment = await one(env, 'attachment', attachmentId)
+    if (
+      attachment.related_object !== 'job' ||
+      id(attachment.related_object_uuid) !== jobId ||
+      !passportCategory(attachment)
+    )
+      return fail(404, 'document_not_found')
+    // Reuse the existing authenticated, short-lived PDF delivery path.
+    return mobilePhoto(env, url, true)
+  } catch {
+    return fail(503, 'document_unavailable')
+  }
+}

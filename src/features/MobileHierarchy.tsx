@@ -26,6 +26,7 @@ import {
   UserRound,
   Phone,
   Mail,
+  ShieldCheck,
 } from 'lucide-react'
 import { groups } from '../config/navigation'
 import { useViewState, useReportDate } from '../lib/useViewState'
@@ -1139,6 +1140,10 @@ export function CustomerHub() {
         </button>
       </form>
       <Group>
+        <RowLink to="/passport" icon={<ShieldCheck size={24} />}>
+          <strong>Customer Passport</strong>
+          <small>Service records, invoices and certificates</small>
+        </RowLink>
         <RowLink to="/clients/messages" icon={<MessagesSquare size={24} />}>
           <strong>Messaging</strong>
           <small>Customer conversations</small>

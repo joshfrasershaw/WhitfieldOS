@@ -176,6 +176,14 @@ export const groups = [
         ['Customers', 'Properties', 'Service history'],
       ),
       m(
+        'passport',
+        'Customer Passport',
+        'Your property, service history and customer documents in one place.',
+        ShieldCheck,
+        'documents',
+        ['Service history', 'Invoices', 'Certificates', 'Warranties'],
+      ),
+      m(
         'opportunities',
         'Opportunities',
         'Give every new opportunity a clear next step.',

@@ -3,8 +3,9 @@ import { groups, modules } from './navigation'
 describe('application navigation contract', () => {
   it('defines every requested business workspace with unique routes', () => {
     expect(groups).toHaveLength(7)
-    expect(modules).toHaveLength(33)
+    expect(modules).toHaveLength(34)
     expect(modules.some((m) => m.id === 'revenue-performance')).toBe(true)
+    expect(modules.some((m) => m.id === 'passport')).toBe(true)
     expect(new Set(modules.map((m) => m.id)).size).toBe(modules.length)
     expect(modules[0].id).toBe('')
   })

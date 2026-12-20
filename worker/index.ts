@@ -5,7 +5,13 @@ import {
   storeAggregate,
 } from './providerGuard'
 import { accessConfigured, verifyStaffAccess } from './access'
-import { mobileRecords, updateMobileRecord, mobilePhoto } from './mobileRecords'
+import {
+  mobileRecords,
+  updateMobileRecord,
+  mobilePhoto,
+  customerPassport,
+  passportDocument,
+} from './mobileRecords'
 import { roadRouting } from './roadRouting'
 import {
   dispatchData,
@@ -29,6 +35,8 @@ export interface WorkerEnv extends AccessEnv, GoogleEnv {
   ASSETS: { fetch(request: Request): Promise<Response> }
   /** Secret: Cloudflare runtime only, NEVER a VITE_ variable. */
   SERVICEM8_API_KEY?: string
+  /** Private, fixed ServiceM8 customer UUID for the Passport prototype. */
+  PASSPORT_CUSTOMER_UUID?: string
   GEOAPIFY_API_KEY?: string
   SM8_FRESH?: boolean
 }
@@ -108,6 +116,20 @@ export default {
             headers: response.headers,
           })
         : response
+    }
+
+    if (pathname === '/api/passport' || pathname === '/api/passport/document') {
+      if (request.method !== 'GET')
+        return json({ error: 'Method not allowed' }, 405, { Allow: 'GET' })
+      if (!accessConfigured(env))
+        return json({ error: 'staff_access_not_configured' }, 503)
+      if (!(await verifyStaffAccess(request, env)))
+        return json({ error: 'staff_sign_in_required' }, 401)
+      const guarded = await beginProviderRequest(env)
+      if (pathname === '/api/passport/document')
+        return passportDocument(guarded, url)
+      const result = await customerPassport(guarded)
+      return json(result.data, result.status)
     }
 
     if (

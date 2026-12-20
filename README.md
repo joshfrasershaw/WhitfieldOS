@@ -181,3 +181,9 @@ Worker secrets only (`GOOGLE_SERVICE_ACCOUNT_EMAIL`,
 not connected" and no figures. One-time setup steps:
 [docs/google-reporting.md](docs/google-reporting.md). Google Ads is not
 connected (it needs separate developer-token approval).
+
+## Customer Passport (private prototype)
+
+Open **Customers & Commercial → Customer Passport** (or Customers → Customer Passport on mobile). The read-only portal is pinned to exactly one ServiceM8 customer by the Worker runtime secret `PASSPORT_CUSTOMER_UUID`. Set it using Cloudflare runtime secrets; never put the UUID or personal documents in source control. No separate customer login is used; existing signed staff Access is mandatory. All PDF requests independently verify that the job belongs to that configured customer and that the attachment belongs to the job and matches an allowed document category.
+
+The portal reads job history, issued invoice metadata, document PDFs, and scheduled work orders. It omits explicit system-testing jobs and internal diary documents, notes and messages. Missing documents and failed attachment retrieval are shown separately. Warranty coverage and appliance specifications are not inferred from unrelated job records.
