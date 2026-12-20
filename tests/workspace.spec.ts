@@ -13,7 +13,7 @@ test('every departmental route renders without console errors or page overflow',
     await expect(
       page.getByRole('heading', {
         level: 1,
-        name: m.id ? m.title : 'Dashboard',
+        name: m.id === 'passport' ? 'Welcome' : m.id ? m.title : 'Dashboard',
         exact: true,
       }),
     ).toBeVisible()

@@ -1141,7 +1141,7 @@ export function CustomerHub() {
       </form>
       <Group>
         <RowLink to="/passport" icon={<ShieldCheck size={24} />}>
-          <strong>Customer Passport</strong>
+          <strong>Whitfield App</strong>
           <small>Service records, invoices and certificates</small>
         </RowLink>
         <RowLink to="/clients/messages" icon={<MessagesSquare size={24} />}>
