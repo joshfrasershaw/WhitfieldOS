@@ -41,6 +41,9 @@ test('Passport loads customer records, filters documents and opens the protected
       },
     }),
   )
+  await page.route('**/api/passport/heating', (route) =>
+    route.fulfill({ json: { record: null } }),
+  )
   await page.goto('/passport')
   await expect(
     page.getByRole('heading', { name: 'Hello Example' }),
@@ -126,4 +129,98 @@ test('Passport handles unavailable API without displaying mock customer data', a
   await page.goto('/passport')
   await expect(page.getByText('Records unavailable')).toBeVisible()
   await expect(page.getByText('Connected to ServiceM8')).toHaveCount(0)
+})
+
+test('customer adds and edits boiler details, reloads and sees them in the staff customer record', async ({
+  page,
+}) => {
+  const id = '11111111-1111-4111-8111-111111111111'
+  let record: {
+    details: Record<string, string>
+    updatedAt: string
+    source: string
+    version: string
+  } | null = null
+  await page.route('**/api/passport', (route) =>
+    route.fulfill({
+      json: {
+        customer: { name: 'Example Customer', address: 'Example property' },
+        checkedAt: '2026-12-20T12:00:00Z',
+        jobs: [],
+        documents: [],
+        appointments: [],
+        documentsIncomplete: false,
+        appointmentsIncomplete: false,
+      },
+    }),
+  )
+  await page.route('**/api/passport/heating', async (route) => {
+    if (route.request().method() === 'POST') {
+      const body = route.request().postDataJSON()
+      expect(body.expectedVersion).toBe(record?.version ?? null)
+      record = {
+        details: body.details,
+        updatedAt: '2026-12-20T12:00:00Z',
+        source: 'customer',
+        version: crypto.randomUUID(),
+      }
+    }
+    await route.fulfill({ json: { record } })
+  })
+  await page.route('**/api/customers/heating?*', (route) => {
+    expect(new URL(route.request().url()).searchParams.get('client')).toBe(id)
+    return route.fulfill({ json: { record } })
+  })
+  await page.route('**/api/servicem8/mobile-records?*', (route) => {
+    const kind = new URL(route.request().url()).searchParams.get('kind')
+    return route.fulfill({
+      json:
+        kind === 'client'
+          ? {
+              client: {
+                id,
+                name: 'Example Customer',
+                address: 'Example property',
+                billingAddress: '',
+              },
+            }
+          : { jobs: [], clients: [], contacts: [], next: null },
+    })
+  })
+  page.setDefaultTimeout(8000)
+  await page.goto('/passport')
+  await page.getByRole('button', { name: /Your heating system/ }).click()
+  await page.getByLabel('Manufacturer').fill('Worcester Bosch')
+  await page.getByLabel('Model', { exact: true }).fill('2000')
+  await page.getByLabel('Installation year (approximate)').fill('2020')
+  await page
+    .getByRole('combobox', { name: 'Fuel', exact: true })
+    .selectOption('Natural gas')
+  await page.getByRole('button', { name: 'Save boiler details' }).click()
+  await expect(page.getByText('Boiler details saved.')).toBeVisible()
+  await page.getByRole('button', { name: 'Home', exact: true }).last().click()
+  await expect(
+    page.getByText('Worcester Bosch 2000', { exact: true }),
+  ).toBeVisible()
+  await expect(page.locator('.wc-product img')).toHaveCount(0)
+  await page.reload()
+  await expect(
+    page.getByText('Worcester Bosch 2000', { exact: true }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: /Your heating system/ }).click()
+  await page.getByRole('button', { name: 'Edit boiler details' }).click()
+  await expect(page.getByLabel('Manufacturer')).toHaveValue('Worcester Bosch')
+  await page.getByLabel('Output (kW)').fill('25')
+  await page.getByRole('button', { name: 'Save boiler details' }).click()
+  await expect(page.getByText('Boiler details saved.')).toBeVisible()
+  await page.goto('/clients/' + id)
+  await expect(
+    page.getByRole('heading', { name: 'Heating system' }),
+  ).toBeVisible()
+  await expect(page.getByText('Worcester Bosch', { exact: true })).toBeVisible()
+  await expect(page.getByText('2000', { exact: true })).toBeVisible()
+  await expect(page.getByText('25', { exact: true })).toBeVisible()
+  await expect(
+    page.getByText('Customer-supplied · Not engineer-verified'),
+  ).toBeVisible()
 })

@@ -58,6 +58,8 @@ import DispatchMap from './DispatchMap'
 import type { MapMarker } from './DispatchMap'
 import './dispatch.css'
 import './mobileHierarchy.css'
+import { useHeatingRecord } from '../lib/useHeatingRecord'
+import { heatingFields } from '../lib/heatingRecord'
 
 type Client = {
   id: string
@@ -1711,6 +1713,45 @@ export function ClientDirectory() {
     </Screen>
   )
 }
+function CustomerHeatingRecord({ clientId }: { clientId: string }) {
+  const heating = useHeatingRecord(
+    '/api/customers/heating?' + new URLSearchParams({ client: clientId }),
+  )
+  return (
+    <Group title="Heating system">
+      {heating.loading ? (
+        <Field label="Boiler details">Loading…</Field>
+      ) : heating.failed ? (
+        <Field label="Boiler details">
+          Could not load record.{' '}
+          <button className="mh-text-button" onClick={heating.reload}>
+            Retry
+          </button>
+        </Field>
+      ) : heating.record ? (
+        <>
+          <Field label="Source">
+            Customer-supplied · Not engineer-verified
+          </Field>
+          {heatingFields
+            .filter(({ key }) => heating.record!.details[key])
+            .map(({ key, label }) => (
+              <Field key={key} label={label}>
+                {heating.record!.details[key]}
+              </Field>
+            ))}
+          <Field label="Last updated">
+            {new Date(heating.record.updatedAt).toLocaleString('en-GB', {
+              timeZone: 'Europe/London',
+            })}
+          </Field>
+        </>
+      ) : (
+        <Field label="Boiler details">No boiler details submitted.</Field>
+      )}
+    </Group>
+  )
+}
 export function ClientRecord() {
   const { id = '' } = useParams()
   const r = useRead<{ client: Client }>(endpoint('client', id))
@@ -1757,6 +1798,7 @@ export function ClientRecord() {
               <span>Book</span>
             </Link>
           </div>
+          <CustomerHeatingRecord key={id} clientId={id} />
           <JobHistoryList key={id} clientId={id} />
           <Group title="Customer information">
             <EditableField

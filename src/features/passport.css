@@ -521,3 +521,43 @@
     width: 60px;
   }
 }
+
+.wc-boiler-form {
+  display: grid;
+  gap: 15px;
+  padding: 4px 0 12px;
+}
+.wc-boiler-field {
+  display: grid;
+  gap: 5px;
+  color: var(--wc-ink);
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 0;
+}
+.wc-boiler-field :is(input, select, textarea) {
+  font:
+    400 16px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  min-height: 48px;
+  border: 1px solid #cfd7dc;
+  background: #fff;
+  border-radius: 9px;
+  padding: 11px;
+  color: var(--wc-ink);
+  width: 100%;
+  min-width: 0;
+}
+.wc-boiler-field textarea {
+  resize: vertical;
+}
+.wc-heating .wc-row-text .wc-heating-action {
+  color: var(--wc-blue);
+  font-weight: 600;
+}
+.wc-primary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
