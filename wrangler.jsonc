@@ -8,6 +8,13 @@
     "ACCESS_TEAM_DOMAIN": "https://blue-hill-f7a1.cloudflareaccess.com",
     "ACCESS_AUD": "83a47462400da393415147a19e5b76ab7a9ab1070e4e0a59b4ccd9fe6151d447",
   },
+  "d1_databases": [
+    {
+      "binding": "HEATING_DB",
+      "database_name": "whitfield-heating-records",
+      "database_id": "41ba64ed-b528-40c8-aae4-8a06f5c9c8de",
+    },
+  ],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

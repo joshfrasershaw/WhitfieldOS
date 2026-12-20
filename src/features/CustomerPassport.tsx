@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { readApi } from '../lib/dispatchData'
 import './passport.css'
+import { useHeatingRecord } from '../lib/useHeatingRecord'
+import { heatingName } from '../lib/heatingRecord'
+import HeatingDetailsForm from './HeatingDetailsForm'
 
 type Job = {
   id: string
@@ -171,6 +174,7 @@ export default function CustomerPassport() {
   const [loading, setLoading] = useState(true)
   const [heroFailed, setHeroFailed] = useState(false)
   const [productFailed, setProductFailed] = useState(false)
+  const heating = useHeatingRecord(data ? '/api/passport/heating' : '', refresh)
 
   useEffect(() => {
     document.title = 'Whitfield'
@@ -231,9 +235,17 @@ export default function CustomerPassport() {
   const mentions4000 = /(?:worcester(?: bosch)?\s+)?greenstar\s*4000\b/i.test(
     [...completed.map((j) => j.workDone), ...docs.map((d) => d.name)].join(' '),
   )
-  const model = mentions4000
-    ? 'Worcester Bosch Greenstar 4000'
-    : 'Model not recorded'
+  const model = heating.record
+    ? heatingName(heating.record.details) || 'Boiler details added'
+    : mentions4000
+      ? 'Worcester Bosch Greenstar 4000'
+      : 'Model not recorded'
+  const exact4000 = heating.record
+    ? /^(worcester( bosch)? (greenstar )?|greenstar )4000$/i.test(
+        heatingName(heating.record.details),
+      )
+    : mentions4000
+  const showBoilerPhoto = !productFailed && (!heating.record || exact4000)
   const warrantyStatus = warrantyDocs.length
     ? 'Warranty certificate on file'
     : data?.documentsIncomplete
@@ -404,7 +416,7 @@ export default function CustomerPassport() {
                   type="button"
                   onClick={() => go('heating')}
                 >
-                  {!productFailed && (
+                  {showBoilerPhoto && (
                     <div className="wc-product">
                       <img
                         src={boilerPhoto}
@@ -412,12 +424,25 @@ export default function CustomerPassport() {
                         referrerPolicy="no-referrer"
                         onError={() => setProductFailed(true)}
                       />
-                      {!mentions4000 && <small>Example boiler</small>}
+                      {!exact4000 && <small>Example boiler</small>}
                     </div>
                   )}
                   <span className="wc-row-text">
                     <strong>Your heating system</strong>
-                    <span>{model}</span>
+                    <span>
+                      {heating.loading
+                        ? 'Loading boiler details…'
+                        : heating.failed
+                          ? 'Boiler details unavailable'
+                          : model}
+                    </span>
+                    {!heating.loading && !heating.failed && (
+                      <small className="wc-heating-action">
+                        {heating.record
+                          ? 'View or edit boiler details'
+                          : 'Add your boiler details'}
+                      </small>
+                    )}
                     <small className={warrantyDocs.length ? 'wc-positive' : ''}>
                       {warrantyStatus}
                     </small>
@@ -556,7 +581,7 @@ export default function CustomerPassport() {
                       </>
                     ) : screen === 'heating' ? (
                       <>
-                        {!productFailed && (
+                        {showBoilerPhoto && exact4000 && (
                           <figure className="wc-product-large">
                             <img
                               src={boilerPhoto}
@@ -564,18 +589,33 @@ export default function CustomerPassport() {
                               referrerPolicy="no-referrer"
                               onError={() => setProductFailed(true)}
                             />
-                            {!mentions4000 && (
-                              <figcaption>
-                                Example product, not a confirmed model.
-                              </figcaption>
-                            )}
                           </figure>
                         )}
-                        <h2>{model}</h2>
-                        {mentions4000 && (
+                        {heating.loading ? (
+                          <p role="status" className="wc-notice">
+                            Loading boiler details…
+                          </p>
+                        ) : heating.failed ? (
+                          <div className="wc-notice" role="alert">
+                            Boiler details could not load.
+                            <button
+                              className="wc-inline"
+                              onClick={heating.reload}
+                            >
+                              Try again
+                            </button>
+                          </div>
+                        ) : (
+                          <HeatingDetailsForm
+                            record={heating.record}
+                            onSave={heating.setRecord}
+                            onReload={heating.reload}
+                          />
+                        )}
+                        {!heating.record && mentions4000 && (
                           <p className="wc-muted">
-                            Model mentioned in your service records; not
-                            independently verified.
+                            Worcester Bosch Greenstar 4000 is mentioned in your
+                            service records; not independently verified.
                           </p>
                         )}
                         <p

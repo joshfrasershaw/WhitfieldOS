@@ -121,6 +121,44 @@ describe('Worker runtime boundary', () => {
     expect(post.status).toBe(405)
   })
 
+  it('protects both heating endpoints before any database access', async () => {
+    const db = {
+      prepare: vi.fn(() => {
+        throw new Error('Must not access storage')
+      }),
+    }
+    const env = { ...environment(), HEATING_DB: db }
+    for (const path of [
+      '/api/passport/heating',
+      '/api/customers/heating?client=example',
+    ]) {
+      expect(
+        (await worker.fetch(new Request('https://example.test' + path), env))
+          .status,
+      ).toBe(503)
+      expect(
+        (
+          await worker.fetch(new Request('https://example.test' + path), {
+            ...env,
+            ACCESS_TEAM_DOMAIN: 'https://whitfield.cloudflareaccess.com',
+            ACCESS_AUD: 'exampleaudience1234567890',
+          })
+        ).status,
+      ).toBe(401)
+    }
+    expect(
+      (
+        await worker.fetch(
+          new Request('https://example.test/api/customers/heating', {
+            method: 'POST',
+          }),
+          env,
+        )
+      ).status,
+    ).toBe(405)
+    expect(db.prepare).not.toHaveBeenCalled()
+  })
+
   it('rejects write methods and unrecognised API routes', async () => {
     const env = environment()
     const result = await worker.fetch(

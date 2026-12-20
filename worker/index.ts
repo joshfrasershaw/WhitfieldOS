@@ -12,6 +12,8 @@ import {
   customerPassport,
   passportDocument,
 } from './mobileRecords'
+import { readHeating, saveHeating, validHeatingId } from './heatingRecords'
+import type { HeatingDb } from './heatingRecords'
 import { roadRouting } from './roadRouting'
 import {
   dispatchData,
@@ -37,6 +39,7 @@ export interface WorkerEnv extends AccessEnv, GoogleEnv {
   SERVICEM8_API_KEY?: string
   /** Private, fixed ServiceM8 customer UUID for the Passport prototype. */
   PASSPORT_CUSTOMER_UUID?: string
+  HEATING_DB?: HeatingDb
   GEOAPIFY_API_KEY?: string
   SM8_FRESH?: boolean
 }
@@ -116,6 +119,81 @@ export default {
             headers: response.headers,
           })
         : response
+    }
+
+    if (
+      pathname === '/api/passport/heating' ||
+      pathname === '/api/customers/heating'
+    ) {
+      const passport = pathname === '/api/passport/heating'
+      if (request.method !== 'GET' && !(passport && request.method === 'POST'))
+        return json({ error: 'Method not allowed' }, 405, {
+          Allow: passport ? 'GET, POST' : 'GET',
+        })
+      if (!accessConfigured(env))
+        return json({ error: 'staff_access_not_configured' }, 503)
+      if (!(await verifyStaffAccess(request, env)))
+        return json({ error: 'staff_sign_in_required' }, 401)
+      const id = passport
+        ? env.PASSPORT_CUSTOMER_UUID || ''
+        : url.searchParams.get('client') || ''
+      // The preview may only read/write its server-selected customer; never trust a caller-supplied ID.
+      if (!validHeatingId(id))
+        return json(
+          {
+            error: passport ? 'passport_not_configured' : 'Invalid customer ID',
+          },
+          passport ? 503 : 400,
+        )
+      if (!env.HEATING_DB)
+        return json(
+          { error: 'Boiler records unavailable. Please try again later.' },
+          503,
+        )
+      if (
+        request.method === 'POST' &&
+        request.headers.get('origin') !== url.origin
+      )
+        return json({ error: 'Invalid request origin' }, 403)
+      try {
+        if (request.method === 'GET')
+          return json({ record: await readHeating(env.HEATING_DB, id) })
+        if (
+          !/^application\/json(?:;|$)/i.test(
+            request.headers.get('content-type') || '',
+          )
+        )
+          return json({ error: 'JSON required' }, 415)
+        const reader = request.body?.getReader()
+        if (!reader) return json({ error: 'Invalid boiler details.' }, 400)
+        const decoder = new TextDecoder()
+        let length = 0
+        let body = ''
+        for (;;) {
+          const { done, value } = await reader.read()
+          if (done) break
+          length += value.byteLength
+          if (length > 8192) {
+            await reader.cancel()
+            return json({ error: 'Boiler details too long.' }, 413)
+          }
+          body += decoder.decode(value, { stream: true })
+        }
+        body += decoder.decode()
+        let payload: unknown
+        try {
+          payload = JSON.parse(body)
+        } catch {
+          return json({ error: 'Invalid boiler details.' }, 400)
+        }
+        const result = await saveHeating(env.HEATING_DB, id, payload)
+        return json(result.data, result.status)
+      } catch {
+        return json(
+          { error: 'Boiler records unavailable. Please try again later.' },
+          503,
+        )
+      }
     }
 
     if (pathname === '/api/passport' || pathname === '/api/passport/document') {
