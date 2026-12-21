@@ -1,8 +1,13 @@
-/** A short, high-visibility scanner chirp encoded as PCM WAV. The native
+/** A short, sharp retail-style scanner beep encoded as PCM WAV. The native
  * media element uses device media audio; Web Audio is a fallback. */
+const BEEP_FREQUENCY = 2600
+const BEEP_DURATION = 0.105
+const BEEP_ATTACK = 0.002
+const BEEP_RELEASE = 0.009
+
 export function makeScanBeepWav(): ArrayBuffer {
   const sampleRate = 24000
-  const sampleCount = Math.round(sampleRate * 0.19)
+  const sampleCount = Math.round(sampleRate * BEEP_DURATION)
   const buffer = new ArrayBuffer(44 + sampleCount * 2)
   const view = new DataView(buffer)
   const text = (offset: number, value: string) => {
@@ -25,9 +30,12 @@ export function makeScanBeepWav(): ArrayBuffer {
   let phase = 0
   for (let i = 0; i < sampleCount; i++) {
     const t = i / sampleRate
-    const frequency = t < 0.075 ? 1480 : 1960
-    phase += (2 * Math.PI * frequency) / sampleRate
-    const envelope = Math.min(1, t / 0.004, (0.19 - t) / 0.025)
+    phase += (2 * Math.PI * BEEP_FREQUENCY) / sampleRate
+    const envelope = Math.min(
+      1,
+      t / BEEP_ATTACK,
+      (BEEP_DURATION - t) / BEEP_RELEASE,
+    )
     const sample = Math.sin(phase) * envelope * 0.84
     view.setInt16(44 + i * 2, Math.round(sample * 32767), true)
   }
@@ -79,16 +87,15 @@ export class ScanBeep {
       const tone = context.createOscillator()
       const gain = context.createGain()
       const now = context.currentTime
-      tone.frequency.setValueAtTime(1480, now)
-      tone.frequency.setValueAtTime(1960, now + 0.075)
+      tone.frequency.setValueAtTime(BEEP_FREQUENCY, now)
       gain.gain.setValueAtTime(0, now)
-      gain.gain.linearRampToValueAtTime(0.72, now + 0.004)
-      gain.gain.setValueAtTime(0.72, now + 0.165)
-      gain.gain.linearRampToValueAtTime(0, now + 0.19)
+      gain.gain.linearRampToValueAtTime(0.72, now + BEEP_ATTACK)
+      gain.gain.setValueAtTime(0.72, now + BEEP_DURATION - BEEP_RELEASE)
+      gain.gain.linearRampToValueAtTime(0, now + BEEP_DURATION)
       tone.connect(gain)
       gain.connect(context.destination)
       tone.start(now)
-      tone.stop(now + 0.19)
+      tone.stop(now + BEEP_DURATION)
       return true
     } catch {
       return false

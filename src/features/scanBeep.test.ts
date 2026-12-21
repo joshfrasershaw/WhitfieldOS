@@ -16,8 +16,18 @@ describe('stocktake confirmation chirp', () => {
     expect(view.getUint16(34, true)).toBe(16)
     expect(view.getUint32(40, true)).toBe(bytes.byteLength - 44)
     const samples = new Int16Array(bytes, 44)
-    expect(samples.length / view.getUint32(24, true)).toBeCloseTo(0.19)
+    expect(samples.length / view.getUint32(24, true)).toBeCloseTo(0.105, 3)
     expect(Math.max(...samples)).toBeGreaterThan(26000)
+    // The audible tone is a steady, short scanner beep rather than a chirp.
+    let cycles = 0
+    for (let i = 1; i < samples.length; i++)
+      if (samples[i - 1] < 0 && samples[i] >= 0) cycles++
+    expect(
+      cycles / (samples.length / view.getUint32(24, true)),
+    ).toBeGreaterThan(2550)
+    expect(cycles / (samples.length / view.getUint32(24, true))).toBeLessThan(
+      2650,
+    )
     expect(samples[0]).toBe(0)
     expect(Math.abs(samples.at(-1)!)).toBeLessThan(100)
   })
