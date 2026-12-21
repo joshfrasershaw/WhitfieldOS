@@ -45,7 +45,17 @@ test('continuous stocktake counts each label once, creates unknown products and 
     Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
       value: async () => canvas.captureStream(15),
     })
-    Object.assign(window, { drawStocktakeBarcode: draw })
+    const originalPlay = HTMLAudioElement.prototype.play
+    let beeps = 0
+    HTMLAudioElement.prototype.play = function () {
+      return originalPlay.call(this).then(() => {
+        beeps++
+      })
+    }
+    Object.assign(window, {
+      drawStocktakeBarcode: draw,
+      stocktakeBeeps: () => beeps,
+    })
   })
   async function showCode(code: string | null) {
     const matrix = code
@@ -116,6 +126,13 @@ test('continuous stocktake counts each label once, creates unknown products and 
   await page.goto('/inventory')
   await page.getByRole('button', { name: /Stock take/ }).click()
   await page.getByRole('button', { name: '+1 mode' }).click()
+  const beepCount = () =>
+    page.evaluate(() =>
+      (window as unknown as { stocktakeBeeps: () => number }).stocktakeBeeps(),
+    )
+  await expect.poll(beepCount).toBe(1)
+  await page.getByRole('button', { name: 'Test beep' }).click()
+  await expect.poll(beepCount).toBe(2)
   await showCode('ITEM-A')
   await expect(
     page.getByText('Product A · +1 added · 1 in stock'),
@@ -123,6 +140,7 @@ test('continuous stocktake counts each label once, creates unknown products and 
   await expect(page.getByText('1 units added this session')).toBeVisible()
   await page.waitForTimeout(1250)
   expect(writes).toHaveLength(1)
+  await expect.poll(beepCount).toBe(3)
   await showCode('ITEM-B')
   await expect(
     page.getByText('Product B · +1 added · 1 in stock'),
@@ -139,6 +157,7 @@ test('continuous stocktake counts each label once, creates unknown products and 
     page.getByText('Barcode not registered.', { exact: false }),
   ).toBeVisible()
   await expect(page.locator('#inventory-quantity')).toHaveValue('1')
+  await expect.poll(beepCount).toBe(5)
   await page
     .getByLabel('Product name', { exact: true })
     .fill('New product from scan')
@@ -149,6 +168,7 @@ test('continuous stocktake counts each label once, creates unknown products and 
   ).toBeVisible()
   await page.waitForTimeout(1250)
   expect(writes).toHaveLength(4)
+  await expect.poll(beepCount).toBe(6)
   await showCode('FAIL')
   await expect(
     page.getByText('Save not confirmed for FAIL.', { exact: false }),
@@ -158,5 +178,6 @@ test('continuous stocktake counts each label once, creates unknown products and 
   ).toBeVisible()
   await page.waitForTimeout(1000)
   expect(writes).toHaveLength(5)
+  await expect.poll(beepCount).toBe(6)
   await expect(page.getByText('4 units added this session')).toBeVisible()
 })

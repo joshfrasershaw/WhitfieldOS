@@ -22,6 +22,7 @@ import {
 } from '@zxing/library'
 import { newRapidScanGate, observeRapidBarcode } from './rapidScan'
 import type { RapidScanGate } from './rapidScan'
+import { ScanBeep } from './scanBeep'
 import './inventory.css'
 
 type Product = {
@@ -734,10 +735,12 @@ export default function Inventory() {
   const [rapidTotal, setRapidTotal] = useState(0)
   const rapidGate = useRef(newRapidScanGate())
   const rapidBlocked = useRef(false)
-  const audio = useRef<AudioContext | null>(null)
+  const audio = useRef<ScanBeep | null>(null)
+  const [audioBlocked, setAudioBlocked] = useState(false)
   useEffect(
     () => () => {
-      if (audio.current) void audio.current.close().catch(() => {})
+      audio.current?.dispose()
+      audio.current = null
     },
     [],
   )
@@ -745,22 +748,19 @@ export default function Inventory() {
     () => !requestBusy.current && !rapidBlocked.current,
     [],
   )
+  const testBeep = useCallback(() => {
+    audio.current ??= new ScanBeep()
+    void audio.current.unlock().then((played) => setAudioBlocked(!played))
+  }, [])
   const confirmRapid = useCallback(() => {
-    // Audio is optional: the visible confirmation is always shown.
+    // Never block a successful stock save on the device's audio subsystem.
+    if (audio.current) {
+      void audio.current.play().then((played) => setAudioBlocked(!played))
+    }
     try {
-      const context = audio.current
-      if (context?.state === 'running') {
-        const tone = context.createOscillator()
-        const gain = context.createGain()
-        tone.frequency.value = 880
-        gain.gain.value = 0.045
-        tone.connect(gain)
-        gain.connect(context.destination)
-        tone.start()
-        tone.stop(context.currentTime + 0.12)
-      }
+      navigator.vibrate?.(80)
     } catch {
-      // A device may not support audio playback.
+      // Haptics are optional and not supported on every phone.
     }
   }, [])
   useEffect(() => {
@@ -907,13 +907,8 @@ export default function Inventory() {
     setRapidTotal(0)
     setNotice('')
     setLastSaved(null)
-    // Unlock the confirmation tone in the user's initiating gesture.
-    try {
-      audio.current ??= new AudioContext()
-      void audio.current.resume().catch(() => {})
-    } catch {
-      // Still usable when audio is unavailable.
-    }
+    // A short ready/test beep activates native media audio on mobile.
+    testBeep()
     resumeRapid()
   }
   const rapidAdd = useCallback(
@@ -1338,6 +1333,16 @@ export default function Inventory() {
             Each recognised barcode adds one unit automatically. Move the camera
             clear before scanning another identical barcode.
           </p>
+          <div className="inventory-actions">
+            <button type="button" onClick={testBeep} disabled={busy}>
+              Test beep
+            </button>
+          </div>
+          {audioBlocked && (
+            <p role="status" className="inventory-error">
+              Scan sound unavailable. Tap Test beep and check your media volume.
+            </p>
+          )}
           {!rapidPaused && (
             <Camera
               key={cameraKey}
