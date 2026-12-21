@@ -23,6 +23,7 @@ import {
 import { newRapidScanGate, observeRapidBarcode } from './rapidScan'
 import type { RapidScanGate } from './rapidScan'
 import { ScanBeep } from './scanBeep'
+import type { ScanTone } from './scanBeep'
 import './inventory.css'
 
 type Product = {
@@ -692,6 +693,59 @@ function exportLabels(list: Product[]) {
     'text/html;charset=utf-8',
   )
 }
+function useScanFeedback() {
+  const audio = useRef<ScanBeep | null>(null)
+  const [audioBlocked, setAudioBlocked] = useState(false)
+  useEffect(
+    () => () => {
+      audio.current?.dispose()
+      audio.current = null
+    },
+    [],
+  )
+  const testBeep = useCallback(() => {
+    audio.current ??= new ScanBeep()
+    void audio.current.unlock().then((played) => setAudioBlocked(!played))
+  }, [])
+  const scanFeedback = useCallback((kind: ScanTone = 'success') => {
+    // The sound must not block a lookup or successful stock save.
+    if (audio.current) {
+      void audio.current.play(kind).then((played) => setAudioBlocked(!played))
+    }
+    try {
+      navigator.vibrate?.(kind === 'success' ? 80 : [50, 70, 50])
+    } catch {
+      // Haptics are optional.
+    }
+  }, [])
+  return { testBeep, scanFeedback, audioBlocked }
+}
+
+function ScanSoundControls({
+  testBeep,
+  audioBlocked,
+  busy,
+}: {
+  testBeep: () => void
+  audioBlocked: boolean
+  busy: boolean
+}) {
+  return (
+    <>
+      <div className="inventory-actions">
+        <button type="button" onClick={testBeep} disabled={busy}>
+          Test beep
+        </button>
+      </div>
+      {audioBlocked && (
+        <p role="status" className="inventory-error">
+          Scan sound unavailable. Tap Test beep and check your media volume.
+        </p>
+      )}
+    </>
+  )
+}
+
 export default function Inventory() {
   const [reorderOnly, setReorderOnly] = useState(
     () => new URLSearchParams(window.location.search).get('view') === 'reorder',
@@ -735,34 +789,11 @@ export default function Inventory() {
   const [rapidTotal, setRapidTotal] = useState(0)
   const rapidGate = useRef(newRapidScanGate())
   const rapidBlocked = useRef(false)
-  const audio = useRef<ScanBeep | null>(null)
-  const [audioBlocked, setAudioBlocked] = useState(false)
-  useEffect(
-    () => () => {
-      audio.current?.dispose()
-      audio.current = null
-    },
-    [],
-  )
+  const { testBeep, scanFeedback, audioBlocked } = useScanFeedback()
   const canAcceptRapidCode = useCallback(
     () => !requestBusy.current && !rapidBlocked.current,
     [],
   )
-  const testBeep = useCallback(() => {
-    audio.current ??= new ScanBeep()
-    void audio.current.unlock().then((played) => setAudioBlocked(!played))
-  }, [])
-  const confirmRapid = useCallback(() => {
-    // Never block a successful stock save on the device's audio subsystem.
-    if (audio.current) {
-      void audio.current.play().then((played) => setAudioBlocked(!played))
-    }
-    try {
-      navigator.vibrate?.(80)
-    } catch {
-      // Haptics are optional and not supported on every phone.
-    }
-  }, [])
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('view') !== 'reorder')
       return
@@ -825,6 +856,7 @@ export default function Inventory() {
       if (requestBusy.current) return
       const identifier = value.trim()
       if (!identifier || identifier.length > 128) {
+        if (!manual) scanFeedback('attention')
         setError('Enter a valid barcode or part number.')
         return
       }
@@ -862,8 +894,12 @@ export default function Inventory() {
           setMatchQuery(identifier)
           setCode(identifier)
           setScreen('matches')
-        } else selectProduct(result.product, identifier, 'scan')
+        } else {
+          scanFeedback(result.product ? 'success' : 'attention')
+          selectProduct(result.product, identifier, 'scan')
+        }
       } catch (e) {
+        if (!manual) scanFeedback('attention')
         setError(e instanceof Error ? e.message : 'Lookup failed.')
         setCameraKey((k) => k + 1)
       } finally {
@@ -871,7 +907,7 @@ export default function Inventory() {
         setBusy(false)
       }
     },
-    [selectProduct],
+    [selectProduct, scanFeedback],
   )
   async function openProducts() {
     setScreen('products')
@@ -893,6 +929,10 @@ export default function Inventory() {
     setError('')
     setScreen('scan')
     setCameraKey((k) => k + 1)
+  }
+  function openScanner() {
+    testBeep()
+    startScan()
   }
   function resumeRapid() {
     rapidBlocked.current = false
@@ -918,6 +958,7 @@ export default function Inventory() {
       if (!identifier || identifier.length > 128) {
         rapidBlocked.current = true
         setRapidPaused(true)
+        scanFeedback('attention')
         setError('Invalid barcode. No stock added.')
         return
       }
@@ -934,7 +975,8 @@ export default function Inventory() {
           '?code=' + encodeURIComponent(identifier),
         )
         if (!found) {
-          // Unknown codes must never be silently ignored or created.
+          // Unknown codes use a distinct attention sound, then prompt to add.
+          scanFeedback('attention')
           selectProduct(null, identifier, 'scan')
           setDraft((d) => ({ ...d, quantity: '1' }))
           return
@@ -950,10 +992,11 @@ export default function Inventory() {
         setRapidTotal((total) => total + 1)
         setNotice(saved.name + ' · +1 added · ' + saved.quantity + ' in stock')
         setCode('')
-        confirmRapid()
+        scanFeedback()
       } catch (e) {
         rapidBlocked.current = true
         setRapidPaused(true)
+        scanFeedback('attention')
         const message =
           e instanceof Error ? e.message : 'Inventory unavailable.'
         setError(
@@ -972,7 +1015,7 @@ export default function Inventory() {
         setBusy(false)
       }
     },
-    [canAcceptRapidCode, confirmRapid, selectProduct],
+    [canAcceptRapidCode, scanFeedback, selectProduct],
   )
   const [flagged, setFlagged] = useState<Set<string>>(() => new Set())
   const [rowError, setRowError] = useState('')
@@ -1138,7 +1181,7 @@ export default function Inventory() {
       if (origin === 'products') await openProducts()
       else if (rapidMode && action === 'create') {
         setRapidTotal((total) => total + result.product.quantity)
-        confirmRapid()
+        scanFeedback()
         resumeRapid()
       } else startScan()
     } catch (e) {
@@ -1253,7 +1296,7 @@ export default function Inventory() {
       {screen === 'discrepancies' && <Discrepancies manage />}
       {screen === 'home' && (
         <div className="inventory-cards">
-          <button onClick={startScan}>
+          <button onClick={openScanner}>
             <ScanLine size={30} />
             <strong>Stock take</strong>
             <span>Scan, count and update stock</span>
@@ -1290,6 +1333,11 @@ export default function Inventory() {
           >
             <Plus size={22} /> +1 mode
           </button>
+          <ScanSoundControls
+            testBeep={testBeep}
+            audioBlocked={audioBlocked}
+            busy={busy}
+          />
           {!busy && (
             <Camera
               key={cameraKey}
@@ -1333,16 +1381,11 @@ export default function Inventory() {
             Each recognised barcode adds one unit automatically. Move the camera
             clear before scanning another identical barcode.
           </p>
-          <div className="inventory-actions">
-            <button type="button" onClick={testBeep} disabled={busy}>
-              Test beep
-            </button>
-          </div>
-          {audioBlocked && (
-            <p role="status" className="inventory-error">
-              Scan sound unavailable. Tap Test beep and check your media volume.
-            </p>
-          )}
+          <ScanSoundControls
+            testBeep={testBeep}
+            audioBlocked={audioBlocked}
+            busy={busy}
+          />
           {!rapidPaused && (
             <Camera
               key={cameraKey}
@@ -1895,7 +1938,7 @@ export default function Inventory() {
             <button
               className="inventory-primary"
               disabled={busy}
-              onClick={startScan}
+              onClick={openScanner}
             >
               <Plus size={18} /> Add / scan
             </button>
@@ -2098,6 +2141,7 @@ export function Discrepancies({
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const pending = useRef(false)
+  const { testBeep, scanFeedback, audioBlocked } = useScanFeedback()
   const torch = useRef(false)
   const getTorch = useCallback(() => torch.current, [])
   const setTorch = useCallback((v: boolean) => {
@@ -2121,36 +2165,45 @@ export function Discrepancies({
     setError('')
     refresh((n) => n + 1)
   }
-  const lookup = useCallback(async (value: string) => {
-    if (pending.current || !value.trim()) return
-    pending.current = true
-    setBusy(true)
-    setError('')
-    setNotice('')
-    scan(false)
-    setCode('')
-    try {
-      const { product } = await api<{ product: Product | null }>(
-        '?code=' + encodeURIComponent(value.trim()),
-      )
-      const list = await discrepancies(false)
-      setRows(list)
-      const match = list.find((x) => x.product.id === product?.id)
-      if (!match)
-        throw new Error(
-          product
-            ? 'No open discrepancy for this product.'
-            : 'Product not found.',
+  const lookup = useCallback(
+    async (value: string, fromCamera = false) => {
+      if (pending.current || !value.trim()) return
+      pending.current = true
+      setBusy(true)
+      setError('')
+      setNotice('')
+      scan(false)
+      setCode('')
+      try {
+        const { product } = await api<{ product: Product | null }>(
+          '?code=' + encodeURIComponent(value.trim()),
         )
-      setCount('')
-      select(match)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Scan failed.')
-    } finally {
-      pending.current = false
-      setBusy(false)
-    }
-  }, [])
+        const list = await discrepancies(false)
+        setRows(list)
+        const match = list.find((x) => x.product.id === product?.id)
+        if (!match)
+          throw new Error(
+            product
+              ? 'No open discrepancy for this product.'
+              : 'Product not found.',
+          )
+        if (fromCamera) scanFeedback()
+        setCount('')
+        select(match)
+      } catch (e) {
+        if (fromCamera) scanFeedback('attention')
+        setError(e instanceof Error ? e.message : 'Scan failed.')
+      } finally {
+        pending.current = false
+        setBusy(false)
+      }
+    },
+    [scanFeedback],
+  )
+  const scanLookup = useCallback(
+    (value: string) => lookup(value, true),
+    [lookup],
+  )
   const valid = /^\d+$/.test(count) && Number(count) <= 2147483647
   async function reconcile() {
     if (!selected || !valid || pending.current) return
@@ -2285,8 +2338,13 @@ export function Discrepancies({
         </div>
       ) : scanning ? (
         <div className="inventory-form">
+          <ScanSoundControls
+            testBeep={testBeep}
+            audioBlocked={audioBlocked}
+            busy={busy}
+          />
           <Camera
-            onCode={lookup}
+            onCode={scanLookup}
             getTorchPreference={getTorch}
             setTorchPreference={setTorch}
           />
@@ -2337,6 +2395,7 @@ export function Discrepancies({
               className="inventory-primary"
               disabled={busy}
               onClick={() => {
+                testBeep()
                 scan(true)
                 setError('')
                 setNotice('')

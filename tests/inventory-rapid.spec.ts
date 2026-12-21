@@ -13,7 +13,7 @@ type MockProduct = {
   supplier: string | null
 }
 
-test('continuous stocktake counts each label once, creates unknown products and pauses on failed saves', async ({
+test('all barcode modes play the right tone and continuous stocktake counts once per label', async ({
   page,
 }) => {
   // A synthetic camera supplies real QR frames to the actual ZXing decoder.
@@ -46,10 +46,11 @@ test('continuous stocktake counts each label once, creates unknown products and 
       value: async () => canvas.captureStream(15),
     })
     const originalPlay = HTMLAudioElement.prototype.play
-    let beeps = 0
+    const beeps: number[] = []
     HTMLAudioElement.prototype.play = function () {
+      const rate = this.playbackRate
       return originalPlay.call(this).then(() => {
-        beeps++
+        beeps.push(rate)
       })
     }
     Object.assign(window, {
@@ -96,7 +97,29 @@ test('continuous stocktake counts each label once, creates unknown products and 
   await page.route('**/api/inventory**', async (route) => {
     const req = route.request()
     if (req.method() === 'GET') {
-      const code = new URL(req.url()).searchParams.get('code')
+      const url = new URL(req.url())
+      if (url.searchParams.has('discrepancies')) {
+        await route.fulfill({
+          json: {
+            issues: [
+              {
+                id: 'issue-a',
+                product: stock.get('ITEM-A'),
+                flagged_by: 'Test',
+                flagged_at: '2026-12-21T10:00:00Z',
+                flagged_quantity: 0,
+                reconciled_by: null,
+                reconciled_at: null,
+                expected: null,
+                counted: null,
+                variance: null,
+              },
+            ],
+          },
+        })
+        return
+      }
+      const code = url.searchParams.get('code')
       await route.fulfill({ json: { product: stock.get(code ?? '') ?? null } })
       return
     }
@@ -123,41 +146,67 @@ test('continuous stocktake counts each label once, creates unknown products and 
     product.version++
     await route.fulfill({ json: { product } })
   })
+  const beepRates = () =>
+    page.evaluate(() =>
+      (
+        window as unknown as { stocktakeBeeps: () => number[] }
+      ).stocktakeBeeps(),
+    )
+  const expected: number[] = []
+  async function expectTone(rate: number) {
+    expected.push(rate)
+    await expect.poll(beepRates).toEqual(expected)
+  }
   await page.goto('/inventory')
   await page.getByRole('button', { name: /Stock take/ }).click()
+  await expectTone(1)
+  // Normal scanning recognises items without changing stock, and alerts for
+  // unknown items without treating them as a successful count.
+  await showCode('ITEM-A')
+  await expect(page.getByRole('heading', { name: 'Product A' })).toBeVisible()
+  await expectTone(1)
+  expect(writes).toHaveLength(0)
+  await showCode(null)
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await showCode('NEW-STANDARD')
+  await expect(page.getByRole('heading', { name: 'New product' })).toBeVisible()
+  await expectTone(0.6)
+  expect(writes).toHaveLength(0)
+  await showCode(null)
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+
   await page.getByRole('button', { name: '+1 mode' }).click()
-  const beepCount = () =>
-    page.evaluate(() =>
-      (window as unknown as { stocktakeBeeps: () => number }).stocktakeBeeps(),
-    )
-  await expect.poll(beepCount).toBe(1)
+  await expectTone(1)
   await page.getByRole('button', { name: 'Test beep' }).click()
-  await expect.poll(beepCount).toBe(2)
+  await expectTone(1)
   await showCode('ITEM-A')
   await expect(
     page.getByText('Product A · +1 added · 1 in stock'),
   ).toBeVisible()
+  await expectTone(1)
   await expect(page.getByText('1 units added this session')).toBeVisible()
   await page.waitForTimeout(1250)
   expect(writes).toHaveLength(1)
-  await expect.poll(beepCount).toBe(3)
+  expect(await beepRates()).toEqual(expected)
   await showCode('ITEM-B')
   await expect(
     page.getByText('Product B · +1 added · 1 in stock'),
   ).toBeVisible()
+  await expectTone(1)
   await showCode(null)
   await page.waitForTimeout(1500)
   await showCode('ITEM-B')
   await expect(
     page.getByText('Product B · +1 added · 2 in stock'),
   ).toBeVisible()
+  await expectTone(1)
   await showCode('NEW')
   await expect(page.getByRole('heading', { name: 'New product' })).toBeVisible()
   await expect(
     page.getByText('Barcode not registered.', { exact: false }),
   ).toBeVisible()
   await expect(page.locator('#inventory-quantity')).toHaveValue('1')
-  await expect.poll(beepCount).toBe(5)
+  await expectTone(0.6)
   await page
     .getByLabel('Product name', { exact: true })
     .fill('New product from scan')
@@ -166,9 +215,10 @@ test('continuous stocktake counts each label once, creates unknown products and 
   await expect(
     page.getByText('New product from scan saved · 1 in stock'),
   ).toBeVisible()
+  await expectTone(1)
   await page.waitForTimeout(1250)
   expect(writes).toHaveLength(4)
-  await expect.poll(beepCount).toBe(6)
+  expect(await beepRates()).toEqual(expected)
   await showCode('FAIL')
   await expect(
     page.getByText('Save not confirmed for FAIL.', { exact: false }),
@@ -176,8 +226,30 @@ test('continuous stocktake counts each label once, creates unknown products and 
   await expect(
     page.getByRole('button', { name: 'Resume +1 scanning' }),
   ).toBeVisible()
+  await expectTone(0.6)
   await page.waitForTimeout(1000)
   expect(writes).toHaveLength(5)
-  await expect.poll(beepCount).toBe(6)
+  expect(await beepRates()).toEqual(expected)
   await expect(page.getByText('4 units added this session')).toBeVisible()
+
+  // Recount mode also uses audio feedback for camera scans.
+  await showCode(null)
+  await page.getByRole('button', { name: 'Exit +1 mode' }).click()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await page.getByRole('button', { name: /Discrepancies/ }).click()
+  await page.getByRole('button', { name: 'Scan to recount' }).click()
+  await expectTone(1)
+  await showCode('ITEM-A')
+  await expect(page.getByLabel('Actual quantity counted')).toBeVisible()
+  await expectTone(1)
+  await showCode(null)
+  await page.getByRole('button', { name: 'Back to list' }).click()
+  await page.getByRole('button', { name: 'Scan to recount' }).click()
+  await expectTone(1)
+  await showCode('NOT-FLAGGED')
+  await expect(
+    page.getByText('Product not found.', { exact: true }),
+  ).toBeVisible()
+  await expectTone(0.6)
+  expect(writes).toHaveLength(5)
 })
