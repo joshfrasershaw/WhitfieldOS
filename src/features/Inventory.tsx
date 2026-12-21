@@ -20,6 +20,8 @@ import {
   RGBLuminanceSource,
   QRCodeWriter,
 } from '@zxing/library'
+import { newRapidScanGate, observeRapidBarcode } from './rapidScan'
+import type { RapidScanGate } from './rapidScan'
 import './inventory.css'
 
 type Product = {
@@ -44,7 +46,7 @@ type Product = {
 }
 type Action = 'create' | 'count' | 'add' | 'remove' | 'details'
 type Screen =
-  'discrepancies' | 'home' | 'scan' | 'products' | 'edit' | 'matches'
+  'discrepancies' | 'home' | 'scan' | 'rapid' | 'products' | 'edit' | 'matches'
 type Draft = {
   name: string
   quantity: string
@@ -125,12 +127,15 @@ function rankedMatches(list: Product[], query: string) {
   // A three-digit stocktake search can identify a WFS suffix unambiguously
   // until numbers repeat above 999. Keep exact supplier codes as candidates.
   if (/^\d{3}$/.test(trimmed)) {
-    const direct = list.filter((p) =>
-      p.sku.toUpperCase().endsWith(trimmed) || p.code.trim() === trimmed)
+    const direct = list.filter(
+      (p) => p.sku.toUpperCase().endsWith(trimmed) || p.code.trim() === trimmed,
+    )
     if (direct.length) {
-      return direct.sort((a, b) =>
-        Number(b.code.trim() === trimmed) - Number(a.code.trim() === trimmed)
-        || compareSku(a, b))
+      return direct.sort(
+        (a, b) =>
+          Number(b.code.trim() === trimmed) -
+            Number(a.code.trim() === trimmed) || compareSku(a, b),
+      )
     }
   }
   const terms = searchWords(query)
@@ -159,7 +164,8 @@ function rankedMatches(list: Product[], query: string) {
         return { p, score: 80 }
       // Match fragments inside model numbers without matching oil inside boiler.
       const modelMatch = (part: string) =>
-        part.length >= 4 && /\d/.test(part) &&
+        part.length >= 4 &&
+        /\d/.test(part) &&
         words.some((word) => /[a-z]/.test(word) && word.includes(part))
       if (modelMatch(compact)) return { p, score: 60 }
       let score = 0
@@ -185,20 +191,39 @@ function compareSku(a: Product, b: Product) {
   return a.sku.localeCompare(b.sku, 'en-GB', { numeric: true })
 }
 
-function estimateStockByWeight(unit: string, total: string, tare: string, totalUnit: string) {
+function estimateStockByWeight(
+  unit: string,
+  total: string,
+  tare: string,
+  totalUnit: string,
+) {
   const one = Number(unit)
   const gross = Number(total)
   const container = tare.trim() === '' ? 0 : Number(tare)
-  if (!unit.trim() || !total.trim() || !Number.isFinite(one) ||
-      !Number.isFinite(gross) || !Number.isFinite(container) ||
-      one <= 0 || gross < 0 || container < 0 || container > gross) return null
-  const estimate = (gross - container) * (totalUnit === 'kg' ? 1000 : 1) / one
+  if (
+    !unit.trim() ||
+    !total.trim() ||
+    !Number.isFinite(one) ||
+    !Number.isFinite(gross) ||
+    !Number.isFinite(container) ||
+    one <= 0 ||
+    gross < 0 ||
+    container < 0 ||
+    container > gross
+  )
+    return null
+  const estimate = ((gross - container) * (totalUnit === 'kg' ? 1000 : 1)) / one
   const quantity = Math.round(estimate)
-  return Number.isSafeInteger(quantity) && quantity <= 2147483647 ? quantity : null
+  return Number.isSafeInteger(quantity) && quantity <= 2147483647
+    ? quantity
+    : null
 }
 
 function WeightCalculator({
-  busy, action, onUse, onCancel,
+  busy,
+  action,
+  onUse,
+  onCancel,
 }: {
   busy: boolean
   action: Action
@@ -210,54 +235,109 @@ function WeightCalculator({
   const [tare, setTare] = useState('')
   const [totalUnit, setTotalUnit] = useState('g')
   const quantity = estimateStockByWeight(unit, total, tare, totalUnit)
-  const invalid = quantity === null || ((action === 'add' || action === 'remove') && quantity === 0)
+  const invalid =
+    quantity === null ||
+    ((action === 'add' || action === 'remove') && quantity === 0)
   return (
-    <div id="inventory-weight" style={{
-      display: 'grid', gap: 12, padding: 14,
-      border: '1px solid var(--theme-line, #dce3e7)', borderRadius: 12,
-    }}>
+    <div
+      id="inventory-weight"
+      style={{
+        display: 'grid',
+        gap: 12,
+        padding: 14,
+        border: '1px solid var(--theme-line, #dce3e7)',
+        borderRadius: 12,
+      }}
+    >
       <h3 style={{ margin: 0 }}>Weight calculator</h3>
       <label>
         Weight of one item (g)
-        <input type="text" inputMode="decimal" placeholder="e.g. 12.5"
-          value={unit} disabled={busy} onChange={(e) => setUnit(e.target.value)} />
+        <input
+          type="text"
+          inputMode="decimal"
+          placeholder="e.g. 12.5"
+          value={unit}
+          disabled={busy}
+          onChange={(e) => setUnit(e.target.value)}
+        />
       </label>
       <div className="inventory-actions" aria-label="Total weight unit">
         {(['g', 'kg'] as const).map((u) => (
-          <button key={u} type="button" disabled={busy} aria-pressed={totalUnit === u}
+          <button
+            key={u}
+            type="button"
+            disabled={busy}
+            aria-pressed={totalUnit === u}
             onClick={() => {
               if (totalUnit === u) return
               setTotal('')
               setTare('')
               setTotalUnit(u)
-            }}>{u === 'g' ? 'Grams (g)' : 'Kilograms (kg)'}</button>
+            }}
+          >
+            {u === 'g' ? 'Grams (g)' : 'Kilograms (kg)'}
+          </button>
         ))}
       </div>
       <label>
         Total weight ({totalUnit})
-        <input type="text" inputMode="decimal" placeholder={totalUnit === 'g' ? 'e.g. 1250' : 'e.g. 1.25'}
-          value={total} disabled={busy} onChange={(e) => setTotal(e.target.value)} />
+        <input
+          type="text"
+          inputMode="decimal"
+          placeholder={totalUnit === 'g' ? 'e.g. 1250' : 'e.g. 1.25'}
+          value={total}
+          disabled={busy}
+          onChange={(e) => setTotal(e.target.value)}
+        />
       </label>
       <label>
         Empty container weight ({totalUnit}, optional)
-        <input type="text" inputMode="decimal" placeholder="0 if scales are tared"
-          value={tare} disabled={busy} onChange={(e) => setTare(e.target.value)} />
+        <input
+          type="text"
+          inputMode="decimal"
+          placeholder="0 if scales are tared"
+          value={tare}
+          disabled={busy}
+          onChange={(e) => setTare(e.target.value)}
+        />
       </label>
-      <output aria-live="polite" style={{ textAlign: 'center', fontWeight: 700 }}>
+      <output
+        aria-live="polite"
+        style={{ textAlign: 'center', fontWeight: 700 }}
+      >
         <small style={{ display: 'block' }}>Estimated quantity</small>
         <span style={{ fontSize: 40, fontVariantNumeric: 'tabular-nums' }}>
           {quantity === null ? '—' : quantity}
         </span>
       </output>
-      <small>Rounded to the nearest whole stocked item or pack. Use the same type of item throughout.</small>
+      <small>
+        Rounded to the nearest whole stocked item or pack. Use the same type of
+        item throughout.
+      </small>
       {unit.trim() && total.trim() && quantity === null && (
-        <small role="alert">Enter valid weights. Container weight must be no greater than total weight.</small>
+        <small role="alert">
+          Enter valid weights. Container weight must be no greater than total
+          weight.
+        </small>
       )}
-      <button type="button" className="inventory-primary" disabled={busy || invalid}
-        onClick={() => { if (quantity !== null && !invalid) onUse(quantity) }}>
+      <button
+        type="button"
+        className="inventory-primary"
+        disabled={busy || invalid}
+        onClick={() => {
+          if (quantity !== null && !invalid) onUse(quantity)
+        }}
+      >
         Use calculated quantity
       </button>
-      <button type="button" className="inventory-back" disabled={busy} onClick={onCancel}>Cancel</button>
+      <button
+        type="button"
+        className="inventory-back"
+        disabled={busy}
+        onClick={onCancel}
+      >
+        Cancel
+      </button>
     </div>
   )
 }
@@ -266,10 +346,14 @@ function Camera({
   onCode,
   getTorchPreference,
   setTorchPreference,
+  rapidGate,
+  canAcceptCode,
 }: {
-  onCode: (value: string) => void
+  onCode: (value: string) => void | Promise<void>
   getTorchPreference: () => boolean
   setTorchPreference: (value: boolean) => void
+  rapidGate?: { current: RapidScanGate }
+  canAcceptCode?: () => boolean
 }) {
   const video = useRef<HTMLVideoElement>(null)
   const trackRef = useRef<MediaStreamTrack | null>(null)
@@ -361,7 +445,7 @@ function Camera({
           }
         }
         if (ended) return
-        function scan() {
+        async function scan() {
           if (ended || !v || !ctx) return
           if (v.readyState >= 2 && v.videoWidth) {
             const w = Math.min(960, v.videoWidth)
@@ -374,25 +458,40 @@ function Camera({
             for (let i = 0; i < pixels.length; i++)
               pixels[i] =
                 (rgba[i * 4] + 2 * rgba[i * 4 + 1] + rgba[i * 4 + 2]) / 4
+            let code: string | null = null
             try {
               const result = reader.decode(
                 new BinaryBitmap(
                   new HybridBinarizer(new RGBLuminanceSource(pixels, w, h)),
                 ),
               )
-              const code = result.getText()
-              if (code) {
-                stop()
-                onCode(code)
-                return
-              }
+              code = result.getText()
             } catch {
               /* No readable barcode in this frame. */
             }
+            if (rapidGate) {
+              // Keep the camera stream open and wait for the server before
+              // accepting another label. The gate survives new-product forms.
+              if (
+                (!canAcceptCode || canAcceptCode()) &&
+                observeRapidBarcode(
+                  rapidGate.current,
+                  code,
+                  performance.now(),
+                ) &&
+                code
+              ) {
+                await onCode(code)
+              }
+            } else if (code) {
+              stop()
+              void onCode(code)
+              return
+            }
           }
-          timer = setTimeout(scan, 220)
+          if (!ended) timer = setTimeout(() => void scan(), 220)
         }
-        scan()
+        void scan()
       } catch {
         if (!ended)
           setError(
@@ -403,7 +502,7 @@ function Camera({
     }
     void start()
     return stop
-  }, [onCode, getTorchPreference])
+  }, [onCode, getTorchPreference, rapidGate, canAcceptCode])
   return (
     <div className="inventory-camera">
       <video
@@ -630,6 +729,40 @@ export default function Inventory() {
   }, [])
   const [cameraKey, setCameraKey] = useState(0)
   const requestBusy = useRef(false)
+  const [rapidMode, setRapidMode] = useState(false)
+  const [rapidPaused, setRapidPaused] = useState(false)
+  const [rapidTotal, setRapidTotal] = useState(0)
+  const rapidGate = useRef(newRapidScanGate())
+  const rapidBlocked = useRef(false)
+  const audio = useRef<AudioContext | null>(null)
+  useEffect(
+    () => () => {
+      if (audio.current) void audio.current.close().catch(() => {})
+    },
+    [],
+  )
+  const canAcceptRapidCode = useCallback(
+    () => !requestBusy.current && !rapidBlocked.current,
+    [],
+  )
+  const confirmRapid = useCallback(() => {
+    // Audio is optional: the visible confirmation is always shown.
+    try {
+      const context = audio.current
+      if (context?.state === 'running') {
+        const tone = context.createOscillator()
+        const gain = context.createGain()
+        tone.frequency.value = 880
+        gain.gain.value = 0.045
+        tone.connect(gain)
+        gain.connect(context.destination)
+        tone.start()
+        tone.stop(context.currentTime + 0.12)
+      }
+    } catch {
+      // A device may not support audio playback.
+    }
+  }, [])
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('view') !== 'reorder')
       return
@@ -709,10 +842,12 @@ export default function Inventory() {
           const exact = result.product
           // A unique three-digit SKU suffix can open directly in stocktake.
           // Preserve the choice screen if another SKU or exact supplier code matches.
-          if (/^\d{3}$/.test(identifier) &&
-              ranked.length === 1 &&
-              ranked[0].sku.endsWith(identifier) &&
-              (!exact || exact.id === ranked[0].id)) {
+          if (
+            /^\d{3}$/.test(identifier) &&
+            ranked.length === 1 &&
+            ranked[0].sku.endsWith(identifier) &&
+            (!exact || exact.id === ranked[0].id)
+          ) {
             selectProduct(ranked[0], ranked[0].code, 'scan')
             return
           }
@@ -720,7 +855,8 @@ export default function Inventory() {
           setMatches(
             (exact
               ? [exact, ...ranked.filter((p) => p.id !== exact.id)]
-              : ranked).sort(compareSku),
+              : ranked
+            ).sort(compareSku),
           )
           setExactMatch(Boolean(exact))
           setMatchQuery(identifier)
@@ -750,6 +886,7 @@ export default function Inventory() {
     }
   }
   function startScan() {
+    setRapidMode(false)
     setCode('')
     setMatches([])
     setMatchQuery('')
@@ -757,6 +894,91 @@ export default function Inventory() {
     setScreen('scan')
     setCameraKey((k) => k + 1)
   }
+  function resumeRapid() {
+    rapidBlocked.current = false
+    setRapidPaused(false)
+    setError('')
+    setCode('')
+    setScreen('rapid')
+  }
+  function startRapid() {
+    rapidGate.current = newRapidScanGate()
+    setRapidMode(true)
+    setRapidTotal(0)
+    setNotice('')
+    setLastSaved(null)
+    // Unlock the confirmation tone in the user's initiating gesture.
+    try {
+      audio.current ??= new AudioContext()
+      void audio.current.resume().catch(() => {})
+    } catch {
+      // Still usable when audio is unavailable.
+    }
+    resumeRapid()
+  }
+  const rapidAdd = useCallback(
+    async (value: string) => {
+      if (!canAcceptRapidCode()) return
+      const identifier = value.trim()
+      if (!identifier || identifier.length > 128) {
+        rapidBlocked.current = true
+        setRapidPaused(true)
+        setError('Invalid barcode. No stock added.')
+        return
+      }
+      // Manual barcode entry uses the same guard so the camera cannot count it
+      // again if the item is still in view.
+      rapidGate.current.held = identifier.toUpperCase()
+      rapidGate.current.clearSince = null
+      requestBusy.current = true
+      setBusy(true)
+      setError('')
+      let saving = false
+      try {
+        const { product: found } = await api<{ product: Product | null }>(
+          '?code=' + encodeURIComponent(identifier),
+        )
+        if (!found) {
+          // Unknown codes must never be silently ignored or created.
+          selectProduct(null, identifier, 'scan')
+          setDraft((d) => ({ ...d, quantity: '1' }))
+          return
+        }
+        saving = true
+        const { product: saved } = await api<{ product: Product }>('', {
+          action: 'add',
+          id: found.id,
+          version: found.version,
+          quantity: 1,
+        })
+        setLastSaved(saved)
+        setRapidTotal((total) => total + 1)
+        setNotice(saved.name + ' · +1 added · ' + saved.quantity + ' in stock')
+        setCode('')
+        confirmRapid()
+      } catch (e) {
+        rapidBlocked.current = true
+        setRapidPaused(true)
+        const message =
+          e instanceof Error ? e.message : 'Inventory unavailable.'
+        setError(
+          saving
+            ? 'Save not confirmed for ' +
+                identifier +
+                '. Check its stock before scanning it again. ' +
+                message
+            : 'Lookup failed for ' +
+                identifier +
+                '. No stock added. ' +
+                message,
+        )
+      } finally {
+        requestBusy.current = false
+        setBusy(false)
+      }
+    },
+    [canAcceptRapidCode, confirmRapid, selectProduct],
+  )
   const [flagged, setFlagged] = useState<Set<string>>(() => new Set())
   const [rowError, setRowError] = useState('')
   async function flagDiscrepancy(product: Product | null, inline = false) {
@@ -919,7 +1141,11 @@ export default function Inventory() {
           ' in stock',
       )
       if (origin === 'products') await openProducts()
-      else startScan()
+      else if (rapidMode && action === 'create') {
+        setRapidTotal((total) => total + result.product.quantity)
+        confirmRapid()
+        resumeRapid()
+      } else startScan()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Save failed.')
     } finally {
@@ -950,11 +1176,15 @@ export default function Inventory() {
       </div>
     )
   }
-  const visible = rankedMatches(list, search).filter(
-    (p) =>
-      !reorderOnly ||
-      (p.min_stock != null && p.max_stock != null && p.quantity < p.min_stock),
-  ).sort(compareSku)
+  const visible = rankedMatches(list, search)
+    .filter(
+      (p) =>
+        !reorderOnly ||
+        (p.min_stock != null &&
+          p.max_stock != null &&
+          p.quantity < p.min_stock),
+    )
+    .sort(compareSku)
   return (
     <section className="inventory-workspace">
       <header className="inventory-header">
@@ -967,10 +1197,15 @@ export default function Inventory() {
               setError('')
               setNotice('')
               if (screen === 'discrepancies') setFlagged(new Set())
-              if (screen === 'edit' && origin === 'scan') startScan()
-              else if (screen === 'edit') setScreen('products')
+              if (screen === 'edit' && origin === 'scan') {
+                if (rapidMode) resumeRapid()
+                else startScan()
+              } else if (screen === 'edit') setScreen('products')
               else if (screen === 'matches') startScan()
-              else setScreen('home')
+              else {
+                setRapidMode(false)
+                setScreen('home')
+              }
             }}
           >
             <ArrowLeft size={20} /> Back
@@ -978,13 +1213,15 @@ export default function Inventory() {
         )}
         <h1>Inventory &amp; Purchasing</h1>
         <p>
-          {screen === 'scan'
-            ? 'Scan a barcode or search by product name, part number or SKU.'
-            : screen === 'edit'
-              ? 'Update stock and product information.'
-              : screen === 'products'
-                ? 'Manage stock, suppliers and SKU labels.'
-                : 'Stock management and product records.'}
+          {screen === 'rapid'
+            ? 'Continuous +1 mode'
+            : screen === 'scan'
+              ? 'Scan a barcode or search by product name, part number or SKU.'
+              : screen === 'edit'
+                ? 'Update stock and product information.'
+                : screen === 'products'
+                  ? 'Manage stock, suppliers and SKU labels.'
+                  : 'Stock management and product records.'}
         </p>
       </header>
       {notice && screen !== 'edit' && (
@@ -1050,6 +1287,14 @@ export default function Inventory() {
       )}
       {screen === 'scan' && (
         <div className="inventory-panel">
+          <button
+            type="button"
+            className="inventory-primary"
+            onClick={startRapid}
+            disabled={busy}
+          >
+            <Plus size={22} /> +1 mode
+          </button>
           {!busy && (
             <Camera
               key={cameraKey}
@@ -1081,6 +1326,77 @@ export default function Inventory() {
               Find product
             </button>
           </form>
+        </div>
+      )}
+      {screen === 'rapid' && (
+        <div className="inventory-panel">
+          <div className="inventory-actions">
+            <strong>+1 mode active</strong>
+            <span role="status">{rapidTotal} units added this session</span>
+          </div>
+          <p>
+            Each recognised barcode adds one unit automatically. Move the camera
+            clear before scanning another identical barcode.
+          </p>
+          {!rapidPaused && (
+            <Camera
+              key={cameraKey}
+              onCode={rapidAdd}
+              getTorchPreference={getTorchPreference}
+              setTorchPreference={setTorchPreference}
+              rapidGate={rapidGate}
+              canAcceptCode={canAcceptRapidCode}
+            />
+          )}
+          {busy ? (
+            <p role="status">Saving scan… Hold until confirmed.</p>
+          ) : rapidPaused ? (
+            <button
+              type="button"
+              className="inventory-primary"
+              onClick={resumeRapid}
+            >
+              Resume +1 scanning
+            </button>
+          ) : (
+            <p role="status">Ready to scan</p>
+          )}
+          <form
+            className="inventory-form"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void rapidAdd(code)
+            }}
+          >
+            <label>
+              Enter barcode manually
+              <input
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                autoComplete="off"
+                maxLength={128}
+                required
+                disabled={busy || rapidPaused}
+              />
+            </label>
+            <button
+              className="inventory-primary"
+              disabled={busy || rapidPaused}
+            >
+              Add one
+            </button>
+          </form>
+          <button
+            type="button"
+            className="inventory-back"
+            disabled={busy}
+            onClick={() => {
+              setNotice('')
+              startScan()
+            }}
+          >
+            Exit +1 mode
+          </button>
         </div>
       )}
       {screen === 'matches' && (
@@ -1189,6 +1505,12 @@ export default function Inventory() {
                 : 'A unique SKU will be generated automatically.'}
             </p>
             <small>Barcode / part number: {code}</small>
+            {rapidMode && !product && (
+              <p role="status">
+                Barcode not registered. Add this product to continue +1
+                scanning. The initial stock count is one.
+              </p>
+            )}
             {product &&
               [
                 product.brand,
@@ -1453,15 +1775,29 @@ export default function Inventory() {
                   Click counter
                 </button>
               </div>
-              <button type="button" className="inventory-back"
-                disabled={busy} aria-expanded={weightOpen} aria-controls="inventory-weight"
-                onClick={() => { setTally(false); setWeightOpen(!weightOpen) }}>
+              <button
+                type="button"
+                className="inventory-back"
+                disabled={busy}
+                aria-expanded={weightOpen}
+                aria-controls="inventory-weight"
+                onClick={() => {
+                  setTally(false)
+                  setWeightOpen(!weightOpen)
+                }}
+              >
                 Weight calculator
               </button>
               {weightOpen && (
-                <WeightCalculator busy={busy} action={action}
-                  onUse={(quantity) => { setField('quantity', String(quantity)); setWeightOpen(false) }}
-                  onCancel={() => setWeightOpen(false)} />
+                <WeightCalculator
+                  busy={busy}
+                  action={action}
+                  onUse={(quantity) => {
+                    setField('quantity', String(quantity))
+                    setWeightOpen(false)
+                  }}
+                  onCancel={() => setWeightOpen(false)}
+                />
               )}
               {tally && (
                 <div
@@ -1536,7 +1872,10 @@ export default function Inventory() {
               )}
             </div>
           )}
-          <button className="inventory-primary" disabled={busy || tally || weightOpen}>
+          <button
+            className="inventory-primary"
+            disabled={busy || tally || weightOpen}
+          >
             {busy
               ? 'Saving…'
               : origin === 'scan'
