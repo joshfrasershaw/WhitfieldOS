@@ -34,8 +34,6 @@ export function makeScanBeepWav(): ArrayBuffer {
   return buffer
 }
 
-export type ScanTone = 'success' | 'attention'
-
 export class ScanBeep {
   private media: HTMLAudioElement | null = null
   private url: string | null = null
@@ -50,7 +48,6 @@ export class ScanBeep {
         )
         this.media = new Audio(this.url)
         this.media.preload = 'auto'
-        this.media.preservesPitch = false
       }
     } catch {
       // Web Audio can still provide the chirp.
@@ -65,11 +62,10 @@ export class ScanBeep {
     return this.play()
   }
 
-  async play(kind: ScanTone = 'success'): Promise<boolean> {
+  async play(): Promise<boolean> {
     // Reuse the same activated media element for every scan on iOS.
     try {
       if (this.media) {
-        this.media.playbackRate = kind === 'success' ? 1 : 0.6
         if (this.media.currentTime !== 0) this.media.currentTime = 0
         await this.media.play()
         return true
@@ -83,20 +79,16 @@ export class ScanBeep {
       const tone = context.createOscillator()
       const gain = context.createGain()
       const now = context.currentTime
-      const duration = kind === 'success' ? 0.19 : 0.32
-      tone.frequency.setValueAtTime(kind === 'success' ? 1480 : 740, now)
-      tone.frequency.setValueAtTime(
-        kind === 'success' ? 1960 : 980,
-        now + duration * 0.4,
-      )
+      tone.frequency.setValueAtTime(1480, now)
+      tone.frequency.setValueAtTime(1960, now + 0.075)
       gain.gain.setValueAtTime(0, now)
       gain.gain.linearRampToValueAtTime(0.72, now + 0.004)
-      gain.gain.setValueAtTime(0.72, now + duration - 0.025)
-      gain.gain.linearRampToValueAtTime(0, now + duration)
+      gain.gain.setValueAtTime(0.72, now + 0.165)
+      gain.gain.linearRampToValueAtTime(0, now + 0.19)
       tone.connect(gain)
       gain.connect(context.destination)
       tone.start(now)
-      tone.stop(now + duration)
+      tone.stop(now + 0.19)
       return true
     } catch {
       return false

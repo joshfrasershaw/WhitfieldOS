@@ -153,8 +153,8 @@ test('all barcode modes play the right tone and continuous stocktake counts once
       ).stocktakeBeeps(),
     )
   const expected: number[] = []
-  async function expectTone(rate: number) {
-    expected.push(rate)
+  async function expectTone(chirps: 1 | 2) {
+    expected.push(...Array<number>(chirps).fill(1))
     await expect.poll(beepRates).toEqual(expected)
   }
   await page.goto('/inventory')
@@ -170,7 +170,7 @@ test('all barcode modes play the right tone and continuous stocktake counts once
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await showCode('NEW-STANDARD')
   await expect(page.getByRole('heading', { name: 'New product' })).toBeVisible()
-  await expectTone(0.6)
+  await expectTone(2)
   expect(writes).toHaveLength(0)
   await showCode(null)
   await page.getByRole('button', { name: 'Back', exact: true }).click()
@@ -206,7 +206,7 @@ test('all barcode modes play the right tone and continuous stocktake counts once
     page.getByText('Barcode not registered.', { exact: false }),
   ).toBeVisible()
   await expect(page.locator('#inventory-quantity')).toHaveValue('1')
-  await expectTone(0.6)
+  await expectTone(2)
   await page
     .getByLabel('Product name', { exact: true })
     .fill('New product from scan')
@@ -226,7 +226,7 @@ test('all barcode modes play the right tone and continuous stocktake counts once
   await expect(
     page.getByRole('button', { name: 'Resume +1 scanning' }),
   ).toBeVisible()
-  await expectTone(0.6)
+  await expectTone(2)
   await page.waitForTimeout(1000)
   expect(writes).toHaveLength(5)
   expect(await beepRates()).toEqual(expected)
@@ -250,6 +250,6 @@ test('all barcode modes play the right tone and continuous stocktake counts once
   await expect(
     page.getByText('Product not found.', { exact: true }),
   ).toBeVisible()
-  await expectTone(0.6)
+  await expectTone(2)
   expect(writes).toHaveLength(5)
 })

@@ -23,7 +23,6 @@ import {
 import { newRapidScanGate, observeRapidBarcode } from './rapidScan'
 import type { RapidScanGate } from './rapidScan'
 import { ScanBeep } from './scanBeep'
-import type { ScanTone } from './scanBeep'
 import './inventory.css'
 
 type Product = {
@@ -693,31 +692,68 @@ function exportLabels(list: Product[]) {
     'text/html;charset=utf-8',
   )
 }
+type ScanTone = 'success' | 'attention'
+
 function useScanFeedback() {
   const audio = useRef<ScanBeep | null>(null)
+  const sequence = useRef(0)
+  const repeatTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [audioBlocked, setAudioBlocked] = useState(false)
+  const cancelRepeat = useCallback(() => {
+    if (repeatTimer.current !== null) clearTimeout(repeatTimer.current)
+    repeatTimer.current = null
+    return ++sequence.current
+  }, [])
   useEffect(
     () => () => {
+      cancelRepeat()
       audio.current?.dispose()
       audio.current = null
     },
-    [],
+    [cancelRepeat],
   )
   const testBeep = useCallback(() => {
-    audio.current ??= new ScanBeep()
-    void audio.current.unlock().then((played) => setAudioBlocked(!played))
-  }, [])
-  const scanFeedback = useCallback((kind: ScanTone = 'success') => {
-    // The sound must not block a lookup or successful stock save.
-    if (audio.current) {
-      void audio.current.play(kind).then((played) => setAudioBlocked(!played))
-    }
-    try {
-      navigator.vibrate?.(kind === 'success' ? 80 : [50, 70, 50])
-    } catch {
-      // Haptics are optional.
-    }
-  }, [])
+    const run = cancelRepeat()
+    // Recreate the player within this explicit gesture. If the camera or
+    // an iOS audio interruption left its old player inactive, re-prime it.
+    audio.current?.dispose()
+    const sound = new ScanBeep()
+    audio.current = sound
+    void sound.unlock().then((played) => {
+      if (sequence.current === run) setAudioBlocked(!played)
+    })
+  }, [cancelRepeat])
+  const scanFeedback = useCallback(
+    (kind: ScanTone = 'success') => {
+      const run = cancelRepeat()
+      const sound = audio.current
+      // Keep the original, activated scanner sound unchanged on iOS. Attention
+      // warnings use two chirps rather than manipulating media playbackRate.
+      if (sound) {
+        void sound.play().then((played) => {
+          if (sequence.current !== run) return
+          setAudioBlocked(!played)
+          if (played && kind === 'attention') {
+            repeatTimer.current = setTimeout(() => {
+              repeatTimer.current = null
+              if (sequence.current !== run) return
+              void sound.play().then((secondPlayed) => {
+                if (sequence.current === run) setAudioBlocked(!secondPlayed)
+              })
+            }, 260)
+          }
+        })
+      } else {
+        setAudioBlocked(true)
+      }
+      try {
+        navigator.vibrate?.(kind === 'success' ? 80 : [50, 70, 50])
+      } catch {
+        // Haptics are optional.
+      }
+    },
+    [cancelRepeat],
+  )
   return { testBeep, scanFeedback, audioBlocked }
 }
 
